@@ -437,12 +437,23 @@
                     </div>
 
                     <!-- 2. Indikator dinamis per ruangan -->
+                    @php
+                        // Poin penilaian dari kampus (bila booking-nya mengisi) menggantikan indikator ruangan
+                        $indMhs = collect($mhs->indikatorPenilaianUntuk($indikators ?? collect()));
+                        $dariKampus = (bool) optional($indMhs->first())->dari_kampus;
+                        $namaKampus = optional($mhs->mou)->nama_universitas ?? $mhs->univ_asal;
+                    @endphp
                     <div class="d-flex justify-content-between align-items-center mb-2 px-1">
                         <h6 class="fw-bold text-dark mb-0"><i class="bi bi-bar-chart-steps me-2"></i>Indikator Evaluasi</h6>
+                        @unless($dariKampus)
                         <a href="{{ route('kepala_ruangan.penilaian.setup') }}" class="small text-decoration-none"><i class="bi bi-sliders me-1"></i>Atur Indikator</a>
+                        @endunless
                     </div>
+                    @if($dariKampus)
+                        <div class="small text-muted mb-2 px-1"><i class="bi bi-mortarboard me-1"></i>Format penilaian dari kampus: <b>{{ $namaKampus ?: '-' }}</b></div>
+                    @endif
 
-                    @php $grup = ($indikators ?? collect())->groupBy(function($i){ return $i->kategori ?: 'Indikator'; }); @endphp
+                    @php $grup = $indMhs->groupBy(function($i){ return $i->kategori ?: 'Indikator'; }); @endphp
                     <div class="row g-3">
                         @forelse($grup as $kategori => $items)
                         <div class="col-md-6">

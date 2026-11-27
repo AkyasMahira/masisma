@@ -50,9 +50,12 @@ class LaporanPenilaianController extends Controller
 
         // Jika difilter 1 ruangan -> tampilkan kolom indikator ruangan itu
         $indikators = collect();
+        $namaIndRuangan = [];
         if ($ruanganId) {
             $indikators = IndikatorPenilaian::where('ruangan_id', $ruanganId)
                 ->where('aktif', true)->orderBy('urutan')->orderBy('id')->get();
+            $namaIndRuangan = IndikatorPenilaian::where('ruangan_id', $ruanganId)->pluck('nama')
+                ->map(function ($n) { return (string) $n; })->flip()->all();
         }
 
         $rows = [];
@@ -71,6 +74,17 @@ class LaporanPenilaianController extends Controller
                 $perInd = [];
                 foreach ($indikators as $ind) $perInd[$ind->nama] = $eval[$ind->nama] ?? '';
 
+                // 1 ruangan dipilih: bawa juga nilai indikator lain (poin penilaian kampus)
+                if ($ruanganId) {
+                    $kampus = $m->pakaiPoinKampus();
+                    foreach ($eval as $nama => $v) {
+                        $nama = (string) $nama;
+                        if ($nama === 'catatan' || array_key_exists($nama, $perInd)) continue;
+                        if (!$kampus && isset($namaIndRuangan[$nama])) continue;   // indikator ruangan nonaktif
+                        $perInd[$nama] = $v;
+                    }
+                }
+
                 $rows[] = [
                     'mhs'        => $m,
                     'instansi'   => $m->mou->nama_universitas ?? ($m->univ_asal ?: '-'),
@@ -88,6 +102,11 @@ class LaporanPenilaianController extends Controller
             $c = strcmp($a['mhs']->nm_mahasiswa, $b['mhs']->nm_mahasiswa);
             return $c !== 0 ? $c : strcmp($a['ruangan'], $b['ruangan']);
         });
+
+        // Kolom tambahan untuk poin penilaian kampus (kolom indikator hanya tampil bila 1 ruangan dipilih)
+        if ($ruanganId) {
+            [$indikators, $rows] = \App\Http\Controllers\KepalaRuanganController::tambahKolomIndikatorLain($indikators, $rows);
+        }
 
         // Unduh CSV
         if ($request->get('export') === 'csv') {

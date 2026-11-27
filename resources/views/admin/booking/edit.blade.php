@@ -3,6 +3,20 @@
 @section('title', 'Edit Booking Ruangan')
 
 @section('content')
+@php
+    if (old('poin_nama') !== null) {
+        $poinList = [];
+        foreach ((array) old('poin_nama', []) as $i => $pn) {
+            $poinList[] = ['nama' => (string) $pn, 'kategori' => (string) (old('poin_kategori.' . $i) ?? '')];
+        }
+    } else {
+        $poinList = collect((array) ($booking->poin_penilaian_json ?? []))->map(function ($p) {
+            return ['nama' => (string) ($p['nama'] ?? ''), 'kategori' => (string) ($p['kategori'] ?? '')];
+        })->all();
+    }
+    $poinList = array_values(array_filter($poinList, function ($p) { return trim($p['nama']) !== '' || trim($p['kategori']) !== ''; }));
+    if (!count($poinList)) $poinList = [['nama' => '', 'kategori' => '']];
+@endphp
 <style>
     :root { --maroon:#7c1316; --maroon-light:#a3191d; --radius:16px; }
     .form-card { background:#fff; border-radius:var(--radius); box-shadow:0 10px 30px rgba(0,0,0,.08); max-width:760px; margin:0 auto; overflow:hidden; }
@@ -12,6 +26,12 @@
     .form-control:focus, .form-select:focus { border-color:var(--maroon); box-shadow:0 0 0 .2rem rgba(124,19,22,.12); }
     .btn-maroon { background:var(--maroon); color:#fff; border:none; border-radius:10px; padding:10px 20px; font-weight:700; }
     .btn-maroon:hover { background:var(--maroon-light); color:#fff; }
+    .komp-row { display:flex; gap:6px; margin-bottom:6px; }
+    .komp-row .btn-x { border:1px solid #e5e7eb; background:#fff; color:#94a3b8; border-radius:10px; width:40px; flex-shrink:0; }
+    .komp-row .btn-x:hover { color:#dc2626; border-color:#fca5a5; }
+    .btn-add { border:1.5px dashed #d6dbe1; background:#fff; color:#64748b; border-radius:10px; font-weight:700; font-size:.8rem; padding:6px 12px; }
+    .btn-add:hover { border-color:var(--maroon); color:var(--maroon); }
+    .hint { font-size:.76rem; color:#94a3b8; }
     .btn-light-c { background:#f1f5f9; color:#475569; border:none; border-radius:10px; padding:10px 20px; font-weight:600; text-decoration:none; }
 </style>
 
@@ -65,6 +85,21 @@
                 <textarea name="keterangan" class="form-control" rows="2">{{ old('keterangan', $booking->keterangan) }}</textarea>
             </div>
             <div class="mt-3">
+                <label class="form-label mb-1">Poin Penilaian dari Kampus (opsional)</label>
+                <div class="hint mb-2"><i class="bi bi-info-circle me-1"></i>Isi bila kampus punya format penilaian sendiri. Kepala ruangan akan menilai mahasiswa dari booking ini memakai poin di bawah. Kosongkan untuk memakai indikator penilaian ruangan RS.</div>
+                <div id="poinWrap">
+                    @foreach($poinList as $p)
+                        <div class="komp-row">
+                            <input type="text" name="poin_nama[]" class="form-control" value="{{ $p['nama'] }}" maxlength="150" placeholder="mis. Asuhan Keperawatan">
+                            <input type="text" name="poin_kategori[]" class="form-control" value="{{ $p['kategori'] }}" maxlength="80" placeholder="Kelompok (opsional), mis. Keterampilan" style="max-width:42%;">
+                            <button type="button" class="btn-x" title="Hapus" onclick="hapusPoin(this)"><i class="bi bi-x-lg"></i></button>
+                        </div>
+                    @endforeach
+                </div>
+                <button type="button" class="btn-add" onclick="tambahPoin()"><i class="bi bi-plus-lg me-1"></i>Tambah Poin</button>
+                <div class="hint mt-1">Perubahan poin ikut diterapkan ke mahasiswa yang sudah disetujui dari booking ini.</div>
+            </div>
+            <div class="mt-3">
                 <label class="form-label">Catatan Admin</label>
                 <textarea name="catatan_admin" class="form-control" rows="2">{{ old('catatan_admin', $booking->catatan_admin) }}</textarea>
             </div>
@@ -76,4 +111,22 @@
         </form>
     </div>
 </div>
+<script>
+    function tambahPoin() {
+        var w = document.getElementById('poinWrap');
+        if (w.children.length >= 40) { alert('Maksimal 40 poin penilaian.'); return; }
+        var d = document.createElement('div');
+        d.className = 'komp-row';
+        d.innerHTML = '<input type="text" name="poin_nama[]" class="form-control" maxlength="150" placeholder="mis. Asuhan Keperawatan">'
+            + '<input type="text" name="poin_kategori[]" class="form-control" maxlength="80" placeholder="Kelompok (opsional), mis. Keterampilan" style="max-width:42%;">'
+            + '<button type="button" class="btn-x" title="Hapus" onclick="hapusPoin(this)"><i class="bi bi-x-lg"></i></button>';
+        w.appendChild(d);
+        d.querySelector('input').focus();
+    }
+    function hapusPoin(btn) {
+        var w = document.getElementById('poinWrap');
+        if (w.children.length > 1) btn.parentNode.remove();
+        else btn.parentNode.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+    }
+</script>
 @endsection

@@ -6,6 +6,12 @@
 @php
     $oldKomp = array_values(array_filter((array) old('kompetensi_dimiliki', [])));
     if (!count($oldKomp)) $oldKomp = [''];
+    $oldPoin = [];
+    foreach ((array) old('poin_nama', []) as $i => $pn) {
+        $oldPoin[] = ['nama' => (string) $pn, 'kategori' => (string) (old('poin_kategori.' . $i) ?? '')];
+    }
+    $oldPoin = array_values(array_filter($oldPoin, function ($p) { return trim($p['nama']) !== '' || trim($p['kategori']) !== ''; }));
+    if (!count($oldPoin)) $oldPoin = [['nama' => '', 'kategori' => '']];
     $ruangJs = $ruangans->mapWithKeys(function ($r) { return [$r->id => ['nama' => $r->nm_ruangan, 'kuota' => (int) $r->kuota_ruangan]]; });
     $palette = ['#7c1316','#a3191d','#b45309','#92400e','#c2410c','#a16207','#475569','#374151','#be123c','#78350f'];
 @endphp
@@ -207,6 +213,21 @@
                     <textarea name="keterangan" class="form-control" rows="3" placeholder="mis. Program magang D3 Keperawatan, kebutuhan khusus...">{{ old('keterangan') }}</textarea>
                 </div>
 
+                <div class="step">
+                    <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Poin Penilaian dari Kampus (opsional)</b><small>Format penilaian milik kampus</small></div></div>
+                    <div class="hint mt-0 mb-2"><i class="bi bi-info-circle me-1"></i>Isi bila kampus punya format penilaian sendiri. Kepala ruangan akan menilai mahasiswa dari booking ini memakai poin di bawah. Kosongkan untuk memakai indikator penilaian ruangan RS.</div>
+                    <div id="poinWrap">
+                        @foreach($oldPoin as $p)
+                            <div class="komp-row">
+                                <input type="text" name="poin_nama[]" class="form-control" value="{{ $p['nama'] }}" maxlength="150" placeholder="mis. Asuhan Keperawatan">
+                                <input type="text" name="poin_kategori[]" class="form-control" value="{{ $p['kategori'] }}" maxlength="80" placeholder="Kelompok (opsional), mis. Keterampilan" style="max-width:42%;">
+                                <button type="button" class="btn-x" title="Hapus" onclick="hapusPoin(this)"><i class="bi bi-x-lg"></i></button>
+                            </div>
+                        @endforeach
+                    </div>
+                    <button type="button" class="btn-add" onclick="tambahPoin()"><i class="bi bi-plus-lg me-1"></i>Tambah Poin</button>
+                </div>
+
                 @if($isAdmin)
                 <div class="step">
                     <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Status &amp; Batas Pengisian</b><small>Khusus admin</small></div></div>
@@ -337,6 +358,23 @@
     function hapusKD(btn) {
         var w = document.getElementById('kdWrap');
         if (w.children.length > 1) btn.parentNode.remove(); else btn.parentNode.querySelector('input').value = '';
+    }
+
+    function tambahPoin() {
+        var w = document.getElementById('poinWrap');
+        if (w.children.length >= 40) { alert('Maksimal 40 poin penilaian.'); return; }
+        var d = document.createElement('div');
+        d.className = 'komp-row';
+        d.innerHTML = '<input type="text" name="poin_nama[]" class="form-control" maxlength="150" placeholder="mis. Asuhan Keperawatan">'
+            + '<input type="text" name="poin_kategori[]" class="form-control" maxlength="80" placeholder="Kelompok (opsional), mis. Keterampilan" style="max-width:42%;">'
+            + '<button type="button" class="btn-x" title="Hapus" onclick="hapusPoin(this)"><i class="bi bi-x-lg"></i></button>';
+        w.appendChild(d);
+        d.querySelector('input').focus();
+    }
+    function hapusPoin(btn) {
+        var w = document.getElementById('poinWrap');
+        if (w.children.length > 1) btn.parentNode.remove();
+        else btn.parentNode.querySelectorAll('input').forEach(function (i) { i.value = ''; });
     }
 
     document.addEventListener('DOMContentLoaded', function () {

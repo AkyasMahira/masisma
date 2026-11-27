@@ -139,6 +139,10 @@ class InstansiController extends Controller
             'keterangan'     => 'nullable|string',
             'kompetensi_dimiliki'   => 'nullable|array',
             'kompetensi_dimiliki.*' => 'nullable|string|max:255',
+            'poin_nama'       => 'nullable|array|max:40',
+            'poin_nama.*'     => 'nullable|string|max:150',
+            'poin_kategori'   => 'nullable|array',
+            'poin_kategori.*' => 'nullable|string|max:80',
         ], [
             'ruangan_id.required' => 'Pilih ruangan tujuan.',
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus setelah atau sama dengan tanggal mulai.',
@@ -164,6 +168,7 @@ class InstansiController extends Controller
             'prodi'           => $data['prodi'] ?? null,
             'semester'        => $data['semester'] ?? null,
             'kompetensi_dimiliki_json' => $request->filled('kompetensi_dimiliki') ? array_values(array_filter($request->kompetensi_dimiliki)) : [],
+            'poin_penilaian_json' => BookingRuangan::bersihkanPoin((array) $request->input('poin_nama', []), (array) $request->input('poin_kategori', [])) ?: null,
             'jumlah_peserta'  => $data['jumlah_peserta'],
             'tanggal_mulai'   => $data['tanggal_mulai'],
             'tanggal_selesai' => $data['tanggal_selesai'],
@@ -566,6 +571,10 @@ class InstansiController extends Controller
             'batas_pengisian'=> 'nullable|date',
             'kompetensi_dimiliki'   => 'nullable|array',
             'kompetensi_dimiliki.*' => 'nullable|string|max:255',
+            'poin_nama'       => 'nullable|array|max:40',
+            'poin_nama.*'     => 'nullable|string|max:150',
+            'poin_kategori'   => 'nullable|array',
+            'poin_kategori.*' => 'nullable|string|max:80',
         ], [
             'mou_id.required'     => 'Pilih instansi.',
             'ruangan_id.required' => 'Pilih ruangan tujuan.',
@@ -589,6 +598,7 @@ class InstansiController extends Controller
             'prodi'           => $data['prodi'] ?? null,
             'semester'        => $data['semester'] ?? null,
             'kompetensi_dimiliki_json' => $request->filled('kompetensi_dimiliki') ? array_values(array_filter($request->kompetensi_dimiliki)) : [],
+            'poin_penilaian_json' => BookingRuangan::bersihkanPoin((array) $request->input('poin_nama', []), (array) $request->input('poin_kategori', [])) ?: null,
             'jumlah_peserta'  => $data['jumlah_peserta'],
             'tanggal_mulai'   => $data['tanggal_mulai'],
             'tanggal_selesai' => $data['tanggal_selesai'],
@@ -622,7 +632,13 @@ class InstansiController extends Controller
             'batas_pengisian' => 'nullable|date',
             'keterangan'      => 'nullable|string',
             'catatan_admin'   => 'nullable|string',
+            'poin_nama'       => 'nullable|array|max:40',
+            'poin_nama.*'     => 'nullable|string|max:150',
+            'poin_kategori'   => 'nullable|array',
+            'poin_kategori.*' => 'nullable|string|max:80',
         ]);
+        unset($data['poin_nama'], $data['poin_kategori']);
+        $data['poin_penilaian_json'] = BookingRuangan::bersihkanPoin((array) $request->input('poin_nama', []), (array) $request->input('poin_kategori', [])) ?: null;
 
         // Booking instansi (punya ruangan_selesai = akhir minggu pertama): hitung ulang bila tanggal berubah
         if ($booking->ruangan_selesai) {
@@ -649,7 +665,24 @@ class InstansiController extends Controller
         $data['batas_pengisian'] = $data['batas_pengisian'] ?? null;
         $booking->update($data);
 
+        // Poin penilaian kampus ikut ke mahasiswa yang sudah dibuat dari booking ini
+        $this->sinkronPoinPenilaian($booking);
+
         return redirect()->route('admin.booking.index')->with('success', 'Booking berhasil diperbarui.');
+    }
+
+    /** Salin poin_penilaian_json booking ke semua mahasiswa yang dibuat dari booking tersebut. */
+    private function sinkronPoinPenilaian(BookingRuangan $booking)
+    {
+        $ids = BookingPeserta::where('booking_ruangan_id', $booking->id)
+            ->whereNotNull('mahasiswa_id')->pluck('mahasiswa_id')->unique()->values();
+        if ($ids->isEmpty()) return;
+
+        $poin = $booking->poin_penilaian_json ?: null;
+        Mahasiswa::whereIn('id', $ids)->get()->each(function ($m) use ($poin) {
+            $m->poin_penilaian_json = $poin;
+            $m->save();
+        });
     }
 
     public function adminDestroyBooking($id)
@@ -944,6 +977,8 @@ class InstansiController extends Controller
                 'foto_path'        => $peserta->foto_path,
                 // Kompetensi DIMILIKI auto dari booking (diisi instansi); kompetensi INGIN dikuasai diisi mahasiswa sendiri nanti.
                 'kompetensi_dimiliki_json' => $booking->kompetensi_dimiliki_json ?: [],
+                // Poin penilaian dari kampus (bila diisi) dipakai karu menggantikan indikator ruangan.
+                'poin_penilaian_json' => $booking->poin_penilaian_json ?: null,
                 'kompetensi_json'  => [],
             ]);
 

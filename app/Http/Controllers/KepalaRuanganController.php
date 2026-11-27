@@ -48,7 +48,7 @@ class KepalaRuanganController extends Controller
         }
 
         // 3. AMBIL SEMUA DATA (TANPA FILTER NILAI_KARU LAMA)
-        $query = Mahasiswa::with(['roomSequences.ruangan', 'shiftSchedules', 'absensis', 'dispensasis'])
+        $query = Mahasiswa::with(['roomSequences.ruangan', 'shiftSchedules', 'absensis', 'dispensasis', 'mou'])
             ->where(function ($q) use ($ruangan) {
                 // Pokoknya, kalau dia pernah/sedang di ruangan ini, TAMPILKAN!
                 $q->where('ruangan_id', $ruangan->id)
@@ -354,6 +354,32 @@ class KepalaRuanganController extends Controller
     }
 
     /**
+     * Tambahkan kolom untuk nama indikator di $rows[*]['indikator'] yang tidak ada di $indikators
+     * (urutan pertama kali muncul, setelah indikator ruangan), lalu pastikan tiap baris punya semua kolom.
+     * Dipakai laporan penilaian karu & admin. Return [$indikators, $rows].
+     */
+    public static function tambahKolomIndikatorLain($indikators, array $rows): array
+    {
+        $kolom = collect($indikators)->values();
+        $ada = $kolom->mapWithKeys(function ($i) { return [(string) $i->nama => true]; })->all();
+        foreach ($rows as $r) {
+            foreach (array_keys($r['indikator'] ?? []) as $nama) {
+                $nama = (string) $nama;
+                if ($nama === 'catatan' || isset($ada[$nama])) continue;
+                $ada[$nama] = true;
+                $kolom->push((object) ['nama' => $nama, 'kategori' => null, 'dari_kampus' => true]);
+            }
+        }
+        foreach ($rows as $k => $r) {
+            $isi = $r['indikator'] ?? [];
+            $baru = [];
+            foreach ($kolom as $ind) $baru[$ind->nama] = $isi[$ind->nama] ?? '';
+            $rows[$k]['indikator'] = $baru;
+        }
+        return [$kolom, $rows];
+    }
+
+    /**
      * Ambil indikator penilaian ruangan. Bila belum ada, buat 5 default dulu.
      * $aktifSaja true -> hanya yang aktif (untuk form evaluasi).
      */
@@ -439,6 +465,8 @@ class KepalaRuanganController extends Controller
         if (!$ruangan) return abort(404, 'Akun Ruangan belum disetting.');
 
         $indikators = $this->indikatorRuangan($ruangan->id);
+        // Semua nama indikator ruangan (termasuk nonaktif) untuk memilah kolom tambahan
+        $namaIndRuangan = $this->indikatorRuangan($ruangan->id, false)->pluck('nama')->map(function ($n) { return (string) $n; })->flip()->all();
 
         $mahasiswaIds = Mahasiswa::where(function ($qq) use ($ruangan) {
             $qq->where('ruangan_id', $ruangan->id)
@@ -485,6 +513,16 @@ class KepalaRuanganController extends Controller
             $perInd = [];
             foreach ($indikators as $ind) $perInd[$ind->nama] = $eval[$ind->nama] ?? '';
 
+            // Nilai indikator lain (mis. poin dari kampus) tetap dibawa; kolomnya ditambahkan di bawah.
+            // Indikator ruangan yang sudah dinonaktifkan tetap disembunyikan seperti sebelumnya.
+            $kampus = $m->pakaiPoinKampus();
+            foreach ($eval as $nama => $v) {
+                $nama = (string) $nama;
+                if ($nama === 'catatan' || array_key_exists($nama, $perInd)) continue;
+                if (!$kampus && isset($namaIndRuangan[$nama])) continue;
+                $perInd[$nama] = $v;
+            }
+
             $rows[] = [
                 'mhs'       => $m,
                 'instansi'  => $m->mou->nama_universitas ?? ($m->univ_asal ?: '-'),
@@ -494,6 +532,9 @@ class KepalaRuanganController extends Controller
                 'catatan'   => $eval['catatan'] ?? '',
             ];
         }
+
+        // Kolom tambahan: indikator di data evaluasi yang bukan indikator ruangan (poin penilaian kampus)
+        [$indikators, $rows] = self::tambahKolomIndikatorLain($indikators, $rows);
 
         // Unduh CSV
         if ($request->get('export') === 'csv') {
@@ -754,8 +795,13 @@ class KepalaRuanganController extends Controller
         $nilaiItems = $evalInput['nilai'] ?? [];   // { "<nama indikator>": nilai }
         $catatan    = $evalInput['catatan'] ?? null;
 
+        // Hanya terima indikator milik mahasiswa ini: poin dari kampus bila ada, selain itu indikator ruangan
+        $boleh = collect($mahasiswa->indikatorPenilaianUntuk($this->indikatorRuangan($ruangan->id)))
+            ->map(function ($i) { return (string) $i->nama; })->flip();
+
         $numeric = [];
-        foreach ($nilaiItems as $nama => $v) {
+        foreach ((is_array($nilaiItems) ? $nilaiItems : []) as $nama => $v) {
+            if (!$boleh->has((string) $nama)) continue;
             if ($v !== null && $v !== '' && is_numeric($v)) {
                 $numeric[$nama] = (float) $v;
             }

@@ -39,6 +39,7 @@ class Mahasiswa extends Model
         'nilai_evaluasi',
         'kompetensi_json',
         'kompetensi_dimiliki_json',
+        'poin_penilaian_json',
         'evaluasi_at',
     ];
 
@@ -53,6 +54,7 @@ class Mahasiswa extends Model
         'nilai_ruangan_json' => 'array',
         'kompetensi_json' => 'array',
         'kompetensi_dimiliki_json' => 'array',
+        'poin_penilaian_json' => 'array',
     ];
 
     public const STATUS_ACTIVE = 'aktif';
@@ -70,6 +72,31 @@ class Mahasiswa extends Model
     }
 
     // --- SCOPES ---
+    /**
+     * Indikator penilaian untuk mahasiswa ini: poin dari kampus (poin_penilaian_json) bila ada,
+     * selain itu indikator ruangan apa adanya.
+     */
+    public function indikatorPenilaianUntuk($indikatorRuangan)
+    {
+        $poin = $this->poin_penilaian_json;
+        if (!is_array($poin) || empty($poin)) return $indikatorRuangan;
+
+        $list = collect($poin)->map(function ($p) {
+            $nama = trim((string) (is_array($p) ? ($p['nama'] ?? '') : $p));
+            if ($nama === '') return null;
+            $kat = is_array($p) ? trim((string) ($p['kategori'] ?? '')) : '';
+            return (object) ['nama' => $nama, 'kategori' => $kat !== '' ? $kat : 'Penilaian Kampus', 'dari_kampus' => true];
+        })->filter()->values();
+
+        return $list->isNotEmpty() ? $list : $indikatorRuangan;
+    }
+
+    /** Apakah penilaian mahasiswa ini memakai poin dari kampus. */
+    public function pakaiPoinKampus(): bool
+    {
+        return $this->indikatorPenilaianUntuk(null) !== null;
+    }
+
     public function scopeActive($query)
     {
         return $query->where('status', self::STATUS_ACTIVE);
