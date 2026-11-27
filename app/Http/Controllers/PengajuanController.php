@@ -617,6 +617,11 @@ public function detail($jenis)
         if (!$user || ($user->id !== $pengajuan->user_id && $user->role !== 'admin')) {
             abort(403, 'Unauthorized');
         }
+        // Mahasiswa hanya boleh menghapus pengajuan yang belum diproses; yang sudah disetujui
+        // (beserta invoice, bukti bayar, presentasi) hanya bisa dihapus admin.
+        if ($user->role !== 'admin' && !in_array($pengajuan->status, ['pending', 'canceled', 'rejected'], true)) {
+            return back()->with('error', 'Pengajuan yang sudah disetujui tidak bisa dihapus. Hubungi admin bila perlu.');
+        }
 
         $disk = Storage::disk('public');
 
