@@ -80,6 +80,7 @@ class LaporanPenilaianController extends Controller
                     foreach ($eval as $nama => $v) {
                         $nama = (string) $nama;
                         if ($nama === 'catatan' || array_key_exists($nama, $perInd)) continue;
+                        if (!is_scalar($v) && $v !== null) continue; // format lama (sikap/keahlian bertingkat) bukan kolom
                         if (!$kampus && isset($namaIndRuangan[$nama])) continue;   // indikator ruangan nonaktif
                         $perInd[$nama] = $v;
                     }
