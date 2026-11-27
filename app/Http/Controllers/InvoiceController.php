@@ -173,17 +173,50 @@ public function store(Request $request)
 
 public function update(Request $request, Invoice $invoice)
 {
-    \DB::transaction(function () use ($request, $invoice) {
-        $items = collect($request->items);
-        $totalHargaItems = $items->sum('subtotal');
-        $firstItem = $items->first() ?? ['jml_mhs' => 0, 'jml_minggu' => 0, 'harga_satuan' => 0];
+    $request->validate([
+        'items'                => 'required|array|min:1',
+        'items.*.deskripsi'    => 'required|string|max:255',
+        'items.*.jml_mhs'      => 'required|integer|min:0',
+        'items.*.jml_minggu'   => 'required|integer|min:0',
+        'items.*.harga_satuan' => 'required|numeric|min:0',
+        'biaya_konsumsi'       => 'nullable|numeric|min:0',
+        'status'               => 'nullable|in:Perlu TTD,Menunggu Pembayaran,Proses,Selesai,Batal',
+        'ruangan_ci'           => 'nullable|array',
+        'tgl_mulai'            => 'nullable|date',
+        'tgl_akhir'            => 'nullable|date',
+        'tgl_jatuh_tempo'      => 'nullable|date',
+    ], [
+        'items.required' => 'Rincian biaya minimal 1 baris.',
+        'items.min'      => 'Rincian biaya minimal 1 baris.',
+    ]);
 
-        // 1. Data utama
-        $data = $request->except(['items', 'bukti_bayar', 'signature']);
+    // Subtotal & total dihitung di server (nilai subtotal/total dari form diabaikan)
+    $items = collect($request->input('items'))->values()->map(function ($item) {
+        $jmlMhs = (int) $item['jml_mhs'];
+        $jmlMinggu = (int) $item['jml_minggu'];
+        $harga = (float) $item['harga_satuan'];
+        return [
+            'deskripsi'    => $item['deskripsi'],
+            'jml_mhs'      => $jmlMhs,
+            'jml_minggu'   => $jmlMinggu,
+            'harga_satuan' => $harga,
+            'subtotal'     => $jmlMhs * $jmlMinggu * $harga,
+        ];
+    });
+
+    \DB::transaction(function () use ($request, $invoice, $items) {
+        $totalHargaItems = $items->sum('subtotal');
+        $biayaKonsumsi = (float) ($request->biaya_konsumsi ?? 0);
+        $firstItem = $items->first();
+
+        // 1. Data utama: hanya kolom yang ada di form edit (nomor, token, TTD, bukti bayar tidak bisa diubah dari sini)
+        $data = $request->only(['jenis_kegiatan', 'jenjang', 'prodi', 'instansi', 'tgl_mulai', 'tgl_akhir', 'tgl_jatuh_tempo', 'status', 'penanggung_jawab']);
         if ($request->has('ruangan_ci')) {
-            $data['ruangan_ci'] = implode(', ', $request->ruangan_ci);
+            $data['ruangan_ci'] = implode(', ', (array) $request->ruangan_ci);
         }
-        
+        $data['biaya_konsumsi']    = $biayaKonsumsi;
+        $data['jumlah_dibayarkan'] = $totalHargaItems + $biayaKonsumsi;
+
         // --- SYARAT DATABASE LAMA ---
         $data['total_harga']  = $totalHargaItems;
         $data['jml_mhs']      = $firstItem['jml_mhs'];
@@ -192,9 +225,9 @@ public function update(Request $request, Invoice $invoice)
 
         $invoice->update($data);
 
-        // 2. Update rincian
+        // 2. Update rincian (milik invoice ini saja)
         $invoice->items()->delete();
-        foreach ($request->items as $item) {
+        foreach ($items as $item) {
             $invoice->items()->create($item);
         }
     });

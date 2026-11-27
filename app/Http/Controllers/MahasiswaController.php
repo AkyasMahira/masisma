@@ -749,6 +749,7 @@ private function storeSingleMahasiswa(Request $request)
 
     unset($data['email']);
 
+    try {
     DB::transaction(function () use (&$data, $mahasiswaLamaDinonaktifkan) {
     // Nonaktifkan periode lama di dalam transaksi (rollback bila kuota penuh / gagal simpan)
     if ($mahasiswaLamaDinonaktifkan) {
@@ -791,6 +792,17 @@ private function storeSingleMahasiswa(Request $request)
     // --- CREATE DATA MAHASISWA ---
     Mahasiswa::create($data);
     });
+    } catch (\Throwable $e) {
+        // Gagal simpan (mis. kuota penuh): batalkan akun & foto yang sudah terlanjur dibuat
+        if (isset($createdUser) && $createdUser) {
+            $createdUser->delete();
+            session()->forget('created_mahasiswa_credentials');
+        }
+        if (!empty($data['foto_path']) && file_exists(public_path($data['foto_path']))) {
+            @unlink(public_path($data['foto_path']));
+        }
+        throw $e;
+    }
 
     if ($user->role === 'admin') {
         return redirect()->route('mahasiswa.index')->with('success', 'Mahasiswa berhasil dibuat!');
@@ -1675,81 +1687,6 @@ public function dashboard()
             'jadwalRolling', 'events', 'riwayatSertifikat', 'riwayatOrientasi'
         ));
     }
- public function generateSertifikat(Request $request, $token)
-{
-    // 1. Ambil Data dengan relasi lengkap agar sinkron dengan dashboard
-    $mahasiswa = Mahasiswa::where('share_token', $token)
-        ->with(['mou', 'absensis', 'shiftSchedules', 'roomSequences.ruangan'])
-        ->firstOrFail();
-    
-    // 2. Hitung Total Hadir (Realtime)
-    // Menggunakan unique date dari absensi tipe 'masuk'
-    $totalActualDays = $mahasiswa->absensis
-        ->where('type', 'masuk')
-        ->map(fn($item) => \Carbon\Carbon::parse($item->created_at)->format('Y-m-d'))
-        ->unique()
-        ->count();
-
-    // 3. Hitung Target Hari (Logika Sinkron dengan show())
-    $expectedDates = [];
-
-    // --- A. Dari Jadwal Shift (Jika Ada) ---
-    foreach ($mahasiswa->shiftSchedules as $shift) {
-        if (strtolower($shift->shift_type) !== 'libur') {
-            $expectedDates[$shift->tanggal] = true;
-        }
-    }
-
-    // --- B. Dari Non-Shift (Jika shift kosong & ada sequence) ---
-    if ($mahasiswa->shiftSchedules->isEmpty() && $mahasiswa->roomSequences->count() > 0) {
-        foreach ($mahasiswa->roomSequences as $seq) {
-            if (($seq->ruangan->kategori ?? '') == 'non_shift') {
-                $period = \Carbon\CarbonPeriod::create($seq->start_date, $seq->end_date);
-                foreach ($period as $dt) {
-                    if ($dt->isWeekend() && !$mahasiswa->weekend_aktif) continue;
-                    $expectedDates[$dt->format('Y-m-d')] = true;
-                }
-            }
-        }
-    }
-
-    $totalExpectedDays = count($expectedDates);
-
-    // 4. Hitung Persentase (Termasuk Izin jika ingin dianggap hadir)
-    $totalIzin = \App\Models\Dispensasi::where('mahasiswa_id', $mahasiswa->id)
-        ->where('status', 'approved')
-        ->count();
-
-    if ($request->filled('override_percentage') && is_numeric($request->override_percentage)) {
-        $percentage = (float) $request->override_percentage;
-    } else {
-        // Logika: (Hadir + Izin) / Target
-        $calculated = ($totalExpectedDays > 0) 
-            ? round((($totalActualDays + $totalIzin) / $totalExpectedDays) * 100, 1) 
-            : 0;
-        $percentage = min(100, $calculated);
-    }
-
-    // 5. Asset Background & QR Code (Tetap sama seperti kode Anda)
-    // ... (Logika QR Code & Background Anda tetap di sini) ...
-
-    // 7. Load PDF
-    $pdf = Pdf::loadView('sertifikat.template', [
-        'mahasiswa'      => $mahasiswa,
-        'percentage'     => $percentage,
-        'total_hadir'    => $totalActualDays,
-        'total_izin'     => $totalIzin, // Tambahkan variabel ini ke view jika perlu
-        'tanggal_terbit' => now()->isoFormat('D MMMM YYYY'),
-        'bg_base64'      => $bgBase64,
-        'qr_base64'      => $qrBase64 
-    ]);
-
-    $pdf->setOptions(['isRemoteEnabled' => true]); 
-    $pdf->setPaper('a4', 'landscape');
-
-    $cleanName = preg_replace('/[^A-Za-z0-9\-]/', ' ', $mahasiswa->nm_mahasiswa);
-    return $pdf->stream(\App\Support\NamaFile::aman('Sertifikat-' . trim($cleanName) . '.pdf'));
-}
 
     // Helper (Private)
     private function fetchRemoteImage($url) {
