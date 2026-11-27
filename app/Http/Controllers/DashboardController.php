@@ -18,6 +18,14 @@ class DashboardController extends Controller
         // ==========================================
         // 1. DATA SUMMARY CARD ADMIN
         // ==========================================
+        // Ringkasan, grafik & kalender hanya tampil untuk admin -> role lain tidak perlu
+        // menjalankan ~100 query (dan tidak menerima data mahasiswa seluruh RS).
+        if (optional(auth()->user())->role !== 'admin') {
+            $hour = date('H');
+            $greeting = $hour < 12 ? 'Selamat Pagi' : ($hour < 15 ? 'Selamat Siang' : ($hour < 18 ? 'Selamat Sore' : 'Selamat Malam'));
+            return view('dashboard', ['greeting' => $greeting, 'calendarEvents' => [], 'roomCards' => []]);
+        }
+
         $totalMahasiswa = Mahasiswa::where('status', 'aktif')->count();
         $totalRuangan   = Ruangan::count();
         $totalUsers     = User::count();

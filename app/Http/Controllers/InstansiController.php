@@ -869,19 +869,27 @@ class InstansiController extends Controller
             $cand[] = [$mh, $mh->ruangan_id, substr((string) $mh->tanggal_mulai, 0, 10), substr((string) $mh->tanggal_berakhir, 0, 10)];
         }
 
+        // Kelompokkan kandidat per ruangan & cache nama instansi ter-normalisasi
+        // (sebelumnya tiap booking memindai semua kandidat -> jutaan perbandingan, kalender ~3 detik)
+        $perRuangan = [];
+        $namaMhs = [];
+        foreach ($cand as $c) {
+            $perRuangan[(int) $c[1]][] = $c;
+        }
+
         foreach ($bookings as $b) {
             $bs = optional($b->tanggal_mulai)->format('Y-m-d');
             $be = optional($b->tanggal_selesai)->format('Y-m-d');
             if (!$bs || !$be) continue;
             $bNama = self::normInstansi(optional($b->mou)->nama_instansi ?: optional($b->mou)->nama_universitas);
             $seen = [];
-            foreach ($cand as $c) {
+            foreach ($perRuangan[(int) $b->ruangan_id] ?? [] as $c) {
                 list($mh, $rid, $ms, $me) = $c;
-                if ((int) $rid !== (int) $b->ruangan_id || isset($seen[$mh->id])) continue;
+                if (isset($seen[$mh->id])) continue;
                 if ($ms > $be || $me < $bs) continue;
                 $sameMou = $mh->mou_id && (int) $mh->mou_id === (int) $b->mou_id;
                 if (!$sameMou) {
-                    $mNama = self::normInstansi(optional($mh->mou)->nama_instansi ?: optional($mh->mou)->nama_universitas);
+                    $mNama = $namaMhs[$mh->id] ??= self::normInstansi(optional($mh->mou)->nama_instansi ?: optional($mh->mou)->nama_universitas);
                     if ($mNama === '' || $mNama !== $bNama) continue;
                 }
                 $seen[$mh->id] = true;
