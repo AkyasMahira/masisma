@@ -107,7 +107,7 @@
 
         <div class="d-flex justify-content-between align-items-center mb-4 animate-up">
        <div>
-    <h4 class="fw-bold mb-0 text-dark">Detail Presentasi</h4>
+    <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-easel2-fill me-2"></i>Detail Presentasi</h4>
     <p class="text-muted small mb-0"><i class="bi bi-journal-bookmark-fill me-1"></i> Judul: <strong>{{ $praPenelitian->judul }}</strong></p>
 </div>
         </div>

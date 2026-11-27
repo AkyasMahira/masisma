@@ -262,7 +262,7 @@
 
     <div class="page-header-wrapper animate-up">
         <div>
-            <h4 class="fw-bold mb-1" style="color: var(--primary-maroon);">Proses Pengajuan</h4>
+            <h4 class="fw-bold mb-1" style="color: var(--primary-maroon);"><i class="bi bi-hourglass-split me-2"></i>Proses Pengajuan</h4>
             <div class="d-flex align-items-center gap-2">
                 <small class="text-muted">Kelola alur persetujuan, dokumen, dan pembayaran.</small>
  

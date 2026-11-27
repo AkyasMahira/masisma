@@ -207,7 +207,7 @@
     <div class="d-flex justify-content-between align-items-center" 
          style="background: white; border-radius: 8px; border-left: 5px solid #7c1316; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
         <div>
-             <h4 class="fw-bold text-dark mb-1">Manajemen Ruangan</h4>
+             <h4 class="fw-bold text-dark mb-1"><i class="bi bi-door-open me-2"></i>Manajemen Ruangan</h4>
                 <p class="text-muted mb-0 small">Kelola kapasitas, shift, dan akun login ruangan.</p>
         </div>
         <div class="d-flex flex-wrap gap-2 align-items-center">

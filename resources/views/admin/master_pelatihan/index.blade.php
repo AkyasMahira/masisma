@@ -74,7 +74,7 @@
             {{-- Header Title --}}
             <div class="header-card d-flex flex-column flex-md-row justify-content-between align-items-md-center">
                 <div class="mb-3 mb-md-0">
-                    <h4 class="fw-bold mb-0 text-dark">Data Master Pelatihan</h4>
+                    <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-journal-bookmark me-2"></i>Data Master Pelatihan</h4>
                     <p class="mb-0 small text-muted">Daftar pelatihan untuk rekomendasi Training Needs Analysis (TNA).</p>
                 </div>
                 <div class="d-flex flex-wrap gap-2">

@@ -40,7 +40,7 @@
         
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 20px;">
             <div>
-                <h1 style="font-size: 28px; font-weight: 800; color: #1a1a1a; margin: 0;">Buat <span style="color: var(--primary);">Formulir </span></h1>
+                <h1 style="font-size: 28px; font-weight: 800; color: #1a1a1a; margin: 0;"><i class="bi bi-plus-circle me-2"></i>Buat <span style="color: var(--primary);">Formulir </span></h1>
             </div>
             <div style="display: flex; gap: 12px;">
                 <a href="{{ route('admin.forms.index') }}" style="text-decoration: none; padding: 12px 25px; background: white; color: #4a5568; border-radius: 12px; font-weight: 700; font-size: 14px; border: 1px solid #e2e8f0;">Batal</a>

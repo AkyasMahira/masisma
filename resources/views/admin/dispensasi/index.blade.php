@@ -80,7 +80,7 @@
         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center" 
              style="background: white; border-radius: 8px; border-left: 5px solid #7c1316; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
             <div class="mb-2 mb-sm-0">
-                <h4 class="fw-bold mb-0 text-dark">Data Dispensasi</h4>
+                <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-envelope-paper-heart me-2"></i>Data Dispensasi</h4>
                 <small class="text-muted">Kelola dispensasi mahasiswa magang.</small>
             </div>
         </div>

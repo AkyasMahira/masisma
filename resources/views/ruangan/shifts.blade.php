@@ -8,7 +8,7 @@
         
         <div class="d-flex justify-content-between align-items-center bg-white p-4 rounded-4 shadow-sm mb-4" style="border-left: 5px solid #7c1316;">
             <div>
-                <h5 class="fw-bold mb-1 text-dark">Pengaturan Jam Kerja / Shift</h5>
+                <h5 class="fw-bold mb-1 text-dark"><i class="bi bi-clock me-2"></i>Pengaturan Jam Kerja / Shift</h5>
                 <p class="text-muted mb-0 small">Ruangan: <strong>{{ $ruangan->nm_ruangan }}</strong> (Kategori: {{ strtoupper($ruangan->kategori) }})</p>
             </div>
             <a href="{{ route('ruangan.index') }}" class="btn btn-light rounded-pill border shadow-sm px-4">

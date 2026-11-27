@@ -101,7 +101,7 @@
 <div class="">
     <div class="header-card d-flex align-items-center justify-content-between">
         <div>
-            <h4 class="fw-bold mb-0 text-dark">Tambah Materi Orientasi</h4>
+            <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-plus-circle me-2"></i>Tambah Materi Orientasi</h4>
             <small class="text-muted">Langkah 1: Input Metadata & Informasi Dasar</small>
         </div>
         <a href="{{ route('admin.materi.index') }}" class="btn btn-outline-secondary-custom shadow-sm">

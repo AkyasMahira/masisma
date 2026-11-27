@@ -29,7 +29,7 @@
         <div class="col-md-8 mx-auto">
             <div class="form-card">
                 <div class="card-header-custom">
-                    <h4 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i> Edit Data Pelatihan</h4>
+                    <h4 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i>Edit Data Pelatihan</h4>
                     <p class="mb-0 small opacity-75">Perbarui informasi pelatihan yang sudah terdaftar.</p>
                 </div>
 

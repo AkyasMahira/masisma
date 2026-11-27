@@ -104,7 +104,7 @@
 
 <div class="header-card d-flex justify-content-between align-items-center">
     <div>
-        <h4 class="fw-bold mb-0 text-dark">Data Pengajuan</h4>
+        <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-hourglass-split me-2"></i>Data Pengajuan</h4>
         <small class="text-muted">Kelola layanan pengajuan magang dan penelitian.</small>
     </div>
 </div>

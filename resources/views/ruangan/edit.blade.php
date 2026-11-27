@@ -111,7 +111,7 @@
         <div class="col-12">
             <div class="form-card">
                 <div class="card-header-custom">
-                    <h4 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i> Edit Ruangan</h4>
+                    <h4 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i>Edit Ruangan</h4>
                     <p class="mb-0 small opacity-75">Perbarui informasi ruangan magang.</p>
                 </div>
 

@@ -47,7 +47,7 @@
             
             <div class="page-header">
                 <div>
-                    <h3 class="fw-bold mb-1"><i class="bi bi-pencil-square me-2 text-danger"></i> Edit Kegiatan</h3>
+                    <h3 class="fw-bold mb-1"><i class="bi bi-pencil-square me-2"></i>Edit Kegiatan</h3>
                     <p class="mb-0 opacity-75 small fw-bold text-muted">Sistem Informasi Diklat Terintegrasi</p>
                 </div>
             </div>

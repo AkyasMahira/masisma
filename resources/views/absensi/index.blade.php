@@ -101,7 +101,7 @@
 <div class="container-fluid py-4">
     <div class="header-box d-flex justify-content-between align-items-center animate-up">
         <div>
-            <h4 class="fw-bold mb-0 text-dark">Riwayat Absensi</h4>
+            <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-clock-history me-2"></i>Riwayat Absensi</h4>
             <small class="text-muted">Pantau aktivitas masuk dan keluar mahasiswa secara real-time.</small>
         </div>
         

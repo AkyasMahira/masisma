@@ -238,7 +238,7 @@
 
     <div class="header-section animate__animated animate__fadeInDown">
         <div>
-            <h1 class="page-title">Edit Form Diklat</h1>
+            <h1 class="page-title"><i class="bi bi-pencil-square me-2"></i>Edit Form Diklat</h1>
             <p class="text-muted mb-0" style="font-size: 14px;">Perbarui detail dan konfigurasi pelatihan.</p>
         </div>
         <a href="{{ route('diklat.index') }}" class="btn-outline-back">

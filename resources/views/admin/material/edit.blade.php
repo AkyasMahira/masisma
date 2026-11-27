@@ -109,7 +109,7 @@
 <div class="">
     <div class="header-card d-flex align-items-center justify-content-between">
         <div>
-            <h4 class="fw-bold mb-0 text-dark">Edit Informasi Materi</h4>
+            <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-pencil-square me-2"></i>Edit Informasi Materi</h4>
             <small class="text-muted">Perbarui metadata dan informasi dasar kurikulum orientasi.</small>
         </div>
         <a href="{{ route('admin.materi.index') }}" class="btn btn-outline-secondary-custom shadow-sm">

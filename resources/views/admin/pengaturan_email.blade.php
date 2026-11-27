@@ -7,7 +7,7 @@
     <div class="pe-head">
         <div class="pe-ikon"><i class="bi bi-envelope-at"></i></div>
         <div>
-            <h1>Pengaturan Email Pengirim</h1>
+            <h1><i class="bi bi-envelope-at me-2"></i>Pengaturan Email Pengirim</h1>
             <p>Akun Gmail yang dipakai Sindikat untuk mengirim email lupa password dan notifikasi.</p>
         </div>
     </div>

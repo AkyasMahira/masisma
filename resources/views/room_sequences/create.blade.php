@@ -24,7 +24,7 @@
         <div class="col-md-8 col-lg-6">
             <div class="form-card">
                 <div class="card-header-custom">
-                    <h4 class="mb-0 fw-bold"><i class="bi bi-calendar-plus me-2"></i> Tambah Jadwal Rolling</h4>
+                    <h4 class="mb-0 fw-bold"><i class="bi bi-plus-circle me-2"></i>Tambah Jadwal Rolling</h4>
                     <p class="mb-0 small opacity-75">Tentukan ruangan dan tanggal masuk Anda.</p>
                 </div>
 

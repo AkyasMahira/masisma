@@ -67,7 +67,7 @@
             {{-- HEADER --}}
             <div class="page-header">
                 <div>
-                    <h3 class="fw-bold mb-1">Rekapitulasi {{ $kegiatan->nama_kegiatan }}</h3>
+                    <h3 class="fw-bold mb-1"><i class="bi bi-calendar2-check-fill me-2"></i>Rekapitulasi {{ $kegiatan->nama_kegiatan }}</h3>
                     <p class="mb-0 opacity-75 small fw-bold text-muted"><i class="bi bi-calendar-event me-1"></i> {{ $kegiatan->nama_kegiatan }} (Sistem: {{ strtoupper(str_replace('_', ' ', $kegiatan->tipe_absen)) }})</p>
                 </div>
                 <div class="d-flex gap-2 flex-wrap">

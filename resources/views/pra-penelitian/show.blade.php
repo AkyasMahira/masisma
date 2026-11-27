@@ -196,7 +196,7 @@
                 </span>
                 <span class="text-muted small">| {{ $praPenelitian->jenis_penelitian }}</span>
             </div>
-            <h2 class="main-title mb-0">{{ $praPenelitian->judul }}</h2>
+            <h2 class="main-title mb-0"><i class="bi bi-journal-richtext me-2"></i>{{ $praPenelitian->judul }}</h2>
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('pra-penelitian.index') }}" class="btn-back-custom">

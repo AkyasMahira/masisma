@@ -97,7 +97,7 @@
 <div class="container-fluid py-4">
     <div class="header-card d-flex justify-content-between align-items-center">
         <div>
-            <h4 class="fw-bold mb-0 text-dark">Manajemen Berkas Materi</h4>
+            <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-journal-text me-2"></i>Manajemen Berkas Materi</h4>
             <p class="text-muted mb-0 small">Materi Utama: <span class="text-maroon fw-bold">{{ $material->title }}</span></p>
         </div>
         <div class="d-flex gap-2">

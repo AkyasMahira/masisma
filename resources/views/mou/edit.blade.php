@@ -125,7 +125,7 @@
                 {{-- CARD HEADER --}}
                 <div class="card-header-custom">
                     <h4 class="mb-0 fw-bold">
-                        <i class="bi bi-pencil-square me-2"></i> Form Edit MOU
+                        <i class="bi bi-pencil-square me-2"></i>Form Edit MOU
                     </h4>
                     <p class="mb-0 small opacity-75">Perbarui detail Memorandum of Understanding.</p>
                 </div>

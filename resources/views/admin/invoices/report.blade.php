@@ -43,7 +43,7 @@
     {{-- HEADER --}}
    <div class="page-header d-flex justify-content-between align-items-center animate-up">
     <div>
-        <h3 class="fw-bold mb-1" style="color: var(--custom-maroon);">Rekapitulasi Pendapatan</h3>
+        <h3 class="fw-bold mb-1" style="color: var(--custom-maroon);"><i class="bi bi-receipt me-2"></i>Rekapitulasi Pendapatan</h3>
         <p class="text-muted small mb-0">Analisa keuangan SINDIKAT RSUD SLG</p>
     </div>
     <div class="d-flex gap-2">

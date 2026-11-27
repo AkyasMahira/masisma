@@ -173,7 +173,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <span class="kepanjangan-sindikat"></span>
-                        <h1>Dashboard Orientasi</h1>
+                        <h1><i class="bi bi-journal-check me-2"></i>Dashboard Orientasi</h1>
                         @isset($orientasiKe)
                         <div class="mb-2">
                             <span class="badge" style="background:rgba(255,255,255,.22);color:#fff;font-weight:700;border-radius:20px;padding:6px 14px;">

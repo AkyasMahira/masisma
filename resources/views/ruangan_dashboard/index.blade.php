@@ -82,7 +82,7 @@
 
     <div class="page-hero d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
-            <h4><i class="bi bi-hospital me-2"></i>Dashboard Ruangan {{ $ruangan->nm_ruangan ?? '' }}</h4>
+            <h4><i class="bi bi-house-door me-2"></i>Dashboard Ruangan {{ $ruangan->nm_ruangan ?? '' }}</h4>
             <p class="period"><i class="bi bi-calendar3 me-1"></i> Periode: {{ \Carbon\Carbon::parse($startDate)->isoFormat('D MMM') }} - {{ \Carbon\Carbon::parse($endDate)->isoFormat('D MMM YYYY') }}</p>
         </div>
         <div class="d-flex gap-2">

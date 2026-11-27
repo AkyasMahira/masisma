@@ -130,7 +130,7 @@
         {{-- 1. Header Section --}}
         <div class="page-header mb-4 animate-up d-flex justify-content-between align-items-center flex-wrap">
             <div>
-                <h4 class="fw-bold mb-1 text-dark">Data Evaluasi Institusi & Mahasiswa</h4>
+                <h4 class="fw-bold mb-1 text-dark"><i class="bi bi-building-check me-2"></i>Data Evaluasi Institusi & Mahasiswa</h4>
                 <small class="text-muted">Pantau rekapitulasi nilai evaluasi institusi dan detail individu secara real-time.</small>
             </div>
             

@@ -104,7 +104,7 @@
         }
     </style>
   <div class="mb-4">
-        <h4 class="fw-bold"></i>Dashboard </h4>
+        <h4 class="fw-bold"><i class="bi bi-house-door me-2"></i>Dashboard </h4>
         <p class="text-muted small">Dashboard data pendaftaran, aktivitas dan distribusi sindikat</p>
     </div>
 

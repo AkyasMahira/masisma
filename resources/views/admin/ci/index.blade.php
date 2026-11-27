@@ -117,7 +117,7 @@
     {{-- Header Section --}}
   <div class="header-card d-flex justify-content-between align-items-center">
         <div>
-            <h4 class="fw-bold mb-0 text-dark">Data Clinical Instructur</h4>
+            <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-person-fill-add me-2"></i>Data Clinical Instructur</h4>
             <small class="text-muted">Kelola layanan pemebimbing lapang mahasiswa magang dan penelitian.</small>
         </div>
         <div>

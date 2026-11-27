@@ -103,7 +103,7 @@
 <div class="container-fluid py-4">
     <div class="header-card d-flex justify-content-between align-items-center">
         <div>
-            <h4 class="fw-bold mb-0 text-dark">Materi Orientasi</h4>
+            <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-journal-text me-2"></i>Materi Orientasi</h4>
             <small class="text-muted">Kelola modul pembelajaran orientasi mahasiswa RSUD SLG.</small>
         </div>
         <a href="{{ route('admin.materi.create') }}" class="btn btn-maroon shadow-sm">

@@ -62,7 +62,7 @@
             <!-- Header -->
             <div class="page-header">
                 <div>
-                    <h3 class="fw-bold mb-1"><i class="bi bi-journal-check me-2" style="color: var(--custom-maroon);"></i> Input Nilai Teori</h3>
+                    <h3 class="fw-bold mb-1"><i class="bi bi-journal-check me-2"></i>Input Nilai Teori</h3>
                     <p class="mb-0 text-muted fw-semibold">{{ $kegiatan->nama_kegiatan }} &middot; Evaluasi Pre-Test &amp; Post-Test</p>
                 </div>
                 <a href="{{ route('admin.kegiatan.peserta.index', $kegiatan->id) }}" class="btn-outline-theme shadow-sm">

@@ -105,7 +105,7 @@
         <div class="col-md-8 col-lg-6">
             <div class="form-card">
                 <div class="card-header-custom">
-                    <h4 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i> Edit Rencana Jadwal</h4>
+                    <h4 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i>Edit Rencana Jadwal</h4>
                     <p class="mb-0 small opacity-75">Perbarui data jadwal rolling mahasiswa.</p>
                 </div>
 

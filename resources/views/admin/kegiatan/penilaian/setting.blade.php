@@ -70,7 +70,7 @@
 
             <div class="page-header">
                 <div>
-                    <h3 class="fw-bold mb-1"><i class="bi bi-gear-fill me-2 text-danger"></i> Setting Penilaian</h3>
+                    <h3 class="fw-bold mb-1"><i class="bi bi-gear-fill me-2"></i>Setting Penilaian</h3>
                     <p class="mb-0 opacity-75 small fw-bold text-muted">{{ $kegiatan->nama_kegiatan }}</p>
                 </div>
                 <a href="{{ route('admin.kegiatan.index') }}" class="btn-outline-theme"><i class="bi bi-arrow-left"></i> Kembali</a>

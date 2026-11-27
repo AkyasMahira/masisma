@@ -122,7 +122,7 @@
     {{-- HEADER AREA --}}
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div>
-            <h1 class="page-header-title">Rekapitulasi Data</h1>
+            <h1 class="page-header-title"><i class="bi bi-ui-checks-grid me-2"></i>Rekapitulasi Data</h1>
             <p class="page-header-subtitle">Formulir: <strong>{{ $form->judul }}</strong></p>
         </div>
         <div class="d-flex gap-2">

@@ -63,7 +63,7 @@
 <div class="dashboard-container">
     <div class="header-section">
         <div>
-            <h3 style="font-weight: 800; letter-spacing: -1px;">Formulir <span style="color: var(--primary);">Pelatihan</span></h3>
+            <h3 style="font-weight: 800; letter-spacing: -1px;"><i class="bi bi-ui-checks me-2"></i>Formulir <span style="color: var(--primary);">Pelatihan</span></h3>
             <p style="color: var(--slate-400); font-size: 14px; margin: 5px 0 0;">Manajemen Formulir.</p>
         </div>
         <div class="action-group">

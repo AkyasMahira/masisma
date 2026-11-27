@@ -55,7 +55,7 @@
                     <span style="color: #cbd5e0;">/</span>
                     <span style="color: var(--primary);">EDIT FORMULIR</span>
                 </nav>
-                <h1 style="font-size: 26px; font-weight: 800; color: var(--dark); margin: 0;">Edit <span style="color:var(--primary)">Formulir</span></h1>
+                <h1 style="font-size: 26px; font-weight: 800; color: var(--dark); margin: 0;"><i class="bi bi-pencil-square me-2"></i>Edit <span style="color:var(--primary)">Formulir</span></h1>
                 <p style="color: #718096; font-size: 13px; margin-top: 5px;">Sesuaikan kembali struktur pertanyaan dan anak materi.</p>
             </div>
             <div style="display: flex; gap: 12px; align-items: center;">

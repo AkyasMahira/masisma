@@ -101,7 +101,7 @@
         <div class="col-12">
             <div class="form-card">
                 <div class="card-header-custom">
-                    <h4 class="mb-0 fw-bold"><i class="bi bi-building-add me-2"></i> Tambah Instansi Baru</h4>
+                    <h4 class="mb-0 fw-bold"><i class="bi bi-plus-circle me-2"></i>Tambah Instansi Baru</h4>
                     <p class="mb-0 small opacity-75">Masukkan data instansi penyelenggara atau peserta kegiatan.</p>
                 </div>
 

@@ -97,7 +97,7 @@
 <div class="container-fluid py-4">
     <div class="header-card d-flex justify-content-between align-items-center">
         <div>
-            <h4 class="fw-bold mb-0" style="color: #7c1316;">Paket Link</h4>
+            <h4 class="fw-bold mb-0" style="color: #7c1316;"><i class="bi bi-link-45deg me-2"></i>Paket Link</h4>
             <small class="text-muted">Kelola paket link, gambar, dan aset promosi.</small>
         </div>
         <button class="btn btn-create shadow-sm" data-bs-toggle="modal" data-bs-target="#addModal">

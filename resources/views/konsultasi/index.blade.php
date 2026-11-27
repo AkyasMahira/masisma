@@ -165,7 +165,7 @@
 {{-- Ganti bagian Header di Blade Anda --}}
 <div class="page-header-wrapper animate-up">
     <div>
-        <h4 class="fw-bold mb-1" style="color: var(--custom-maroon);">Konsultasi Penelitian</h4>
+        <h4 class="fw-bold mb-1" style="color: var(--custom-maroon);"><i class="bi bi-chat-dots me-2"></i>Konsultasi Penelitian</h4>
         {{-- Tampilkan judul dari record pra_penelitian terbaru --}}
         <div class="text-muted small">
             <i class="bi bi-journal-text me-1"></i> 

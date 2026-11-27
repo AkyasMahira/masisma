@@ -74,7 +74,7 @@
     {{-- 1. HEADER --}}
     <div class="page-header d-flex justify-content-between align-items-center animate-up">
         <div>
-            <h3 class="fw-bold mb-1" style="color: var(--custom-maroon);">Billing Invoices</h3>
+            <h3 class="fw-bold mb-1" style="color: var(--custom-maroon);"><i class="bi bi-receipt me-2"></i>Billing Invoices</h3>
             <p class="text-muted small mb-0">Sistem penagihan & verifikasi RSUD Simpang Lima Gumul</p>
         </div>
         <div class="d-flex gap-2">

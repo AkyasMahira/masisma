@@ -98,7 +98,7 @@
         {{-- Header --}}
         <div class="page-header-wrapper animate-up mb-4">
             <div>
-                <h4 class="fw-bold mb-1" style="color: var(--custom-maroon);">Penjadwalan Presentasi</h4>
+                <h4 class="fw-bold mb-1" style="color: var(--custom-maroon);"><i class="bi bi-plus-circle me-2"></i>Penjadwalan Presentasi</h4>
                 <small class="text-muted">Atur waktu dan tempat presentasi untuk mahasiswa.</small>
             </div>
             <div>

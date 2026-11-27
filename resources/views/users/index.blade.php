@@ -123,7 +123,7 @@
     {{-- Header Section --}}
     <div class="header-card">
         <div>
-            <h3 class="fw-bold text-dark mb-1">Manajemen User</h3>
+            <h3 class="fw-bold text-dark mb-1"><i class="bi bi-person-gear me-2"></i>Manajemen User</h3>
             <p class="text-muted mb-0 small">Kelola data akses mahasiswa dan unit kerja secara real-time.</p>
         </div>
         <div class="text-end">

@@ -203,7 +203,7 @@
             <div class="custom-card mb-5">
                 {{-- HEADER --}}
                 <div class="card-header-hero">
-                    <h3 class="fw-bold mb-1"><i class="bi bi-file-earmark-person me-2"></i>Lengkapi Biodata Magang</h3>
+                    <h3 class="fw-bold mb-1"><i class="bi bi-plus-circle me-2"></i>Lengkapi Biodata Magang</h3>
                     <p class="mb-0 opacity-75 small">Mohon isi data dengan benar. Data Nama, Instansi, dan Prodi diambil dari akun Anda.</p>
                 </div>
 

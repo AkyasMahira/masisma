@@ -103,13 +103,8 @@
     </div>
 
     <div class="header-card d-flex align-items-center">
-        <div class="me-4 d-none d-md-block">
-            <div class="bg-maroon text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; background-color: var(--maroon-slg);">
-                <i class="fas fa-folder-open fa-2x"></i>
-            </div>
-        </div>
         <div>
-            <h3 class="fw-bold mb-1" style="color: #1a1a1a;">Kelola Struktur Isi</h3>
+            <h3 class="fw-bold mb-1" style="color: #1a1a1a;"><i class="bi bi-pencil-square me-2"></i>Kelola Struktur Isi</h3>
             <p class="text-muted mb-0">Atur kategori, link, dan berkas untuk paket <strong>{{ $package->title }}</strong></p>
         </div>
     </div>

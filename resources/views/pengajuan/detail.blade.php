@@ -161,7 +161,7 @@
     <div class="page-header-wrapper animate-up">
         <div>
             <h4 class="fw-bold mb-1" style="color: var(--primary-maroon);">
-                <i class="bi bi-file-earmark-text me-2"></i>Detail Pengajuan
+                <i class="bi bi-grid-1x2 me-2"></i>Detail Pengajuan
             </h4>
             <p class="text-muted mb-0 small">Lacak progres pengajuan {{ $jenis === 'pra_penelitian' ? 'Penelitian' : 'Magang' }} Anda secara real-time.</p>
         </div>

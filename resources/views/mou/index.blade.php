@@ -196,7 +196,7 @@
 <div class="d-flex justify-content-between align-items-center"
      style="background: white; border-radius: 8px; border-left: 5px solid #7c1316; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
     <div>
-        <h4 class="fw-bold mb-0 text-dark">Data MOU</h4>
+        <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-file-earmark-text me-2"></i>Data MOU</h4>
         <small class="text-muted">Kelola data Memorandum of Understanding dengan universitas.</small>
         @if (($jumlahMenunggu ?? 0) > 0)
             <div class="small fw-bold mt-1" style="color:#92400e;"><i class="bi bi-hourglass-split me-1"></i>{{ $jumlahMenunggu }} pengajuan MOU dari form publik menunggu persetujuan</div>

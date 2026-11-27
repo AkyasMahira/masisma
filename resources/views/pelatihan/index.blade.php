@@ -85,7 +85,7 @@
     <div class="modern-card">
         <div class="page-header">
             <div>
-                <h4 class="fw-bold mb-1" style="color: var(--text-main); letter-spacing: -0.5px;">Manajemen Pelatihan Pegawai</h4>
+                <h4 class="fw-bold mb-1" style="color: var(--text-main); letter-spacing: -0.5px;"><i class="bi bi-person-lines-fill me-2"></i>Manajemen Pelatihan Pegawai</h4>
                 <p class="text-muted mb-0 small">Pantau progres dan kelola target pelatihan 20 JPL tahun {{ $currentYear }}.</p>
             </div>
             <div>

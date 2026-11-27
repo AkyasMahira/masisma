@@ -16,7 +16,7 @@
         <div class="col-12">
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
                 <div class="card-header bg-maroon py-3">
-                    <h5 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i> Review Pengajuan Dispensasi</h5>
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i>Review Pengajuan Dispensasi</h5>
                 </div>
                 <div class="card-body p-4">
                     <form action="{{ route('admin.dispensasi.update', $dispensasi->id) }}" method="POST">

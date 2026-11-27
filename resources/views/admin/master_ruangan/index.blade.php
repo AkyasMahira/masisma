@@ -40,7 +40,7 @@
         <div class="col-12">
             <div class="header-card d-flex justify-content-between align-items-center">
                 <div>
-                    <h4 class="fw-bold mb-0 text-dark">Data Master Ruangan</h4>
+                    <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-door-open me-2"></i>Data Master Ruangan</h4>
                     <p class="mb-0 small text-muted">Kelola daftar ruangan atau unit berdasarkan instansi asal.</p>
                 </div>
                 <div class="d-flex gap-2">

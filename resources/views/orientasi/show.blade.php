@@ -132,7 +132,7 @@
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
             <div>
                 <span class="badge bg-dark mb-2 px-3 py-2 rounded-pill">Materi #{{ $material->order }}</span>
-                <h1 class="fw-bold mb-0 text-dark">{{ $material->title }}</h1>
+                <h1 class="fw-bold mb-0 text-dark"><i class="bi bi-journal-check me-2"></i>{{ $material->title }}</h1>
             </div>
             <div>
                 <a href="{{ route('orientasi.index') }}" class="btn btn-outline-dark fw-bold rounded-pill w-100 px-4">

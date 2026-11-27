@@ -48,7 +48,7 @@
     <!-- 1. HEADER (Sesuai Gaya MOU) -->
     <div class="d-flex justify-content-between align-items-center page-header-wrapper animate-up">
         <div>
-            <h4 class="fw-bold mb-0 text-dark">Analisis Kebutuhan Pelatihan (TNA)</h4>
+            <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-robot me-2"></i>Analisis Kebutuhan Pelatihan (TNA)</h4>
             <small class="text-muted">Pemetaan gap kompetensi berbasis Indeks Kepuasan Masyarakat (IKM).</small>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">

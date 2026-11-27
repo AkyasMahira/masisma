@@ -34,7 +34,7 @@
         <div class="d-flex align-items-center gap-4 flex-wrap">
             {{-- JUDUL --}}
             <div>
-                <h4 class="fw-bold mb-1" style="color: var(--custom-maroon);">Rencana Jadwal Ruangan</h4>
+                <h4 class="fw-bold mb-1" style="color: var(--custom-maroon);"><i class="bi bi-calendar-range me-2"></i>Rencana Jadwal Ruangan</h4>
                 <small class="text-muted">Atur alur perpindahan ruangan magang Anda.</small>
             </div>
 

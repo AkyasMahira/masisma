@@ -110,7 +110,7 @@
 <div class="container-fluid py-4">
     <div class="header-card d-flex justify-content-between align-items-center">
         <div>
-            <h4 class="fw-bold mb-0 text-dark">Monitoring Orientasi</h4>
+            <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-clipboard-data me-2"></i>Monitoring Orientasi</h4>
             <small class="text-muted">Pantau hasil pre-test, post-test, dan kelulusan peserta magang RSUD SLG.</small>
         </div>
         <button class="btn btn-outline-secondary-custom shadow-sm" onclick="window.location.reload()">

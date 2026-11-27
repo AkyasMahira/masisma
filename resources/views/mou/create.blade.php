@@ -177,7 +177,7 @@
                 {{-- CARD HEADER --}}
                 <div class="card-header-custom">
                     <h4 class="mb-0 fw-bold">
-                        <i class="bi bi-file-earmark-plus-fill me-2"></i> Form Tambah MOU
+                        <i class="bi bi-plus-circle me-2"></i>Form Tambah MOU
                     </h4>
                     <p class="mb-0 small opacity-75">Isi detail Memorandum of Understanding di bawah ini.</p>
                 </div>

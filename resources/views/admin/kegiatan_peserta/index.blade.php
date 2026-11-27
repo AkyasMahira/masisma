@@ -89,7 +89,7 @@
             
             <div class="page-header">
                 <div>
-                    <h3 class="fw-bold mb-2"><i class="bi bi-people-fill me-2" style="color: var(--custom-maroon);"></i> Kelola Peserta Kegiatan</h3>
+                    <h3 class="fw-bold mb-2"><i class="bi bi-people-fill me-2"></i>Kelola Peserta Kegiatan</h3>
                     <p class="mb-0 fw-semibold text-muted d-flex align-items-center flex-wrap gap-2">
                         <i class="bi bi-calendar-event"></i> {{ $kegiatan->nama_kegiatan }}
                         <span class="badge {{ $kegiatan->jenis_kegiatan == 'internal' ? 'bg-primary' : 'bg-danger' }} rounded-pill px-3">{{ strtoupper($kegiatan->jenis_kegiatan) }}</span>

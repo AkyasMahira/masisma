@@ -196,7 +196,7 @@
         <span class="badge bg-white text-dark rounded-pill px-3 py-2 mb-3 fw-bold shadow-sm animate-up">
             <i class="bi bi-person-circle me-2 text-maroon"></i> User
         </span>
-        <h1 class="hero-title mb-2 animate-up" style="animation-delay: 0.1s;">Pusat Layanan</h1>
+        <h1 class="hero-title mb-2 animate-up" style="animation-delay: 0.1s;"><i class="bi bi-grid-1x2 me-2"></i>Pusat Layanan</h1>
         <p class="lead opacity-75 animate-up" style="animation-delay: 0.2s;">Kelola pengajuan Anda atau buat permohonan baru di bawah ini.</p>
     </div>
 </div>

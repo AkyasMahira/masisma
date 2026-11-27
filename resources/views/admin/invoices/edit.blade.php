@@ -39,7 +39,7 @@
     {{-- HEADER --}}
     <div class="page-header d-flex justify-content-between align-items-center animate-up">
         <div>
-            <h4 class="fw-bold mb-0 text-dark">Edit Data Invoice</h4>
+            <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-pencil-square me-2"></i>Edit Data Invoice</h4>
             <small class="text-muted">Nomor Invoice: <span class="badge bg-dark">{{ $invoice->no_invoice }}</span></small>
         </div>
         <a href="{{ route('admin.invoices.index') }}" class="btn btn-outline-secondary btn-sm">

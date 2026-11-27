@@ -122,7 +122,7 @@
     {{-- Header Section --}}
     <div class="page-header-wrapper animate-up">
         <div>
-            <h4 class="fw-bold mb-1" style="color: var(--custom-maroon);">Jadwal Penghuni (Aktual)</h4>
+            <h4 class="fw-bold mb-1" style="color: var(--custom-maroon);"><i class="bi bi-calendar3 me-2"></i>Jadwal Penghuni (Aktual)</h4>
             <small class="text-muted">Monitoring mahasiswa yang sedang menempati ruangan saat ini.</small>
         </div>
         <div>

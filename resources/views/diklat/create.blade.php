@@ -229,7 +229,7 @@
 
     <div class="header-section animate__animated animate__fadeInDown">
         <div>
-            <h1 class="page-title">Buat Form Baru</h1>
+            <h1 class="page-title"><i class="bi bi-plus-circle me-2"></i>Buat Form Baru</h1>
             <p class="text-muted mb-0" style="font-size: 14px;">Silakan lengkapi detail pelatihan di bawah ini.</p>
         </div>
         <a href="{{ route('diklat.index') }}" class="btn-outline-back">

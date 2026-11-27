@@ -8,7 +8,7 @@
         <div class="gp-head">
             <div class="gp-ikon"><i class="bi bi-shield-lock"></i></div>
             <div>
-                <h1>Ganti Password</h1>
+                <h1><i class="bi bi-key me-2"></i>Ganti Password</h1>
                 <p>{{ auth()->user()->name }} &middot; {{ auth()->user()->email }}</p>
             </div>
         </div>

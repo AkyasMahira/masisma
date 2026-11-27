@@ -62,7 +62,7 @@
 <div class="container-fluid py-3">
     <div class="page-head d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
-            <h4><i class="bi bi-mortarboard me-2"></i>Master Program Studi</h4>
+            <h4><i class="bi bi-buildings me-2"></i>Master Program Studi</h4>
             <p>Kelola daftar program studi. Dipakai di form mahasiswa & booking instansi.</p>
         </div>
         <a href="{{ route('admin.master_prodi.create') }}" class="btn-white"><i class="bi bi-plus-lg me-1"></i> Tambah Prodi</a>

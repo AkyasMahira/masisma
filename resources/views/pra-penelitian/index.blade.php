@@ -163,7 +163,7 @@
     {{-- 1. Header Halaman --}}
     <div class="page-header-wrapper d-flex flex-wrap justify-content-between align-items-center gap-3 animate-up">
         <div>
-            <h4 class="fw-bold mb-1" style="color: var(--custom-maroon);">Daftar Penelitian</h4>
+            <h4 class="fw-bold mb-1" style="color: var(--custom-maroon);"><i class="bi bi-journal-richtext me-2"></i>Daftar Penelitian</h4>
             <small class="text-muted">Kelola data pengajuan pra penelitian.</small>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">

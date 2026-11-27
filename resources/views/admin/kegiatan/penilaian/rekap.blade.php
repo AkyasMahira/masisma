@@ -279,7 +279,7 @@
 
             <div class="page-header">
                 <div>
-                    <h3 class="fw-bold mb-2"><i class="bi bi-clipboard2-check-fill me-2" style="color: var(--custom-maroon);"></i> Rekap Penilaian &amp; Kelulusan</h3>
+                    <h3 class="fw-bold mb-2"><i class="bi bi-clipboard2-check-fill me-2"></i>Rekap Penilaian &amp; Kelulusan</h3>
                     <p class="mb-0 fw-semibold text-muted d-flex align-items-center flex-wrap gap-2">
                         <i class="bi bi-calendar-event"></i> {{ $kegiatan->nama_kegiatan }}
                         <span class="badge bg-light text-dark border px-2 py-1 ms-1">Batas Lulus Nilai Akhir: {{ $batasLulus }}%</span>

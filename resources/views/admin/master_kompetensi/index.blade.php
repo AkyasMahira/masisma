@@ -39,7 +39,7 @@
         <div class="col-12">
             <div class="header-card d-flex justify-content-between align-items-center">
                 <div>
-                    <h4 class="fw-bold mb-0 text-dark">Data Master Kompetensi</h4>
+                    <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-award me-2"></i>Data Master Kompetensi</h4>
                     <p class="mb-0 small text-muted">Kelola daftar standar kompetensi yang akan digunakan di berbagai kegiatan.</p>
                 </div>
                 <div class="d-flex gap-2">

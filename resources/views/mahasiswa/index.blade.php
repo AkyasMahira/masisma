@@ -132,7 +132,7 @@
     {{-- 1. HEADER --}}
     <div class="page-header-wrapper d-flex justify-content-between align-items-center">
         <div>
-            <h4 class="fw-bold mb-0 text-dark">Data Mahasiswa</h4>
+            <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-person-badge me-2"></i>Data Mahasiswa</h4>
             <small class="text-muted">Kelola data mahasiswa, ruangan, status magang, dan orientasi.</small>
         </div>
         

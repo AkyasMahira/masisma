@@ -293,3 +293,9 @@ a[class*="btn"], a.nav-link, a.dropdown-item, a.list-group-item, a.badge, a.card
 .btn-outline-info { --bs-btn-color: var(--sd-hover); --bs-btn-border-color: var(--sd-hover); --bs-btn-hover-bg: var(--sd-hover); --bs-btn-hover-color: #fff; color: var(--sd-hover); border-color: var(--sd-hover); }
 .text-primary-emphasis, .text-info-emphasis { color: var(--sd-gelap) !important; }
 .link-primary, .link-info { color: var(--sd-utama) !important; }
+
+/* ---------- Ikon judul halaman: satu bentuk di semua halaman ---------- */
+.content :is(h1, h2, h3, h4, .h1, .h2, .h3, .h4) > i.bi:first-child {
+    color: var(--sd-utama) !important; font-size: .95em; vertical-align: -.08em;
+    display: inline-block; width: 1.25em; text-align: center; opacity: 1 !important;
+}

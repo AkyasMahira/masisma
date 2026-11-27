@@ -81,7 +81,7 @@
             {{-- Header Title --}}
             <div class="header-card d-flex justify-content-between align-items-center">
                 <div>
-                    <h4 class="fw-bold mb-0 text-dark">Data Master Instansi</h4>
+                    <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-building me-2"></i>Data Master Instansi</h4>
                     <p class="mb-0 small text-muted">Kelola daftar instansi asal peserta atau penyelenggara kegiatan.</p>
                 </div>
                 <div class="d-flex gap-2">

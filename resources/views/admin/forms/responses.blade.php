@@ -168,7 +168,7 @@
     
     <div class="dashboard-header no-print">
         <div class="header-text">
-            <h1><span style="color: var(--primary);">Rekapitulasi</span></h1>
+            <h1><i class="bi bi-ui-checks me-2"></i><span style="color: var(--primary);">Rekapitulasi</span></h1>
             <p style="font-weight: 700; color: var(--slate);">{{ $form->title }}</p>
         </div>
         <div class="btn-group">

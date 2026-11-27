@@ -97,7 +97,7 @@
         {{-- Header --}}
         <div class="page-header-wrapper animate-up mb-4">
             <div>
-                <h4 class="fw-bold mb-1" style="color: var(--custom-maroon);">Edit Konsultasi</h4>
+                <h4 class="fw-bold mb-1" style="color: var(--custom-maroon);"><i class="bi bi-pencil-square me-2"></i>Edit Konsultasi</h4>
                 <small class="text-muted">Perbarui catatan hasil bimbingan Anda.</small>
             </div>
             <div>

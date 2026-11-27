@@ -81,7 +81,7 @@
             {{-- Header Mewah --}}
             <div class="header-card d-flex justify-content-between align-items-center flex-wrap gap-3">
                 <div>
-                    <h3 class="fw-bold mb-1"><i class="bi bi-calendar2-check-fill me-2"></i> Data Pelatihan</h3>
+                    <h3 class="fw-bold mb-1"><i class="bi bi-calendar2-check-fill me-2"></i>Data Pelatihan</h3>
                     <p class="mb-0 opacity-75 small">Kelola seluruh jadwal pelatihan, target peserta, dan kontrol absensi terpadu.</p>
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
