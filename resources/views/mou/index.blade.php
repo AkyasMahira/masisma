@@ -198,6 +198,9 @@
     <div>
         <h4 class="fw-bold mb-0 text-dark">Data MOU</h4>
         <small class="text-muted">Kelola data Memorandum of Understanding dengan universitas.</small>
+        @if (($jumlahMenunggu ?? 0) > 0)
+            <div class="small fw-bold mt-1" style="color:#92400e;"><i class="bi bi-hourglass-split me-1"></i>{{ $jumlahMenunggu }} pengajuan MOU dari form publik menunggu persetujuan</div>
+        @endif
     </div>
        <div class="d-flex align-items-center gap-2 flex-wrap">
             {{-- Tombol Tools (Dropdown) --}}
@@ -343,6 +346,9 @@
                             </td>
                             <td>
                                 <span class="fw-bold text-dark d-block">{{ $mou->nama_instansi }}</span>
+                                @if ($mou->menungguPersetujuan())
+                                    <span class="badge bg-warning text-dark mt-1"><i class="bi bi-hourglass-split me-1"></i>Menunggu persetujuan</span>
+                                @endif
                                 @if ($mou->alamat_instansi)
                                     <small class="d-block text-muted mt-1">{{ $mou->alamat_instansi }}</small>
                                 @endif
@@ -447,7 +453,9 @@
     </div>
 </td>
                             <td>
-                                @if($mou->akun)
+                                @if($mou->menungguPersetujuan())
+                                    <div class="small text-muted">Setujui MOU dulu untuk membuat akun.</div>
+                                @elseif($mou->akun)
                                     @php
                                         $pw = \App\Support\AkunInstansi::passwordTampil($mou->akun);
                                         $pesan = "Akun portal Sindikat RSUD SLG untuk " . ($mou->nama_instansi ?: $mou->nama_universitas) . "\nLogin: " . url('/login') . "\nUsername: " . $mou->akun->email . ($pw ? "\nPassword: " . $pw : '');
@@ -487,6 +495,17 @@
                                 @endif
                             </td>
                             <td class="text-center">
+                                @if ($mou->menungguPersetujuan())
+                                    <form action="{{ route('mou.setujui', $mou->id) }}" method="POST" class="d-inline" onsubmit='return confirm(@json("Setujui pengajuan MOU " . ($mou->nama_instansi ?: $mou->nama_universitas) . "?"));'>
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-success py-0 px-2 mb-1" title="Setujui"><i class="bi bi-check-lg me-1"></i>Setujui</button>
+                                    </form>
+                                    <form action="{{ route('mou.tolak', $mou->id) }}" method="POST" class="d-inline" onsubmit='return confirm(@json("Tolak & hapus pengajuan MOU " . ($mou->nama_instansi ?: $mou->nama_universitas) . "? Data dan berkasnya akan dihapus."));'>
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2 mb-1" title="Tolak"><i class="bi bi-x-lg me-1"></i>Tolak</button>
+                                    </form>
+                                    <br>
+                                @endif
                                 <a href="{{ route('mou.edit', $mou->id) }}" class="action-btn" title="Edit">
                                     <i class="bi bi-pencil-square"></i>
                                 </a>

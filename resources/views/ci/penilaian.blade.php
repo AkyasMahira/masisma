@@ -195,7 +195,7 @@
             {{-- KOLOM KANAN --}}
             <div class="col-lg-8" id="mainAssessmentContainer">
                 @if ($presentasi->status_penilaian == 'pending')
-                    <form action="{{ route('ci.submit-penilaian', $presentasi->id) }}" method="POST" id="formPenilaian">
+                    <form action="{{ route('ci.submit-penilaian', $presentasi->tokenPenilaian()) }}" method="POST" id="formPenilaian">
                         @csrf
                         <div class="custom-card">
                             <div class="card-header-custom">

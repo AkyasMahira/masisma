@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use App\Models\Kegiatan;
 use App\Models\MasterInstansi;
 use App\Models\KegiatanPeserta;
@@ -316,6 +317,7 @@ class KegiatanController extends Controller
 
     public function updateStatus(Request $request, $id)
     {
+        $request->validate(['status_absen' => 'required|in:otomatis,buka,tutup']);
         $kegiatan = Kegiatan::findOrFail($id);
         $kegiatan->update(['status_absen' => $request->status_absen]);
         return redirect()->back()->with('success', 'Status absensi berhasil diubah!');
@@ -348,20 +350,30 @@ public function submitAbsen(Request $request, $token)
         }
 
         $request->validate([
-            'kegiatan_peserta_id' => 'required|exists:kegiatan_peserta,id',
+            // Peserta harus terdaftar di kegiatan ini & sudah terverifikasi (lihat scopeBolehAbsen)
+            'kegiatan_peserta_id' => [
+                'required',
+                Rule::exists('kegiatan_peserta', 'id')->where(function ($q) use ($kegiatan) {
+                    $q->where('kegiatan_id', $kegiatan->id);
+                    (new KegiatanPeserta)->scopeBolehAbsen($q);
+                }),
+            ],
             'status_kehadiran' => 'required|in:hadir,tidak_hadir',
             'foto_bukti' => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
+        ], [
+            'kegiatan_peserta_id.exists' => 'Peserta tidak terdaftar atau belum diverifikasi panitia untuk kegiatan ini.',
         ]);
 
         $peserta_id = $request->kegiatan_peserta_id;
 
-        $fotoPath = null;
-        if ($request->hasFile('foto_bukti')) {
+        // Simpan foto hanya saat baris absensi benar-benar dibuat (hindari file yatim)
+        $simpanFoto = function () use ($request, $peserta_id) {
+            if (!$request->hasFile('foto_bukti')) return null;
             $file = $request->file('foto_bukti');
             $filename = time() . '_' . $peserta_id . '.' . $file->getClientOriginalExtension();
             $file->move(public_path('uploads/absensi'), $filename);
-            $fotoPath = 'uploads/absensi/' . $filename;
-        }
+            return 'uploads/absensi/' . $filename;
+        };
 
         $absensi = \App\Models\AbsensiKegiatan::where('kegiatan_id', $kegiatan->id)
             ->where('kegiatan_peserta_id', $peserta_id)
@@ -378,7 +390,7 @@ public function submitAbsen(Request $request, $token)
                 'kegiatan_peserta_id' => $peserta_id,
                 'status_kehadiran' => $request->status_kehadiran,
                 'waktu_masuk' => $sekarang, 
-                'foto_bukti' => $fotoPath
+                'foto_bukti' => $simpanFoto()
             ]);
             return redirect()->back()->with('success', 'Absensi HARI INI berhasil! Terima kasih atas kehadiran Anda.');
         } 
@@ -390,7 +402,7 @@ public function submitAbsen(Request $request, $token)
                     'kegiatan_peserta_id' => $peserta_id,
                     'status_kehadiran' => $request->status_kehadiran,
                     'waktu_masuk' => $sekarang,
-                    'foto_bukti' => $fotoPath
+                    'foto_bukti' => $simpanFoto()
                 ]);
                 return redirect()->back()->with('success', 'Absensi MASUK HARI INI berhasil tercatat! Selamat mengikuti kegiatan.');
 
@@ -424,6 +436,7 @@ public function submitAbsen(Request $request, $token)
         $kegiatan = Kegiatan::where('token_absensi', $token)->firstOrFail();
         
         $daftarPeserta = KegiatanPeserta::where('kegiatan_id', $kegiatan->id)
+            ->bolehAbsen()
             ->orderBy('nama_lengkap_gelar', 'asc')
             ->get();
 

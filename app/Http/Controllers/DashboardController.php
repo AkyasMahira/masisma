@@ -92,7 +92,7 @@ class DashboardController extends Controller
                         'id'    => 'mhs-'.$mhs->id,
                         'title' => $mhs->nm_mahasiswa . ' (' . $namaRuang . ')',
                         'start' => $mhs->tanggal_mulai->format('Y-m-d'),
-                        'end'   => $mhs->tanggal_berakhir ? $mhs->tanggal_berakhir->addDay()->format('Y-m-d') : null,
+                        'end'   => $mhs->tanggal_berakhir ? $mhs->tanggal_berakhir->copy()->addDay()->format('Y-m-d') : null,
                         'color' => $roomColorMap[$namaRuang],
                         'extendedProps' => ['ruangan' => $namaRuang, 'institusi' => $institusi]
                     ];
@@ -422,8 +422,8 @@ public function hapusNilai($mahasiswa_id, $ruangan_id)
     }
 
     // Update Database
-    $mahasiswa->nilai_ruangan_json = !empty($nilaiJson) ? json_encode($nilaiJson) : null;
-    $mahasiswa->nilai_evaluasi = !empty($evaluasiJson) ? json_encode($evaluasiJson) : null;
+    $mahasiswa->nilai_ruangan_json = !empty($nilaiJson) ? $nilaiJson : null; // kolom di-cast array
+    $mahasiswa->nilai_evaluasi = !empty($evaluasiJson) ? $evaluasiJson : null;
     $mahasiswa->save();
 
     return back()->with('success', 'Nilai di ruangan tersebut berhasil dihapus.');

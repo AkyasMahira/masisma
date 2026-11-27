@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Mou extends Model
@@ -38,7 +39,40 @@ class Mou extends Model
         'sk_pengangkatan_pimpinan',
         'sertifikat_akreditasi_prodi',
         'draft_mou',
+        'status_persetujuan',
     ];
+
+    /** Nama global scope yang menyembunyikan pengajuan MoU publik yang belum disetujui admin. */
+    const SCOPE_DISETUJUI = 'mou_disetujui';
+
+    const STATUS_MENUNGGU = 'menunggu';
+    const STATUS_DISETUJUI = 'disetujui';
+
+    protected static function booted()
+    {
+        // Pengajuan dari form publik ('menunggu') tidak tampil di mana pun (dropdown registrasi,
+        // pra-penelitian, MoU publik, dsb.) sampai disetujui. Halaman kelola MoU admin memakai
+        // withoutGlobalScope(Mou::SCOPE_DISETUJUI).
+        static::addGlobalScope(self::SCOPE_DISETUJUI, function (Builder $q) {
+            $q->where($q->getModel()->getTable() . '.status_persetujuan', '!=', self::STATUS_MENUNGGU);
+        });
+    }
+
+    /**
+     * Route model binding {mou} hanya dipakai di halaman kelola MoU admin,
+     * jadi pengajuan yang masih 'menunggu' tetap bisa dibuka/disetujui/dihapus.
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        return static::withoutGlobalScope(self::SCOPE_DISETUJUI)
+            ->where($field ?? $this->getRouteKeyName(), $value)
+            ->first();
+    }
+
+    public function menungguPersetujuan()
+    {
+        return $this->status_persetujuan === self::STATUS_MENUNGGU;
+    }
 
     /**
      * Tipe data bawaan (casting).

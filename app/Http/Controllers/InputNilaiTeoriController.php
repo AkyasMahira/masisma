@@ -44,8 +44,11 @@ class InputNilaiTeoriController extends Controller
             'nilai_posttest' => 'nullable|numeric|min:0|max:100',
         ]);
 
+        // Pastikan peserta memang milik kegiatan di URL
+        $peserta = KegiatanPeserta::where('kegiatan_id', $kegiatan_id)->findOrFail($peserta_id);
+
         NilaiTeori::updateOrCreate(
-            ['kegiatan_peserta_id' => $peserta_id],
+            ['kegiatan_peserta_id' => $peserta->id],
             [
                 'nilai_pretest' => $request->nilai_pretest,
                 'nilai_posttest' => $request->nilai_posttest,

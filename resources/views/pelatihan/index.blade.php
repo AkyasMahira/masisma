@@ -387,12 +387,12 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
     @if (isset($error))
-        <script>Swal.fire({ icon: 'error', title: 'Gangguan API!', text: '{!! $error !!}', confirmButtonColor: '#7c1316' });</script>
+        <script>Swal.fire({ icon: 'error', title: 'Gangguan API!', text: @json($error), confirmButtonColor: '#7c1316' });</script>
     @elseif (session('error'))
-        <script>Swal.fire({ icon: 'error', title: 'Gagal!', text: '{{ session('error') }}', confirmButtonColor: '#7c1316' });</script>
+        <script>Swal.fire({ icon: 'error', title: 'Gagal!', text: @json(session('error')), confirmButtonColor: '#7c1316' });</script>
     @endif
     @if (session('success'))
-        <script>Swal.fire({ icon: 'success', title: 'Berhasil!', text: '{{ session('success') }}', showConfirmButton: false, timer: 2000 });</script>
+        <script>Swal.fire({ icon: 'success', title: 'Berhasil!', text: @json(session('success')), showConfirmButton: false, timer: 2000 });</script>
     @endif
 
     <script>

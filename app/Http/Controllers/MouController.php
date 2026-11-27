@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator; // Tambahkan ini
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Carbon\Carbon;
 use Exception; // Tambahkan ini
 
 class MouController extends Controller
@@ -20,6 +21,10 @@ class MouController extends Controller
      */
     public function buatAkun(Request $request, Mou $mou)
     {
+        if ($mou->menungguPersetujuan()) {
+            return back()->with('error', 'MOU ini masih menunggu persetujuan. Setujui dulu sebelum membuat akun instansi.');
+        }
+
         // Cegah duplikasi: satu MOU satu akun instansi
         $existing = User::where('mou_id', $mou->id)->where('role', 'instansi')->first();
         if ($existing) {
@@ -119,7 +124,8 @@ class MouController extends Controller
      */
 public function index(Request $request)
 {
-    $query = Mou::query();
+    // Admin melihat semua MoU termasuk pengajuan publik yang masih menunggu persetujuan
+    $query = Mou::withoutGlobalScope(Mou::SCOPE_DISETUJUI);
 
     // 1. Filter Nama Universitas (Tetap sama)
     if ($request->filled('search')) {
@@ -145,10 +151,42 @@ public function index(Request $request)
         $query->where('tanggal_masuk', '<=', $request->tanggal_selesai);
     }
 
-    $mous = $query->latest()->paginate(10)->withQueryString();
+    $mous = $query->orderByRaw("CASE WHEN status_persetujuan = 'menunggu' THEN 0 ELSE 1 END")
+        ->latest()->paginate(10)->withQueryString();
+    $jumlahMenunggu = Mou::withoutGlobalScope(Mou::SCOPE_DISETUJUI)->where('status_persetujuan', Mou::STATUS_MENUNGGU)->count();
 
-    return view('mou.index', compact('mous'));
+    return view('mou.index', compact('mous', 'jumlahMenunggu'));
 }
+
+    /**
+     * Admin: setujui pengajuan MoU dari form publik.
+     */
+    public function setujui(Mou $mou)
+    {
+        if (!$mou->menungguPersetujuan()) {
+            return back()->with('success', 'MOU ini sudah disetujui sebelumnya.');
+        }
+        $mou->update(['status_persetujuan' => Mou::STATUS_DISETUJUI]);
+
+        return redirect()->route('mou.index')
+            ->with('success', 'Pengajuan MOU ' . ($mou->nama_instansi ?: $mou->nama_universitas) . ' disetujui.');
+    }
+
+    /**
+     * Admin: tolak pengajuan MoU dari form publik (data & berkasnya dihapus).
+     */
+    public function tolak(Mou $mou)
+    {
+        if (!$mou->menungguPersetujuan()) {
+            return back()->with('error', 'Hanya pengajuan yang masih menunggu persetujuan yang bisa ditolak.');
+        }
+        foreach (['surat_permohonan', 'sk_pengangkatan_pimpinan', 'sertifikat_akreditasi_prodi', 'draft_mou'] as $kolom) {
+            if ($mou->$kolom) Storage::disk('public')->delete($mou->$kolom);
+        }
+        $mou->delete();
+
+        return redirect()->route('mou.index')->with('success', 'Pengajuan MOU ditolak dan dihapus.');
+    }
     /**
      * Halaman CREATE (Halaman Pertama)
      */
@@ -459,6 +497,13 @@ public function index(Request $request)
     {
         // Reuse admin store validation but redirect to public route
         $request->validate([
+            'nama_instansi' => 'required_without:nama_universitas|nullable|string|max:255',
+            'nama_universitas' => 'required_without:nama_instansi|nullable|string|max:255',
+        ], [
+            'nama_instansi.required_without' => 'Nama instansi wajib diisi.',
+            'nama_universitas.required_without' => 'Nama instansi wajib diisi.',
+        ]);
+        $request->validate([
             'nama_instansi' => 'nullable|string|max:255',
             'nama_universitas' => 'nullable|string|max:255',
             'no_pks' => 'nullable|string|max:255',
@@ -501,10 +546,12 @@ public function index(Request $request)
             'nomor_kontak_pic' => $request->input('nomor_kontak_pic'),
             'jenis_instansi' => $request->input('jenis_instansi'),
             'jenis_instansi_lainnya' => $request->input('jenis_instansi_lainnya'),
+            // Pengajuan publik wajib disetujui admin dulu sebelum tampil/dipakai
+            'status_persetujuan' => Mou::STATUS_MENUNGGU,
         ]);
 
         return redirect()->route('public.mou.create')
-            ->with('success', 'Berhasil mengajukan MOU. Terima kasih!');
+            ->with('success', 'Berhasil mengajukan MOU. Pengajuan akan ditinjau admin terlebih dahulu. Terima kasih!');
     }
 
 }

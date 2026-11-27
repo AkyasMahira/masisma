@@ -48,6 +48,37 @@ protected $fillable = [
     // SPASI SUDAH DIHILANGKAN DI SINI
     public function absensiAktual()
     {
-        return $this->hasOne(AbsensiKegiatan::class, 'kegiatan_peserta_id');
+        // Dibatasi ke kegiatan milik peserta (bekerja untuk lazy & eager load).
+        // Kegiatan multi-hari: utamakan baris berstatus 'hadir' bila ada.
+        return $this->hasOne(AbsensiKegiatan::class, 'kegiatan_peserta_id')
+            ->whereExists(function ($q) {
+                $q->selectRaw('1')
+                  ->from('kegiatan_peserta as kp_aktual')
+                  ->whereColumn('kp_aktual.id', 'absensi_kegiatan.kegiatan_peserta_id')
+                  ->whereColumn('kp_aktual.kegiatan_id', 'absensi_kegiatan.kegiatan_id');
+            })
+            ->orderByRaw("CASE WHEN absensi_kegiatan.status_kehadiran = 'hadir' THEN 0 ELSE 1 END")
+            ->orderBy('absensi_kegiatan.id');
+    }
+
+    /**
+     * Peserta yang boleh absen / mendapat sertifikat.
+     * Pendaftar publik (selalu punya bukti_bayar) wajib 'terverifikasi'.
+     * Peserta lama/internal (status NULL, atau 'pending' default migrasi tanpa bukti bayar) tetap diizinkan.
+     */
+    public function scopeBolehAbsen($query)
+    {
+        return $query->where(function ($q) {
+            $q->where('kegiatan_peserta.status_pendaftaran', 'terverifikasi')
+              ->orWhereNull('kegiatan_peserta.status_pendaftaran')
+              ->orWhereNull('kegiatan_peserta.bukti_bayar');
+        });
+    }
+
+    public function isBolehAbsen(): bool
+    {
+        return $this->status_pendaftaran === 'terverifikasi'
+            || is_null($this->status_pendaftaran)
+            || is_null($this->bukti_bayar);
     }
 }

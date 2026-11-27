@@ -197,6 +197,15 @@
     <form action="{{ route('forms.public.submit', $form->slug) }}" method="POST" id="mainForm" enctype="multipart/form-data">
     @csrf
 
+    @if($errors->any() || session('error'))
+        <div class="title-card" style="border-left: 5px solid var(--primary); padding: 15px 20px;">
+            @if(session('error'))<div style="font-weight: 700;">{{ session('error') }}</div>@endif
+            @foreach($errors->all() as $err)
+                <div style="font-weight: 600;"><i class="fas fa-exclamation-circle" style="color: var(--primary);"></i> {{ $err }}</div>
+            @endforeach
+        </div>
+    @endif
+
     @foreach($form->fields as $index => $field)
     <div class="q-card">
         <label class="q-label">

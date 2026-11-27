@@ -88,9 +88,11 @@ class PublicController extends Controller
         3. Jika ditanya informasi spesifik yang tidak ada di ringkasan (seperti status pengajuan pribadi), arahkan pengguna untuk login dan mengecek di dashboard.";
 
    try {
-            $response = \Illuminate\Support\Facades\Http::withoutVerifying()->withHeaders([
+            // Verifikasi SSL tetap aktif; API key dikirim lewat header (bukan query string agar tidak tercatat di log URL)
+            $response = \Illuminate\Support\Facades\Http::timeout(30)->withHeaders([
                 'Content-Type' => 'application/json',
-            ])->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' . config('services.gemini.key'), [
+                'x-goog-api-key' => (string) config('services.gemini.key'),
+            ])->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', [
                 'contents' => [
                     [
                         'role' => 'user',

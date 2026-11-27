@@ -83,46 +83,78 @@ class InvoiceController extends Controller
      */
 public function store(Request $request)
 {
-    // 1. Hitung total harga dari semua item untuk memenuhi kolom 'total_harga'
-    $items = collect($request->items);
-    $totalHargaItems = $items->sum('subtotal');
-    
-    // 2. Ambil data dari baris pertama untuk memenuhi kolom jml_mhs, dsb (DB Lama)
-    $firstItem = $items->first() ?? [
-        'jml_mhs' => 0, 
-        'jml_minggu' => 0, 
-        'harga_satuan' => 0
-    ];
-
-    // 3. Simpan ke tabel Invoices
-    $invoice = Invoice::create([
-        'no_invoice'        => Invoice::generateNumber(),
-        'payment_token'     => (string) Str::uuid(),
-        'instansi'          => $request->instansi,
-        'prodi'             => $request->prodi,
-        'jenjang'           => $request->jenjang,
-        'jenis_kegiatan'    => $request->jenis_kegiatan,
-        'tgl_mulai'         => $request->tgl_mulai,
-        'tgl_akhir'         => $request->tgl_akhir,
-        'tgl_invoice'       => $request->tgl_invoice ?? now()->toDateString(),
-        'tgl_jatuh_tempo'   => $request->tgl_jatuh_tempo,
-        'penanggung_jawab'  => $request->penanggung_jawab,
-        'ruangan_ci'        => is_array($request->ruangan_ci) ? implode(', ', $request->ruangan_ci) : $request->ruangan_ci,
-        'biaya_konsumsi'    => $request->biaya_konsumsi ?? 0,
-        'status'            => 'Perlu TTD',
-        'ttd_method'        => 'manual',
-        
-        // --- SYARAT DATABASE LAMA ---
-        'total_harga'       => $totalHargaItems,      // <--- INI YANG TADI ERROR
-        'jumlah_dibayarkan' => $request->jumlah_dibayarkan,
-        'jml_mhs'           => $firstItem['jml_mhs'],
-        'jml_minggu'        => $firstItem['jml_minggu'],
-        'harga_satuan'      => $firstItem['harga_satuan'],
+    $request->validate([
+        'items'                => 'required|array|min:1',
+        'items.*.deskripsi'    => 'required|string|max:255',
+        'items.*.jml_mhs'      => 'required|integer|min:0',
+        'items.*.jml_minggu'   => 'required|integer|min:0',
+        'items.*.harga_satuan' => 'required|numeric|min:0',
+        'biaya_konsumsi'       => 'nullable|numeric|min:0',
+    ], [
+        'items.required' => 'Rincian biaya minimal 1 baris.',
+        'items.min'      => 'Rincian biaya minimal 1 baris.',
     ]);
 
-    // 4. Simpan rincian ke tabel invoice_items
-    foreach ($request->items as $item) {
-        $invoice->items()->create($item);
+    // 1. Hitung subtotal per item & total di server (tidak memakai nilai subtotal/total dari form)
+    $items = collect($request->input('items'))->values()->map(function ($item) {
+        $jmlMhs    = (int) $item['jml_mhs'];
+        $jmlMinggu = (int) $item['jml_minggu'];
+        $harga     = (float) $item['harga_satuan'];
+        return [
+            'deskripsi'    => $item['deskripsi'],
+            'jml_mhs'      => $jmlMhs,
+            'jml_minggu'   => $jmlMinggu,
+            'harga_satuan' => $harga,
+            'subtotal'     => $jmlMhs * $jmlMinggu * $harga,
+        ];
+    });
+    $totalHargaItems = $items->sum('subtotal');
+    $biayaKonsumsi   = (float) ($request->biaya_konsumsi ?? 0);
+
+    // 2. Ambil data dari baris pertama untuk memenuhi kolom jml_mhs, dsb (DB Lama)
+    $firstItem = $items->first();
+
+    // 3. Simpan dalam transaksi; nomor invoice dikunci (lockForUpdate) & dicoba ulang bila tetap bentrok
+    $attempt = 0;
+    while (true) {
+        try {
+            DB::transaction(function () use ($request, $items, $firstItem, $totalHargaItems, $biayaKonsumsi) {
+                $invoice = Invoice::create([
+                    'no_invoice'        => Invoice::generateNumber(),
+                    'payment_token'     => (string) Str::uuid(),
+                    'instansi'          => $request->instansi,
+                    'prodi'             => $request->prodi,
+                    'jenjang'           => $request->jenjang,
+                    'jenis_kegiatan'    => $request->jenis_kegiatan,
+                    'tgl_mulai'         => $request->tgl_mulai,
+                    'tgl_akhir'         => $request->tgl_akhir,
+                    'tgl_invoice'       => $request->tgl_invoice ?? now()->toDateString(),
+                    'tgl_jatuh_tempo'   => $request->tgl_jatuh_tempo,
+                    'penanggung_jawab'  => $request->penanggung_jawab,
+                    'ruangan_ci'        => is_array($request->ruangan_ci) ? implode(', ', $request->ruangan_ci) : $request->ruangan_ci,
+                    'biaya_konsumsi'    => $biayaKonsumsi,
+                    'status'            => 'Perlu TTD',
+                    'ttd_method'        => 'manual',
+
+                    // --- SYARAT DATABASE LAMA ---
+                    'total_harga'       => $totalHargaItems,
+                    'jumlah_dibayarkan' => $totalHargaItems + $biayaKonsumsi, // Total Harga + Konsumsi
+                    'jml_mhs'           => $firstItem['jml_mhs'],
+                    'jml_minggu'        => $firstItem['jml_minggu'],
+                    'harga_satuan'      => $firstItem['harga_satuan'],
+                ]);
+
+                // 4. Simpan rincian ke tabel invoice_items
+                foreach ($items as $item) {
+                    $invoice->items()->create($item);
+                }
+            });
+            break;
+        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+            if (++$attempt >= 3) {
+                return back()->withInput()->with('error', 'Nomor invoice bentrok, silakan coba simpan lagi.');
+            }
+        }
     }
 
     return redirect()->route('admin.invoices.index')->with('success', "Invoice berhasil diterbitkan!");
@@ -277,12 +309,22 @@ public function publicPrint($token)
     {
         $request->validate(['ttd_method' => 'required']);
 
+        // Hanya status 'Perlu TTD' (-> Menunggu Pembayaran) dan 'Proses' (-> Selesai) yang bisa diverifikasi
+        if (!in_array($invoice->status, ['Perlu TTD', 'Proses'], true)) {
+            return back()->with('error', 'Invoice dengan status "' . $invoice->status . '" tidak dapat diverifikasi.');
+        }
+
         $signaturePath = $invoice->signature_path;
 
         if ($request->ttd_method == 'digital' && $request->signature) {
-            $image_base64 = $request->signature; 
-            $image_parts = explode(";base64,", $image_base64);
-            $image_base64_decode = base64_decode($image_parts[1]);
+            $image_base64 = (string) $request->signature;
+            if (!preg_match('#^data:image/(png|jpe?g);base64,([A-Za-z0-9+/=\s]+)$#', $image_base64, $m)) {
+                return back()->with('error', 'Format tanda tangan digital tidak valid.');
+            }
+            $image_base64_decode = base64_decode($m[2], true);
+            if ($image_base64_decode === false || $image_base64_decode === '') {
+                return back()->with('error', 'Format tanda tangan digital tidak valid.');
+            }
 
             $fileName = 'signature_' . $invoice->id . '_' . time() . '.png';
             $signaturePath = 'signatures/' . $fileName;
@@ -313,6 +355,10 @@ public function publicPrint($token)
 {
     $invoice = Invoice::where('payment_token', $token)->firstOrFail();
 
+    if ($invoice->status !== 'Menunggu Pembayaran') {
+        return back()->with('error', 'Bukti pembayaran hanya dapat diunggah saat invoice berstatus Menunggu Pembayaran.');
+    }
+
     // 1. TAMBAHKAN PENGECEKAN JATUH TEMPO DI SINI
     if (\Carbon\Carbon::parse($invoice->tgl_jatuh_tempo)->endOfDay()->isPast()) {
         return back()->with('error', 'Gagal upload: Batas waktu pembayaran (Jatuh Tempo) sudah lewat.');
@@ -326,7 +372,12 @@ public function publicPrint($token)
 
     if ($request->hasFile('bukti_bayar')) {
         $path = $request->file('bukti_bayar')->store('bukti_transfer', 'public');
-        
+
+        // Hapus bukti lama (disimpan di disk public)
+        if ($invoice->bukti_bayar && $invoice->bukti_bayar !== $path) {
+            Storage::disk('public')->delete($invoice->bukti_bayar);
+        }
+
         $invoice->update([
             'bukti_bayar'    => $path,
             'bank'           => $request->bank,

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Presentasi extends Model
 {
@@ -41,6 +42,20 @@ class Presentasi extends Model
         'laporan_uploaded_at' => 'datetime',
         'hasil_penilaian' => 'array',
     ];
+
+    /**
+     * Token acak link penilaian CI. Dibuat & disimpan otomatis bila belum ada.
+     */
+    public function tokenPenilaian()
+    {
+        if (empty($this->token_penilaian)) {
+            do {
+                $token = Str::random(40);
+            } while (static::where('token_penilaian', $token)->exists());
+            $this->forceFill(['token_penilaian' => $token])->saveQuietly();
+        }
+        return $this->token_penilaian;
+    }
 
     public function praPenelitian()
     {

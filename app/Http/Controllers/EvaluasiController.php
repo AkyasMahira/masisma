@@ -136,14 +136,21 @@ class EvaluasiController extends Controller
 
         $unsur = MasterEvaluasi::untukForm('pendidikan');
         $this->validasi($request, $unsur);
-        DB::transaction(function () use ($request, $unsur, $mhs) {
+        $sudahDiisi = DB::transaction(function () use ($request, $unsur, $mhs) {
+            // Kunci baris mahasiswa & cek ulang agar submit ganda tidak menyimpan evaluasi 2x
+            $mhs = \App\Models\Mahasiswa::whereKey($mhs->id)->lockForUpdate()->first();
+            if (!$mhs || $mhs->evaluasi_at) return true;
+
             $this->simpan($request, $unsur, [
                 'jenis' => 'pendidikan', 'mahasiswa_id' => $mhs->id, 'mou_id' => $mhs->mou_id,
                 'nama' => $request->nama ?: $mhs->nm_mahasiswa, 'nama_kegiatan' => 'Magang/PKL',
             ]);
             $mhs->evaluasi_at = now();
             $mhs->save();
+            return false;
         });
+
+        if ($sudahDiisi) return redirect()->route('sertifikat.download', $mhs->share_token);
 
         return redirect()->route('sertifikat.download', $mhs->share_token)
             ->with('success', 'Terima kasih! Evaluasi tersimpan. Sertifikat Anda siap diunduh.');

@@ -354,7 +354,7 @@
                     
                     <div class="mt-auto">
                         @if($orientasi && $orientasi->status === 'lulus_orientasi')
-                            <a href="{{ route('admin.orientasi.sertifikat_user', $mahasiswa->user_id) }}" target="_blank" class="btn w-100 rounded-pill fw-bold py-2" style="background-color: var(--custom-maroon); color: white;">
+                            <a href="{{ route('admin.orientasi.sertifikat_user', $orientasi->id) }}" target="_blank" class="btn w-100 rounded-pill fw-bold py-2" style="background-color: var(--custom-maroon); color: white;">
                                 <i class="bi bi-printer me-2"></i> Cetak Sertifikat Orientasi
                             </a>
                         @else

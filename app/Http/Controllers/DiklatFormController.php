@@ -136,7 +136,11 @@ class DiklatFormController extends Controller
             Storage::disk('public')->delete($peserta->pas_foto);
         }
 
-        if ($peserta->bukti_pembayaran && Storage::disk('public')->exists($peserta->bukti_pembayaran)) {
+        // Bukti bayar dipakai bersama oleh semua peserta dalam 1 pendaftaran: hapus hanya bila tidak dipakai peserta lain
+        $buktiDipakaiLain = $peserta->bukti_pembayaran
+            && DiklatPeserta::where('bukti_pembayaran', $peserta->bukti_pembayaran)->where('id', '!=', $peserta->id)->exists();
+
+        if ($peserta->bukti_pembayaran && !$buktiDipakaiLain && Storage::disk('public')->exists($peserta->bukti_pembayaran)) {
             Storage::disk('public')->delete($peserta->bukti_pembayaran);
         }
 

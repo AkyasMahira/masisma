@@ -119,6 +119,8 @@ class DiklatPesertaController extends Controller
                     // --- DATA GLOBAL ---
                     'instansi'            => $request->instansi, 
                     'alamat'              => $request->alamat,   
+                    'email_kontak'        => $request->email_kontak,
+                    'no_hp_kontak'        => $request->no_hp_kontak,
                     
                     // --- DATA PESERTA ---
                     'nama_lengkap'        => $data['nama_lengkap'],

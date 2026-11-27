@@ -67,8 +67,8 @@ class DispensasiController extends Controller
     {
         $request->validate([
             'kategori' => 'required|in:biasa,terlambat,lupa_pulang',
-            'tanggal_mulai' => 'nullable|date',
-            'tanggal_selesai' => 'nullable|date|after_or_equal:tanggal_mulai',
+            'tanggal_mulai' => 'required_if:kategori,biasa|nullable|date',
+            'tanggal_selesai' => 'required_if:kategori,biasa|nullable|date|after_or_equal:tanggal_mulai',
             'file_surat' => 'required_if:kategori,biasa|nullable|mimes:pdf|max:1024',
             'ruangan_id' => 'required_unless:kategori,biasa',
             'nama_penyetuju' => 'required_unless:kategori,biasa|nullable|string',
@@ -336,6 +336,7 @@ class DispensasiController extends Controller
         ]);
 
         $oldStatus = $dispensasi->status;
+        $lama = $dispensasi->replicate(); // kategori & tanggal saat absensi otomatis dibuat
 
         $dispensasi->update([
             'kategori' => $request->kategori,
@@ -346,6 +347,17 @@ class DispensasiController extends Controller
         ]);
 
         if ($oldStatus !== 'approved' && $request->status === 'approved') {
+            $this->generateAbsensiBackdate($dispensasi);
+        } elseif ($oldStatus === 'approved' && $request->status !== 'approved') {
+            // Batal disetujui -> hapus absensi otomatis yang dulu dibuat dari dispensasi ini
+            $this->hapusAbsensiBackdate($lama);
+        } elseif ($oldStatus === 'approved' && (
+            $lama->kategori !== $dispensasi->kategori
+            || Carbon::parse($lama->tanggal_mulai)->toDateString() !== Carbon::parse($dispensasi->tanggal_mulai)->toDateString()
+            || Carbon::parse($lama->tanggal_selesai)->toDateString() !== Carbon::parse($dispensasi->tanggal_selesai)->toDateString()
+        )) {
+            // Tetap disetujui tapi kategori/tanggal berubah -> bersihkan yang lama, buat ulang
+            $this->hapusAbsensiBackdate($lama);
             $this->generateAbsensiBackdate($dispensasi);
         }
 
@@ -360,6 +372,11 @@ class DispensasiController extends Controller
             Storage::disk('public')->delete($dispensasi->file_path);
         }
 
+        // Dispensasi yang sudah disetujui: hapus juga absensi otomatis yang dibuat darinya
+        if ($dispensasi->status === 'approved') {
+            $this->hapusAbsensiBackdate($dispensasi);
+        }
+
         $dispensasi->delete();
         return redirect()->route('admin.dispensasi.index')->with('success', 'Data dispensasi berhasil dihapus.');
     }
@@ -368,6 +385,11 @@ class DispensasiController extends Controller
     {
         $dispensasi = Dispensasi::findOrFail($id);
         abort_unless($this->bolehKelola($dispensasi), 403, 'Anda tidak berhak menyetujui dispensasi ini.');
+
+        // Hanya pengajuan yang masih menunggu yang bisa disetujui (cegah absensi dobel / ACC ulang yang sudah ditolak)
+        if ($dispensasi->status !== 'pending') {
+            return redirect()->back()->with('error', 'Pengajuan ini sudah diproses (status: ' . $dispensasi->status . ').');
+        }
 
         $dispensasi->update([
             'status' => 'approved',
@@ -417,6 +439,49 @@ class DispensasiController extends Controller
         }
 
         return false;
+    }
+
+    // ==========================================================
+    // HELPER: HAPUS ABSENSI OTOMATIS (kebalikan generateAbsensiBackdate)
+    // Hanya baris yang ditulis generateAbsensiBackdate (dikenali dari teks keterangan-nya)
+    // di rentang tanggal dispensasi. Absen asli (scan QR) tidak disentuh.
+    // ==========================================================
+    private function hapusAbsensiBackdate($dispensasi)
+    {
+        if (!$dispensasi->tanggal_mulai) return;
+        $mulai   = Carbon::parse($dispensasi->tanggal_mulai)->toDateString();
+        $selesai = Carbon::parse($dispensasi->tanggal_selesai ?: $dispensasi->tanggal_mulai)->toDateString();
+        $mhsId   = $dispensasi->mahasiswa_id;
+
+        $base = function () use ($mhsId) {
+            return Absensi::where('mahasiswa_id', $mhsId);
+        };
+
+        if ($dispensasi->kategori === 'biasa') {
+            $base()->where('keterangan', 'Dispensasi Disetujui: Izin Biasa')
+                ->whereDate('created_at', '>=', $mulai)->whereDate('created_at', '<=', $selesai)
+                ->delete();
+        } elseif ($dispensasi->kategori === 'terlambat') {
+            // Checkout otomatis (jam_masuk di tanggal dispensasi; created_at bisa hari berikutnya utk shift malam)
+            $base()->where('type', 'keluar')->where('keterangan', 'like', 'Dispen Pulang Disetujui (Shift %')
+                ->whereDate('jam_masuk', '>=', $mulai)->whereDate('jam_masuk', '<=', $selesai)
+                ->delete();
+
+            // Absen masuk otomatis: hapus hanya bila tidak ada checkout asli yang berpasangan
+            $masukOtomatis = $base()->where('type', 'masuk')->where('keterangan', 'like', 'Dispen Disetujui (Shift %')
+                ->whereDate('created_at', '>=', $mulai)->whereDate('created_at', '<=', $selesai)
+                ->get();
+            foreach ($masukOtomatis as $masuk) {
+                $adaKeluarAsli = $base()->where('type', 'keluar')->where('jam_masuk', $masuk->jam_masuk)->exists();
+                if (!$adaKeluarAsli) {
+                    $masuk->delete();
+                }
+            }
+        } elseif ($dispensasi->kategori === 'lupa_pulang') {
+            $base()->where('type', 'keluar')->where('keterangan', 'Dispen Lupa Pulang Disetujui')
+                ->whereDate('jam_masuk', '>=', $mulai)->whereDate('jam_masuk', '<=', $selesai)
+                ->delete();
+        }
     }
 
     // ==========================================================

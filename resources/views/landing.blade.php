@@ -2414,25 +2414,33 @@ $(document).ready(function() {
     }
 
     // RENDER CARD REKOMENDASI AI
+    // Data card disimpan di array JS; tombol Detail hanya membawa indeks (tidak menyisipkan JSON ke onclick)
+    const aiCardStore = [];
+    function escAI(v) {
+        return String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
     function appendRecommendationCards(cards) {
         const cont = document.createElement('div');
         cards.forEach(c => {
-            // Encode tanda kutip agar tidak merusak struktur HTML onClick
-            const rawData = c.raw_data.replace(/"/g, '&quot;');
-            
+            const idx = aiCardStore.push(c) - 1;
+
             const card = document.createElement('div');
             card.className = 'chat-card';
             card.innerHTML = `
                 <div class="chat-card-body">
-                    <div class="chat-card-title">${c.nama}</div>
-                    <div class="chat-card-meta"><i class="bi bi-calendar-event"></i> ${c.tanggal} &nbsp;|&nbsp; <i class="bi bi-clock"></i> ${c.jpl} JPL</div>
-                    <div class="chat-card-skill"><i class="bi bi-star-fill"></i> Target: ${c.keahlian}</div>
+                    <div class="chat-card-title">${escAI(c.nama)}</div>
+                    <div class="chat-card-meta"><i class="bi bi-calendar-event"></i> ${escAI(c.tanggal)} &nbsp;|&nbsp; <i class="bi bi-clock"></i> ${escAI(c.jpl)} JPL</div>
+                    <div class="chat-card-skill"><i class="bi bi-star-fill"></i> Target: ${escAI(c.keahlian)}</div>
                     <div class="chat-card-actions">
-                        <button type="button" class="chat-card-btn chat-btn-detail" onclick="openDetailAI('${rawData}', '${c.url_daftar}')"><i class="bi bi-info-circle"></i> Detail</button>
-                        <a href="${c.url_daftar}" class="chat-card-btn chat-btn-daftar" target="_blank"><i class="bi bi-pencil-square"></i> Daftar</a>
+                        <button type="button" class="chat-card-btn chat-btn-detail" data-ai-idx="${idx}"><i class="bi bi-info-circle"></i> Detail</button>
+                        <a href="${escAI(c.url_daftar)}" class="chat-card-btn chat-btn-daftar" target="_blank"><i class="bi bi-pencil-square"></i> Daftar</a>
                     </div>
                 </div>
             `;
+            card.querySelector('.chat-btn-detail').addEventListener('click', () => {
+                const d = aiCardStore[idx];
+                if (d) openDetailAI(d.raw_data, d.url_daftar);
+            });
             cont.appendChild(card);
         });
         chatMessages.appendChild(cont);
@@ -2507,8 +2515,8 @@ $(document).ready(function() {
 
     // FUNGSI MEMBUKA MODAL DETAIL DARI HASIL PENCARIAN CHATBOT
     window.openDetailAI = function(rawDataStr, urlDaftar) {
-        // Dekode kembali string JSON
-        const data = JSON.parse(rawDataStr);
+        // Dekode kembali string JSON (atau langsung objek)
+        const data = typeof rawDataStr === 'string' ? JSON.parse(rawDataStr) : rawDataStr;
         document.getElementById('aiModalTitle').innerText = data.nama;
         
         // Render List Tujuan

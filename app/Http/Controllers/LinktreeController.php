@@ -157,12 +157,13 @@ class LinktreeController extends Controller
             'type' => 'required|in:link,file,image',
             // link wajib URL, berkas wajib file (sebelumnya link tanpa URL -> error 500 "value cannot be null")
             'value' => 'required_if:type,link|nullable|url|max:2000',
-            'file' => 'required_unless:type,link|nullable|file|max:5120', // Maksimal 5MB
+            'file' => 'required_unless:type,link|nullable|file|mimes:pdf,jpg,jpeg,png,webp,gif,doc,docx,xls,xlsx,ppt,pptx|max:5120', // Maksimal 5MB, tipe aman saja
         ], [
             'value.required_if' => 'URL link wajib diisi.',
             'value.url' => 'URL link tidak valid (harus diawali https://).',
             'file.required_unless' => 'Pilih berkas yang akan diunggah.',
             'file.max' => 'Ukuran berkas maksimal 5 MB.',
+            'file.mimes' => 'Berkas harus PDF, gambar (JPG/PNG/WEBP/GIF), Word, Excel, atau PowerPoint.',
         ]);
 
         $value = $request->value; // Default untuk link

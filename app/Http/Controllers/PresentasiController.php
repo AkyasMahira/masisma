@@ -172,6 +172,15 @@ public function adminIndex(Request $request)
 
         $presentasi = Presentasi::with(['praPenelitian', 'pengajuan'])->findOrFail($id);
 
+        if ($request->status === 'approved') {
+            if (!$presentasi->file_laporan || !Storage::disk('public')->exists($presentasi->file_laporan)) {
+                return back()->with('error', 'Laporan akhir belum diupload, tidak bisa disetujui.');
+            }
+            if (!in_array($presentasi->nilai, ['A', 'B'])) {
+                return back()->with('error', 'Nilai presentasi belum lulus (A/B), laporan tidak bisa disetujui.');
+            }
+        }
+
         $presentasi->update([
             'status_laporan' => $request->status,
             'keterangan_review' => $request->keterangan,
@@ -281,11 +290,13 @@ public function adminIndex(Request $request)
      */
     public function formPenilaian($token)
     {
+        if ($redirect = $this->redirectTokenLama($token)) return $redirect;
+
         $presentasi = Presentasi::with([
             'praPenelitian.anggotas',
             'user',
             'pengajuan'
-        ])->findOrFail($token);
+        ])->where('token_penilaian', $token)->firstOrFail();
 
         if (!$presentasi->file_ppt) {
             return view('ci.belum-upload', compact('presentasi'));
@@ -305,19 +316,74 @@ public function submitPenilaian(Request $request, $token)
     $request->validate([
         'nama_ci' => 'required|string',
         'skor_angka' => 'required|numeric|min:0|max:100',
-        'penilaian' => 'required|array',
+        'penilaian' => 'required|array|min:1|max:50',
+        'penilaian.*' => 'required|array',
+        'penilaian.*.judul' => 'required|string|max:255',
+        'penilaian.*.keterangan' => 'required|string|max:5000',
+    ], [
+        'penilaian.*.judul.required' => 'Judul aspek penilaian wajib diisi.',
+        'penilaian.*.keterangan.required' => 'Keterangan aspek penilaian wajib diisi.',
     ]);
 
-    $presentasi = Presentasi::findOrFail($token);
+    if (!is_string($token) || $token === '' || ctype_digit($token)) abort(404);
+    $presentasi = Presentasi::where('token_penilaian', $token)->firstOrFail();
+
+    if ($presentasi->status_final === 'selesai') {
+        return redirect()->back()->with('error', 'Penilaian sudah ditutup karena presentasi telah selesai.');
+    }
 
     // Simpan ke tabel detail (CI bisa input berkali-kali/CI berbeda)
     $presentasi->penilaianDetails()->create([
         'nama_ci' => $request->nama_ci,
         'skor_angka' => $request->skor_angka,
-        'catatan' => $request->penilaian,
+        'catatan' => collect($request->penilaian)->map(fn ($p) => [
+            'judul' => (string) $p['judul'],
+            'keterangan' => (string) $p['keterangan'],
+        ])->values()->all(),
     ]);
 
     return redirect()->back()->with('success', 'Nilai berhasil dikirim!');
+}
+
+/**
+ * Link lama berbasis ID: hanya admin yang login diarahkan ke link token, selain itu 404.
+ */
+private function redirectTokenLama($token)
+{
+    if (!ctype_digit((string) $token)) return null;
+    if (auth()->check() && auth()->user()->role === 'admin') {
+        $presentasi = Presentasi::findOrFail($token);
+        return redirect()->route('ci.penilaian', $presentasi->tokenPenilaian());
+    }
+    abort(404);
+}
+
+/**
+ * Sertifikat/surat selesai per anggota: hanya admin atau pemilik, presentasi harus selesai,
+ * dan nama harus nama pemilik atau anggota terdaftar.
+ */
+private function presentasiUntukDokumen($id, $namaAnggota, $jenis)
+{
+    $presentasi = Presentasi::with(['praPenelitian.anggotas', 'praPenelitian.mou', 'user', 'pengajuan', 'penilaianDetails'])
+                            ->findOrFail($id);
+
+    $user = auth()->user();
+    $isAdmin = $user && $user->role === 'admin';
+    abort_unless($isAdmin || ($user && (int) $presentasi->user_id === (int) $user->id), 403);
+
+    abort_unless($presentasi->praPenelitian && $presentasi->status_final === 'selesai', 404);
+    if ($jenis === 'sertifikat') {
+        abort_unless($presentasi->praPenelitian->jenis_penelitian === 'Penelitian', 404);
+    }
+
+    $nama = trim(urldecode($namaAnggota));
+    $boleh = collect([optional($presentasi->user)->name])
+        ->merge($presentasi->praPenelitian->anggotas->pluck('nama'))
+        ->filter()
+        ->map(fn ($n) => mb_strtolower(trim($n)));
+    abort_unless($boleh->contains(mb_strtolower($nama)), 404);
+
+    return [$presentasi, $nama];
 }
 
 public function terimaSemuaNilai(Request $request, $id)
@@ -367,12 +433,8 @@ public function terimaSemuaNilai(Request $request, $id)
      */
 public function downloadSertifikatAnggota($id, $namaAnggota)
 {
-    // 1. Ambil data presentasi terbaru beserta relasinya
-    $presentasi = Presentasi::with(['praPenelitian.anggotas', 'user', 'pengajuan'])
-                            ->findOrFail($id);
-    
-    // 2. Decode nama anggota dari URL
-    $nama_penerima = urldecode($namaAnggota);
+    // 1. Ambil data presentasi + cek hak akses, status selesai & nama penerima
+    [$presentasi, $nama_penerima] = $this->presentasiUntukDokumen($id, $namaAnggota, 'sertifikat');
 
     // Desain baru: nomor sertifikat tetap & QR verifikasi (satu nomor per penelitian, nama per anggota)
     $sertifikat = \App\Support\SuratPenelitianOtomatis::register($presentasi->praPenelitian, 'sertifikat', $presentasi->pengajuan);
@@ -387,11 +449,8 @@ public function downloadSertifikatAnggota($id, $namaAnggota)
      */
 public function downloadSuratSelesaiAnggota($id, $namaAnggota)
 {
-    // 1. Ambil data presentasi terbaru beserta relasi yang dibutuhkan
-    $presentasi = Presentasi::with(['user', 'praPenelitian.mou', 'penilaianDetails', 'pengajuan'])
-                            ->findOrFail($id);
-    
-    $nama_penerima = urldecode($namaAnggota);
+    // 1. Ambil data presentasi + cek hak akses, status selesai & nama penerima
+    [$presentasi, $nama_penerima] = $this->presentasiUntukDokumen($id, $namaAnggota, 'selesai');
 
     // 2. Load view Surat Keterangan yang baru saja kita sesuaikan rincian nilainya
     // Pastikan file blade ada di: resources/views/pdf/surat-selesai.blade.php

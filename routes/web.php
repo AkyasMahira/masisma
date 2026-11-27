@@ -43,7 +43,7 @@ use App\Http\Controllers\RekapPenilaianController;
 
 // Route Pendaftaran Pelatihan Eksternal (Publik)
 Route::get('/daftar-kegiatan/{id}', [KegiatanPesertaController::class, 'publicDaftarForm'])->name('public.kegiatan.daftar');
-Route::post('/daftar-kegiatan/{id}', [KegiatanPesertaController::class, 'submitDaftarPublic'])->name('public.kegiatan.daftar.submit');
+Route::post('/daftar-kegiatan/{id}', [KegiatanPesertaController::class, 'submitDaftarPublic'])->name('public.kegiatan.daftar.submit')->middleware('throttle:10,1');
 
 // Penilaian Fasilitator (Publik): token -> materi -> peserta -> form
 Route::get('/penilaian-fasilitator/{token}', [FasilitatorPenilaianController::class, 'formPenilaian'])
@@ -57,21 +57,21 @@ Route::post('/penilaian-fasilitator/{token}/materi/{materi_id}/peserta/{peserta_
 
 Route::get('/invoice/print/{token}', [InvoiceController::class, 'publicPrint'])->name('public.invoice.print');
 Route::get('/pay/{token}', [InvoiceController::class, 'publicPayment'])->name('public.invoice.pay');
-Route::post('/pay/{token}', [InvoiceController::class, 'submitPayment'])->name('public.invoice.submit');
+Route::post('/pay/{token}', [InvoiceController::class, 'submitPayment'])->name('public.invoice.submit')->middleware('throttle:10,1');
 Route::get('/v/{slug}', [LinktreeController::class, 'showPublic'])->name('linktree.view');
 Route::get('/formst/{slug}/download-bukti/{response_id}', [CustomFormController::class, 'downloadPDF'])->name('forms.public.download_pdf');
 Route::get('/forms/{slug}/sukses', [CustomFormController::class, 'showSuccess'])->name('forms.public.success');
 Route::get('/forms/{slug}', [CustomFormController::class, 'showPublic'])->name('forms.public.show');
-Route::post('/forms/{slug}', [CustomFormController::class, 'submitPublic'])->name('forms.public.submit');
+Route::post('/forms/{slug}', [CustomFormController::class, 'submitPublic'])->name('forms.public.submit')->middleware('throttle:20,1');
 Route::view('/sosmed', 'public.sosmed')->name('sosmed');
 Route::get('/galeri', [\App\Http\Controllers\GaleriController::class, 'publik'])->name('galeri.publik');
 Route::get('/', [PublicController::class, 'landing'])->name('landing');
-Route::post('/chatbot', [PublicController::class, 'chatbot'])->name('chatbot.ask');
+Route::post('/chatbot', [PublicController::class, 'chatbot'])->name('chatbot.ask')->middleware('throttle:20,1');
 
 // Evaluasi Publik (kritik, saran & IKM diklat) - dari landing
 Route::get('/evaluasi', [\App\Http\Controllers\EvaluasiController::class, 'publicForm'])->name('evaluasi.public.form');
 Route::get('/evaluasi/terima-kasih', [\App\Http\Controllers\EvaluasiController::class, 'terimaKasih'])->name('evaluasi.public.terimakasih');
-Route::post('/evaluasi', [\App\Http\Controllers\EvaluasiController::class, 'publicStore'])->name('evaluasi.public.store');
+Route::post('/evaluasi', [\App\Http\Controllers\EvaluasiController::class, 'publicStore'])->name('evaluasi.public.store')->middleware('throttle:10,1');
 // Evaluasi per pelatihan & per penelitian (link bertoken, tanpa login)
 Route::get('/evaluasi/pelatihan/{kegiatan}/{token}', [\App\Http\Controllers\EvaluasiController::class, 'formPelatihan'])->name('evaluasi.pelatihan.form');
 Route::post('/evaluasi/pelatihan/{kegiatan}/{token}', [\App\Http\Controllers\EvaluasiController::class, 'storePelatihan'])->name('evaluasi.pelatihan.store');
@@ -81,32 +81,30 @@ Route::post('/evaluasi/penelitian/{pra}/{token}', [\App\Http\Controllers\Evaluas
 Route::get('/evaluasi/narasumber/{kegiatan}/{token}', [\App\Http\Controllers\EvaluasiNarasumberController::class, 'form'])->name('evaluasi.narasumber.form');
 Route::post('/evaluasi/narasumber/{kegiatan}/{token}', [\App\Http\Controllers\EvaluasiNarasumberController::class, 'store'])->name('evaluasi.narasumber.store');
 Route::get('/forgot-password', [AuthController::class, 'showLinkRequestForm'])->name('password.request');
-Route::post('/forgot-password', [AuthController::class, 'sendResetLinkEmail'])->name('password.email');
+Route::post('/forgot-password', [AuthController::class, 'sendResetLinkEmail'])->name('password.email')->middleware('throttle:5,1');
 Route::get('/reset-password/{token}', [AuthController::class, 'showResetForm'])->name('password.reset');
-Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update')->middleware('throttle:10,1');
 // Halaman cek/input data pelatihan versi lama (tabel lokal) sudah diganti Database SDM via API -> dialihkan ke beranda
 Route::redirect('/cek-data-pelatihan', '/')->name('public.pelatihan.index');
 Route::redirect('/input-data-pelatihan/{pelatihan}/edit', '/')->name('public.pelatihan.edit');
 Route::redirect('/input-data-pelatihan/{pelatihan}', '/')->name('public.pelatihan.update');
 Route::get('/mou-publik', [MouController::class, 'publicIndex'])->name('mou.public_index');
 Route::get('/input-data-mou/create', [MouController::class, 'publicCreate'])->name('public.mou.create');
-Route::post('/input-data-mou', [MouController::class, 'publicStore'])->name('public.mou.store');
+Route::post('/input-data-mou', [MouController::class, 'publicStore'])->name('public.mou.store')->middleware('throttle:5,1');
 Route::get('/penilaian/{token}', [PresentasiController::class, 'formPenilaian'])->name('ci.penilaian');
-Route::post('/penilaian/{token}', [PresentasiController::class, 'submitPenilaian'])->name('ci.submit-penilaian');
-Route::get('/presentasi/{id}/sertifikat/{nama_anggota}', [PresentasiController::class, 'downloadSertifikatAnggota'])->name('presentasi.download-sertifikat');
-Route::get('/presentasi/{id}/surat-selesai/{nama_anggota}', [PresentasiController::class, 'downloadSuratSelesaiAnggota'])->name('presentasi.download-surat-selesai');
+Route::post('/penilaian/{token}', [PresentasiController::class, 'submitPenilaian'])->name('ci.submit-penilaian')->middleware('throttle:20,1');
 // Verifikasi keaslian surat penelitian (QR)
 Route::get('/surat/verifikasi/{kode}', [SuratPenelitianController::class, 'verifikasi'])->name('surat.verifikasi');
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-Route::post('/register', [AuthController::class, 'register'])->name('register.post');
-Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/register', [AuthController::class, 'register'])->name('register.post')->middleware('throttle:5,1');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post')->middleware('throttle:10,1');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/sertifikat/download/{token}', [AbsensiController::class, 'generateSertifikatPublik'])->name('sertifikat.download');
 Route::get('/validasi-sertifikat/{token}', [AbsensiController::class, 'validasiSertifikat'])->name('sertifikat.validasi');
 Route::get('/kegiatan/absen/{token}', [KegiatanController::class, 'publicFormAbsen'])->name('public.kegiatan.absen');
-Route::post('/kegiatan/absen/{token}', [KegiatanController::class, 'submitAbsen'])->name('public.kegiatan.absen.submit');
+Route::post('/kegiatan/absen/{token}', [KegiatanController::class, 'submitAbsen'])->name('public.kegiatan.absen.submit')->middleware('throttle:30,1');
 Route::get('/daftar-diklat/{public_link}', [\App\Http\Controllers\DiklatPesertaController::class, 'publicForm'])->name('diklat.public.form');
-Route::post('/daftar-diklat/{public_link}', [\App\Http\Controllers\DiklatPesertaController::class, 'register'])->name('diklat.public.register');
+Route::post('/daftar-diklat/{public_link}', [\App\Http\Controllers\DiklatPesertaController::class, 'register'])->name('diklat.public.register')->middleware('throttle:10,1');
 Route::get('/daftar-diklat/{public_link}/sukses', [\App\Http\Controllers\DiklatPesertaController::class, 'publicSuccess'])->name('diklat.public.success');
 Route::get('/sertifikat/peserta/{id}/{hash}', [KegiatanPesertaController::class, 'publicSertifikat'])->name('public.sertifikat.peserta');
 
@@ -130,8 +128,8 @@ Route::middleware(['auth'])->group(function () {
     // Evaluasi magang (wajib sebelum unduh sertifikat)
     Route::get('/evaluasi-magang', [\App\Http\Controllers\EvaluasiController::class, 'magangForm'])->name('evaluasi.magang.form');
     Route::post('/evaluasi-magang', [\App\Http\Controllers\EvaluasiController::class, 'magangStore'])->name('evaluasi.magang.store');
-    Route::get('/mahasiswa/{id}/rolling', [MahasiswaController::class, 'editRolling'])->name('mahasiswa.rolling.edit');
-    Route::put('/mahasiswa/{id}/rolling', [MahasiswaController::class, 'updateRolling'])->name('mahasiswa.rolling.update');
+    Route::get('/mahasiswa/{id}/rolling', [MahasiswaController::class, 'editRolling'])->name('mahasiswa.rolling.edit')->middleware('admin');
+    Route::put('/mahasiswa/{id}/rolling', [MahasiswaController::class, 'updateRolling'])->name('mahasiswa.rolling.update')->middleware('admin');
     Route::get('/room-sequences/{id}/manage-shift', [ShiftScheduleController::class, 'manage'])->name('shift_schedule.manage');
     Route::post('/room-sequences/{id}/manage-shift', [ShiftScheduleController::class, 'store'])->name('shift_schedule.store');
     Route::post('/room-sequences/{id}/rentang', [ShiftScheduleController::class, 'updateRentang'])->name('shift_schedule.rentang');
@@ -160,7 +158,7 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/{mahasiswa}', [MahasiswaController::class, 'update'])->name('update');
         Route::get('/create', [MahasiswaController::class, 'create'])->name('create');
         Route::post('/', [MahasiswaController::class, 'store'])->name('store');
-        Route::patch('/{id}/approve-id-card', [MahasiswaController::class, 'approveIdCard'])->name('approve_id_card');
+        Route::patch('/{id}/approve-id-card', [MahasiswaController::class, 'approveIdCard'])->name('approve_id_card')->middleware('admin');
         Route::get('/dispensasi/template', [DispensasiController::class, 'downloadTemplate'])->name('dispensasi.template');
         Route::get('/dispensasi', [DispensasiController::class, 'index'])->name('dispensasi.index');
         Route::get('/dispensasi/create', [DispensasiController::class, 'create'])->name('dispensasi.create');
@@ -529,6 +527,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::post('/{mou}/buat-akun', [MouController::class, 'buatAkun'])->name('buat_akun');
         Route::post('/{mou}/reset-akun', [MouController::class, 'resetAkun'])->name('reset_akun');
         Route::delete('/{mou}/hapus-akun', [MouController::class, 'hapusAkun'])->name('hapus_akun');
+        Route::post('/{mou}/setujui', [MouController::class, 'setujui'])->name('setujui');
+        Route::delete('/{mou}/tolak', [MouController::class, 'tolak'])->name('tolak');
     });
 
     // Manajemen booking ruangan dari instansi mitra (sisi admin)

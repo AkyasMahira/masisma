@@ -322,18 +322,22 @@ if (!$isCheckout) {
                 $jamMasuk = $now->copy();
             }
 
-            // 2. Ambil Ruangan
+            // 2. Ambil Ruangan -> dari periode yang mencakup TANGGAL MASUK
+            // (shift malam lintas hari / pergantian rolling), fallback ke periode hari ini
+            $tanggalMasuk = $jamMasuk->toDateString();
             $sequence = RoomSequence::where('mahasiswa_id', $mahasiswa->id)
-                ->where('start_date', '<=', $today)->where('end_date', '>=', $today)
-                ->with('ruangan')->first();
-            
+                ->where('start_date', '<=', $tanggalMasuk)->where('end_date', '>=', $tanggalMasuk)
+                ->with('ruangan')->first()
+                ?? RoomSequence::where('mahasiswa_id', $mahasiswa->id)
+                    ->where('start_date', '<=', $today)->where('end_date', '>=', $today)
+                    ->with('ruangan')->first();
+
             // Default General jika tidak ada sequence (jarang terjadi)
-            $roomId = $sequence ? $sequence->ruangan->id : 0; 
+            $roomId = ($sequence && $sequence->ruangan) ? $sequence->ruangan->id : 0;
 
             // 3. [FIX UTAMA] CEK SHIFT DARI DATABASE JADWAL
             // Kita cari jadwal PADA TANGGAL DIA MASUK (bukan tanggal hari ini, jaga2 shift malam lintas hari)
-            $tanggalMasuk = $jamMasuk->toDateString();
-            
+
             $jadwalDb = ShiftSchedule::where('mahasiswa_id', $mahasiswa->id)
                 ->where('tanggal', $tanggalMasuk)
                 ->first();
@@ -1046,13 +1050,15 @@ public function generateSertifikatPublik(Request $request, $identifier)
     // 1. Deteksi ID atau Token secara Aman (Mencegah MySQL Type Casting Error)
     // =========================================================================
     $query = \App\Models\Mahasiswa::with(['mou', 'absensis', 'shiftSchedules', 'roomSequences.ruangan']);
+    $isAdmin = auth()->check() && auth()->user()->role === 'admin';
 
-    // Jika identifier mengandung huruf atau lebih dari sekadar angka (indikasi Token/UUID)
+    // Publik hanya lewat share_token. ID numerik hanya diizinkan untuk admin yang login.
     if (!is_numeric($identifier) || \Illuminate\Support\Str::isUuid($identifier)) {
         $query->where('share_token', $identifier);
-    } else {
-        // Jika murni angka, asumsikan itu ID
+    } elseif ($isAdmin) {
         $query->where('id', $identifier);
+    } else {
+        abort(404, "Data mahasiswa tidak ditemukan.");
     }
 
     $mahasiswa = $query->first();
@@ -1065,16 +1071,26 @@ public function generateSertifikatPublik(Request $request, $identifier)
     $mahasiswa->refresh();
 
     // GATE: pemilik akun wajib mengisi evaluasi magang dulu sebelum unduh sertifikat.
-    // Admin / pihak lain (validasi via token) tidak terkena gate.
-    if (auth()->check() && (int) auth()->id() === (int) $mahasiswa->user_id && empty($mahasiswa->evaluasi_at)) {
+    // Pengunjung yang belum login diperlakukan seperti pemilik (gate tetap berlaku).
+    // Admin / instansi / karu (login, bukan pemilik) tidak terkena gate.
+    $isGuest = !auth()->check();
+    $isOwner = auth()->check() && (int) auth()->id() === (int) $mahasiswa->user_id;
+
+    if (($isGuest || $isOwner) && empty($mahasiswa->evaluasi_at)) {
+        if ($isGuest) {
+            abort(403, 'Sertifikat belum tersedia: mahasiswa belum mengisi evaluasi magang.');
+        }
         return redirect()->route('evaluasi.magang.form', ['m' => $mahasiswa->id])
             ->with('error', 'Silakan isi evaluasi magang terlebih dahulu untuk mengunduh sertifikat.');
     }
 
     // GATE: pemilik akun baru bisa unduh jika semua ruangan rolling periode ini sudah dinilai karu.
-    if (auth()->check() && (int) auth()->id() === (int) $mahasiswa->user_id) {
+    if ($isGuest || $isOwner) {
         $belumDinilai = $mahasiswa->ruanganBelumDinilai();
         if ($belumDinilai->isNotEmpty()) {
+            if ($isGuest) {
+                abort(403, 'Sertifikat belum tersedia: nilai dari semua ruangan belum lengkap diinput.');
+            }
             return redirect()->route('mahasiswa.dashboard')
                 ->with('error', 'Sertifikat belum bisa diunduh. Nilai dari ruangan berikut belum diinput: ' . $belumDinilai->implode(', ') . '.');
         }
@@ -1094,7 +1110,7 @@ public function generateSertifikatPublik(Request $request, $identifier)
         ->count();
 
     // Tentukan Persentase Absensi
-    if ($request->filled('override_percentage')) {
+    if ($isAdmin && $request->filled('override_percentage')) {
         $percentage = (float) $request->override_percentage;
     } else {
         $percentage = (float) $mahasiswa->absensi_percentage;

@@ -58,6 +58,17 @@
                 </div>
                 
                 <div class="card-body p-4 p-md-5">
+                    @if(session('success'))
+                        <div class="alert alert-success small py-2">{{ session('success') }}</div>
+                    @endif
+                    @if(session('error'))
+                        <div class="alert alert-danger small py-2">{{ session('error') }}</div>
+                    @endif
+                    @if($errors->any())
+                        <div class="alert alert-danger small py-2 mb-3">
+                            @foreach($errors->all() as $err)<div>{{ $err }}</div>@endforeach
+                        </div>
+                    @endif
                     @if(!empty($canRentang))
                         <div class="p-3 mb-4 rounded-3" style="background:#fcf0f1;border:1px solid #f0d3d5;">
                             <div class="fw-bold mb-2" style="color:#7c1316;"><i class="bi bi-calendar-range me-2"></i>Ubah Rentang Tanggal (Periode di ruangan ini)</div>

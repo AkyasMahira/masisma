@@ -186,22 +186,66 @@ public function duplicate($id) {
    // --- PUBLIC SIDE: SUBMIT JAWABAN ---
 public function submitPublic(Request $request, $slug) {
     $form = CustomForm::where('slug', $slug)->firstOrFail();
+
+    if (!$form->is_active) {
+        return redirect()->route('forms.public.show', $slug)->with('error', 'Formulir ini sedang ditutup.');
+    }
+
+    $fields = is_array($form->fields) ? $form->fields : [];
+
+    // Validasi server-side: field wajib & tipe file yang aman
+    $rules = [];
+    $attributes = [];
+    foreach ($fields as $index => $field) {
+        $key = 'ans_' . $index;
+        $attributes[$key] = $field['label'] ?? ('Pertanyaan ' . ($index + 1));
+        $wajib = !empty($field['required']);
+        if (($field['type'] ?? '') == 'file') {
+            $rules[$key] = [$wajib ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx,heic,webp,tif,tiff', 'max:10240'];
+        } elseif ($wajib) {
+            $rules[$key] = ['required'];
+        }
+    }
+    $request->validate($rules, [
+        'required' => ':attribute wajib diisi.',
+        'mimes' => ':attribute harus berupa file PDF, gambar (JPG/PNG/HEIC/WEBP/TIF), Word, atau Excel.',
+        'max' => 'Ukuran :attribute maksimal 10 MB.',
+        'file' => ':attribute harus berupa file.',
+    ], $attributes);
+
     $answers = $request->except(['_token']);
 
     // Handle File Upload dari Jawaban User
-    foreach ($form->fields as $index => $field) {
+    foreach ($fields as $index => $field) {
         $key = 'ans_' . $index;
-        if ($field['type'] == 'file' && $request->hasFile($key)) {
-            // Simpan file ke folder 'form_responses'
-            $path = $request->file($key)->store('form_responses', 'public');
-            $answers[$key] = $path; // Simpan path-nya ke JSON answers
+        if (($field['type'] ?? '') == 'file') {
+            unset($answers[$key]);
+            if ($request->hasFile($key)) {
+                $file = $request->file($key);
+                // Ekstensi dipaksa dari isi file (bukan nama asli dari klien)
+                $ext = $file->guessExtension() ?: 'bin';
+                if (!in_array(strtolower($ext), ['pdf','jpg','jpeg','png','doc','docx','xls','xlsx','heic','heif','webp','tif','tiff'], true)) {
+                    $ext = 'bin';
+                }
+                $path = $file->storeAs('form_responses', Str::random(40) . '.' . strtolower($ext), 'public');
+                $answers[$key] = $path; // Simpan path-nya ke JSON answers
+            }
         }
+    }
+    // Buang file lain yang tidak terdaftar di definisi form
+    foreach ($answers as $k => $v) {
+        if ($v instanceof \Illuminate\Http\UploadedFile) unset($answers[$k]);
     }
 
     $response = CustomFormResponse::create([
         'custom_form_id' => $form->id,
         'answers' => $answers,
     ]);
+
+    // Simpan daftar respons milik sesi ini (tidak hilang seperti flash) untuk izin unduh bukti
+    $milik = (array) session('form_response_ids', []);
+    $milik[] = $response->id;
+    session(['form_response_ids' => array_values(array_unique(array_slice($milik, -50)))]);
 
     return redirect()->route('forms.public.success', $slug)->with('response_id', $response->id);
 }
@@ -214,14 +258,20 @@ public function submitPublic(Request $request, $slug) {
             return redirect()->route('forms.public.show', $slug); 
         }
 
-        $response = CustomFormResponse::findOrFail($responseId);
+        $response = $form->responses()->findOrFail($responseId);
         return view('public.forms.success', compact('form', 'response'));
     }
 
     // --- EXPORT SIDE: DOWNLOAD PDF BUKTI INDIVIDU ---
     public function downloadPDF($slug, $responseId) {
         $form = CustomForm::where('slug', $slug)->firstOrFail();
-        $response = CustomFormResponse::findOrFail($responseId);
+        $response = $form->responses()->findOrFail($responseId);
+
+        // Hanya pengisi (sesi yang sama) atau admin yang boleh mengunduh bukti
+        $milik = array_map('intval', (array) session('form_response_ids', []));
+        $isPemilik = (int) session('response_id') === (int) $response->id || in_array((int) $response->id, $milik, true);
+        $isAdmin = auth()->check() && auth()->user()->role === 'admin';
+        abort_unless($isPemilik || $isAdmin, 403, 'Anda tidak berhak mengunduh bukti ini.');
 
         $logoPath = public_path('icon.png');
         $logoData = file_exists($logoPath) ? base64_encode(file_get_contents($logoPath)) : "";

@@ -8,6 +8,7 @@ use App\Models\MasterInstansi;
 use App\Models\MasterRuangan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Mail;
 use Carbon\Carbon;
 
@@ -71,7 +72,7 @@ class KegiatanPesertaController extends Controller
             'profesi' => 'required|string',
         ]);
         
-        $peserta = KegiatanPeserta::findOrFail($id);
+        $peserta = KegiatanPeserta::where('kegiatan_id', $kegiatan_id)->findOrFail($id);
 
         // Instansi: pilih dari master, atau ketik instansi baru (dibuat di master bila belum ada)
         $instansiId = $request->filled('instansi_id') ? (int) $request->instansi_id : null;
@@ -104,7 +105,7 @@ class KegiatanPesertaController extends Controller
 
     public function destroy($kegiatan_id, $id)
     {
-        $peserta = KegiatanPeserta::findOrFail($id);
+        $peserta = KegiatanPeserta::where('kegiatan_id', $kegiatan_id)->findOrFail($id);
         
         // Hapus file bukti bayar fisik jika ada
         if ($peserta->bukti_bayar && file_exists(public_path($peserta->bukti_bayar))) {
@@ -123,7 +124,7 @@ class KegiatanPesertaController extends Controller
     // ==========================================
     public function approve($kegiatan_id, $id)
     {
-        $peserta = KegiatanPeserta::with('kegiatan')->findOrFail($id);
+        $peserta = KegiatanPeserta::with('kegiatan')->where('kegiatan_id', $kegiatan_id)->findOrFail($id);
         $kegiatan = $peserta->kegiatan;
         
         // Tentukan email tujuan (prioritas email plataran sehat, jika kosong pakai email PJ)
@@ -183,7 +184,7 @@ class KegiatanPesertaController extends Controller
     // ==========================================
     public function batalApprove($kegiatan_id, $id)
     {
-        $peserta = KegiatanPeserta::findOrFail($id);
+        $peserta = KegiatanPeserta::where('kegiatan_id', $kegiatan_id)->findOrFail($id);
         
         // Ubah status kembali menjadi pending
         $peserta->update(['status_pendaftaran' => 'pending']);
@@ -366,6 +367,7 @@ class KegiatanPesertaController extends Controller
 
     public function toggleAbsen(Request $request, $kegiatan_id)
     {
+        $request->validate(['status_absen' => 'required|in:otomatis,buka,tutup']);
         $kegiatan = Kegiatan::findOrFail($kegiatan_id);
         $kegiatan->update(['status_absen' => $request->status_absen]);
         return redirect()->back()->with('success', 'Status Form Absensi berhasil diubah!');
@@ -375,6 +377,10 @@ class KegiatanPesertaController extends Controller
     {
         if ($hash !== md5($id . $this->secretKey)) abort(404, 'Link Sertifikat Tidak Valid');
         $peserta = KegiatanPeserta::with(['kegiatan', 'absensiAktual'])->findOrFail($id);
+        if (!$peserta->isBolehAbsen()) {
+            abort(403, 'Sertifikat tidak tersedia karena pendaftaran Anda belum diverifikasi panitia.');
+        }
+        // absensiAktual mengutamakan baris 'hadir': cukup minimal 1x hadir di kegiatan ini (multi-hari)
         if (!$peserta->absensiAktual || $peserta->absensiAktual->status_kehadiran != 'hadir') {
             abort(403, 'Sertifikat tidak tersedia karena Anda tercatat tidak hadir pada kegiatan ini.');
         }
@@ -394,6 +400,14 @@ class KegiatanPesertaController extends Controller
     {
         $kegiatan = Kegiatan::findOrFail($id);
 
+        // Pendaftaran publik hanya untuk kegiatan eksternal yang belum selesai
+        if ($kegiatan->jenis_kegiatan !== 'eksternal') {
+            return redirect()->back()->withInput()->withErrors(['kegiatan' => 'Kegiatan ini tidak membuka pendaftaran umum.']);
+        }
+        if (now()->greaterThan(Carbon::parse($kegiatan->tanggal_selesai))) {
+            return redirect()->back()->withInput()->withErrors(['kegiatan' => 'Mohon maaf, pendaftaran ditutup karena kegiatan telah selesai.']);
+        }
+
         $request->validate([
             'nama_instansi' => 'required|string|max:255',
             'email_pj' => 'required|email',
@@ -403,7 +417,10 @@ class KegiatanPesertaController extends Controller
             'nama_lengkap_gelar' => 'required|string',
             'tempat_lahir' => 'required|string',
             'tanggal_lahir' => 'required|date',
-            'nik' => 'required|string|min:16|max:16',
+            'nik' => [
+                'required', 'string', 'min:16', 'max:16',
+                Rule::unique('kegiatan_peserta', 'nik')->where('kegiatan_id', $kegiatan->id),
+            ],
             'jabatan' => 'required|string',
             'email_plataran_sehat' => 'required|email',
             'no_hp_peserta' => 'required|string',
@@ -418,6 +435,7 @@ class KegiatanPesertaController extends Controller
         ], [
             'komitmen.in' => 'Anda harus menyetujui komitmen peserta untuk mendaftar.',
             'nik.min' => 'NIK harus berjumlah 16 digit.',
+            'nik.unique' => 'NIK ini sudah terdaftar pada kegiatan ini.',
             'bukti_bayar.required' => 'Bukti pembayaran wajib dilampirkan.'
         ]);
 

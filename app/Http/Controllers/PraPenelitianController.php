@@ -113,6 +113,29 @@ public function index(Request $request)
         //     return back()->withInput()->with('error', 'Selesaikan dulu masa tunggu 1x24 jam sebelum mengajukan kembali ya.');
         // }
 
+        // Cegah pengajuan ganda: masih ada pra-penelitian Pending, atau Approved yang belum selesai
+        $masihBerjalan = PraPenelitian::with('presentasi')
+            ->where('user_id', auth()->id())
+            ->whereIn('status', ['Pending', 'Approved'])
+            ->get()
+            ->first(function ($pra) {
+                if ($pra->status === 'Pending') return true;
+                // Approved dianggap selesai bila presentasi sudah final 'selesai'
+                if ($pra->presentasi && $pra->presentasi->status_final === 'selesai') return false;
+                // ...atau pengajuan penelitian setelahnya sudah ditolak/dibatalkan
+                $pengajuanTerakhir = \App\Models\Pengajuan::where('user_id', $pra->user_id)
+                    ->where('created_at', '>=', $pra->created_at)
+                    ->latest()->first();
+                if ($pengajuanTerakhir && in_array($pengajuanTerakhir->status, ['rejected', 'canceled'], true)) return false;
+                return true;
+            });
+        if ($masihBerjalan) {
+            $pesan = $masihBerjalan->status === 'Pending'
+                ? 'Anda masih memiliki pengajuan pra-penelitian yang menunggu verifikasi. Tunggu hasilnya dulu sebelum mengajukan lagi.'
+                : 'Anda masih memiliki pra-penelitian yang sudah disetujui dan belum selesai. Selesaikan dulu sebelum mengajukan yang baru.';
+            return back()->withInput()->withErrors(['pengajuan' => $pesan])->with('error', $pesan);
+        }
+
         /**
          * VALIDASI DATA & FALLBACK MANUSIAWI
          * Bagian ini yang bakal kasih tahu error spesifik ke user.
@@ -127,7 +150,7 @@ public function index(Request $request)
             'kerangka_penelitian' => 'required|mimes:pdf|max:2048',
             'surat_pengantar' => 'required|mimes:pdf|max:2048',
             'proposal' => 'required|mimes:pdf|max:2048',
-            'ethical_clearance' => $request->jenis_penelitian === 'Penelitian' ? 'required|mimes:pdf|max:2048' : 'nullable',
+            'ethical_clearance' => $request->jenis_penelitian === 'Penelitian' ? 'required|mimes:pdf|max:2048' : 'nullable|mimes:pdf|max:2048',
             'dosen1_nama' => 'required|string',
             'dosen1_hp' => 'required|string',
             'dosen2_nama' => 'required|string',
@@ -365,7 +388,8 @@ public function index(Request $request)
     {
         if ($request->hasFile($inputName)) {
             $file = $request->file($inputName);
-            $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            // Ekstensi dipaksa .pdf (semua berkas pra-penelitian divalidasi mimes:pdf), bukan dari nama asli klien
+            $filename = time() . '_' . uniqid() . '.pdf';
             
             // Cek folder, buat otomatis jika belum ada di public path
             $fullPath = public_path($targetDir);

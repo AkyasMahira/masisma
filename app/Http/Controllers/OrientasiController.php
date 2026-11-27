@@ -440,8 +440,48 @@ public function completeMaterial($id)
         return redirect()->route('orientasi.index')
                 ->with('success', 'Selamat! Semua materi telah selesai dipelajari.');
     }
+    /**
+     * Semua materi sudah ditandai selesai untuk periode magang ini (sama seperti $allCompleted di view).
+     */
+    private function semuaMateriSelesai($mahasiswaAktif)
+    {
+        $materialIds = Material::pluck('id');
+        $total = $materialIds->count();
+        if ($total === 0) return false;
+
+        $done = MaterialProgress::where('mahasiswa_id', $mahasiswaAktif->id)
+            ->where('is_completed', true)
+            ->whereIn('material_id', $materialIds)
+            ->distinct()
+            ->count('material_id');
+
+        return $done >= $total;
+    }
+
+    /**
+     * Cek syarat Pre-Test: punya periode aktif, semua materi selesai, dan belum pernah Pre-Test.
+     * Mengembalikan redirect bila tidak memenuhi, null bila boleh lanjut.
+     */
+    private function cekSyaratPreTest()
+    {
+        $mahasiswaAktif = $this->getMahasiswaAktif();
+        if (!$mahasiswaAktif) {
+            return redirect()->route('dashboard')->with('error', 'Anda tidak memiliki periode magang aktif.');
+        }
+        if (!$this->semuaMateriSelesai($mahasiswaAktif)) {
+            return redirect()->route('orientasi.index')->with('error', 'Selesaikan semua materi orientasi terlebih dahulu sebelum mengerjakan Pre-Test.');
+        }
+        $result = OrientasiResult::where('mahasiswa_id', $mahasiswaAktif->id)->first();
+        if ($result && $result->pre_test_score !== null) {
+            return redirect()->route('orientasi.index')->with('error', 'Pre-Test sudah pernah dikerjakan dan tidak bisa diulang.');
+        }
+        return null;
+    }
+
     public function showPreTest()
     {
+        if ($redirect = $this->cekSyaratPreTest()) return $redirect;
+
         $questions = $this->getPreTestQuestions();
         $currentYear = date('Y');
         return view('orientasi.quiz', compact('questions', 'currentYear'))->with('type', 'pre');
@@ -449,6 +489,8 @@ public function completeMaterial($id)
 
     public function startPreTest(Request $request)
     {
+        if ($redirect = $this->cekSyaratPreTest()) return $redirect;
+
         $request->validate([
             'gelombang' => 'required|numeric|min:1',
             'tahun' => 'required|numeric|min:2020',
@@ -464,10 +506,8 @@ public function completeMaterial($id)
 
     public function submitPreTest(Request $request)
     {
+        if ($redirect = $this->cekSyaratPreTest()) return $redirect;
         $mahasiswaAktif = $this->getMahasiswaAktif();
-        if (!$mahasiswaAktif) {
-            return redirect()->route('dashboard')->with('error', 'Anda tidak memiliki periode magang aktif.');
-        }
 
         $questions = $this->getPreTestQuestions();
         $score = $this->calculateScore($request->answers, $questions);
@@ -515,6 +555,11 @@ public function completeMaterial($id)
 
         $result = OrientasiResult::where('mahasiswa_id', $mahasiswaAktif->id)->first();
         if (!$result || $result->pre_test_score === null) abort(403);
+
+        // Sudah lulus: jangan timpa nilai/status yang sudah terbit di sertifikat
+        if ($result->status === 'lulus_orientasi') {
+            return redirect()->route('orientasi.index')->with('success', 'Anda sudah lulus orientasi. Nilai Post-Test tidak diubah.');
+        }
 
         $questions = $this->getPostTestQuestions();
         $score = $this->calculateScore($request->answers, $questions);

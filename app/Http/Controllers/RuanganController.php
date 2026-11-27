@@ -153,7 +153,20 @@ public function index(Request $request, RoomSyncService $roomSyncService)
     public function destroy($id)
     {
         $ruangan = Ruangan::findOrFail($id);
-        
+
+        // Tolak hapus bila ruangan masih dipakai: FK room_sequences / shift_schedules / booking_ruangans
+        // ber-cascade, sehingga menghapus ruangan akan ikut menghapus riwayat rotasi, jadwal shift & booking.
+        $dipakai = [];
+        $jmlRotasi  = \App\Models\RoomSequence::where('ruangan_id', $ruangan->id)->count();
+        $jmlShift   = \App\Models\ShiftSchedule::where('ruangan_id', $ruangan->id)->count();
+        $jmlBooking = \App\Models\BookingRuangan::where('ruangan_id', $ruangan->id)->count();
+        if ($jmlRotasi)  $dipakai[] = "{$jmlRotasi} rotasi ruangan";
+        if ($jmlShift)   $dipakai[] = "{$jmlShift} jadwal shift";
+        if ($jmlBooking) $dipakai[] = "{$jmlBooking} booking";
+        if ($dipakai) {
+            return back()->with('error', "Ruangan {$ruangan->nm_ruangan} tidak dapat dihapus karena masih dipakai oleh " . implode(', ', $dipakai) . '.');
+        }
+
         // Hapus usernya juga jika ada
         if($ruangan->user_id) {
             User::destroy($ruangan->user_id);

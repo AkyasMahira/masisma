@@ -31,6 +31,38 @@ class ShiftScheduleController extends Controller
         return false;
     }
 
+    /** Jadwal shift sequence sudah terisi penuh -> terkunci untuk mahasiswa (logika sama dengan manage()). */
+    private function isShiftLocked(RoomSequence $sequence)
+    {
+        $start = \Carbon\Carbon::parse($sequence->start_date)->startOfDay();
+        $end   = \Carbon\Carbon::parse($sequence->end_date)->startOfDay();
+        $totalDaysNeeded = (int) $start->diffInDays($end, true) + 1;
+
+        $filledCount = ShiftSchedule::where('mahasiswa_id', $sequence->mahasiswa_id)
+                        ->whereBetween('tanggal', [$sequence->start_date, $sequence->end_date])
+                        ->whereNotNull('shift_type')
+                        ->count();
+
+        return $filledCount >= $totalDaysNeeded;
+    }
+
+    /** Pilihan shift yang tersedia untuk ruangan sequence (sama dengan dropdown di manage_shift). */
+    private function availableShiftsFor(RoomSequence $sequence)
+    {
+        $ruangan = $sequence->ruangan;
+        $customShifts = $ruangan ? $ruangan->roomShifts->pluck('nama_shift')->toArray() : [];
+
+        // Jika ruangan belum punya custom shift, berikan opsi default lama.
+        // Opsi 'Libur' selalu ditambahkan agar mahasiswa tetap bisa libur.
+        if (empty($customShifts)) {
+            if ($ruangan && $ruangan->kategori === 'shift') {
+                return ['Pagi', 'Siang', 'Malam', 'Libur'];
+            }
+            return ['Reguler', 'Jumat', 'Libur'];
+        }
+        return array_merge($customShifts, ['Libur']);
+    }
+
     public function manage($sequence_id)
     {
         // Tarik data sequence beserta relasi ruangan dan shift custom-nya
@@ -70,19 +102,7 @@ class ShiftScheduleController extends Controller
 
         // --- FITUR BARU: PILIHAN SHIFT DINAMIS ---
         // Ambil nama-nama shift dari database untuk ruangan ini
-        $customShifts = $sequence->ruangan->roomShifts->pluck('nama_shift')->toArray();
-        
-        // Jika ruangan belum punya custom shift, berikan opsi default lama.
-        // Opsi 'Libur' selalu ditambahkan agar mahasiswa tetap bisa libur.
-        if (empty($customShifts)) {
-            if ($sequence->ruangan->kategori === 'shift') {
-                $availableShifts = ['Pagi', 'Siang', 'Malam', 'Libur'];
-            } else {
-                $availableShifts = ['Reguler', 'Jumat', 'Libur'];
-            }
-        } else {
-            $availableShifts = array_merge($customShifts, ['Libur']);
-        }
+        $availableShifts = $this->availableShiftsFor($sequence);
 
         $backUrl    = $isKaru ? route('kepala_ruangan.dashboard') : route('room_sequences.index');
         $canRentang = ($user->role === 'admin' || $isKaru); // hanya admin/karu boleh ubah rentang
@@ -111,18 +131,40 @@ class ShiftScheduleController extends Controller
     // =========================================================================
     public function store(Request $request, $sequence_id)
     {
-        $sequence = RoomSequence::with('mahasiswa')->findOrFail($sequence_id);
+        $sequence = RoomSequence::with(['mahasiswa', 'ruangan.roomShifts'])->findOrFail($sequence_id);
         $akses = $this->cekAkses($sequence, auth()->user());
         if (!$akses) abort(403, 'Akses Ditolak.');
 
-        // Validasi 'in:Pagi,Siang...' dihapus, diganti 'string' agar bisa menerima nama shift custom dari database
+        // Kunci jadwal berlaku juga di server untuk mahasiswa pemilik (admin & karu bebas)
+        if ($akses === 'owner' && $this->isShiftLocked($sequence)) {
+            return redirect()->route('shift_schedule.manage', $sequence->id)
+                ->with('error', 'Jadwal shift sudah lengkap dan TERKUNCI. Hubungi admin / kepala ruangan untuk perubahan.');
+        }
+
+        // Nilai shift harus salah satu pilihan shift ruangan ini (termasuk 'Libur')
         $request->validate([
             'shifts' => 'required|array',
-            'shifts.*' => 'required|string',
+            'shifts.*' => ['required', 'string', \Illuminate\Validation\Rule::in($this->availableShiftsFor($sequence))],
+        ], [
+            'shifts.*.in' => 'Pilihan shift tidak tersedia untuk ruangan ini.',
         ]);
 
-        DB::transaction(function() use ($request, $sequence) {
-            foreach ($request->shifts as $date => $shiftValue) {
+        // Hanya tanggal di dalam rentang sequence yang diproses
+        $seqStart = \Carbon\Carbon::parse($sequence->start_date)->toDateString();
+        $seqEnd   = \Carbon\Carbon::parse($sequence->end_date)->toDateString();
+        $shifts = [];
+        foreach ($request->shifts as $date => $shiftValue) {
+            $d = \DateTime::createFromFormat('!Y-m-d', (string) $date);
+            if (!$d || $d->format('Y-m-d') !== (string) $date) continue;   // format tanggal tidak valid
+            if ($date < $seqStart || $date > $seqEnd) continue;            // di luar rentang sequence
+            $shifts[$date] = $shiftValue;
+        }
+        if (empty($shifts)) {
+            return back()->with('error', 'Tidak ada tanggal yang valid dalam rentang jadwal ruangan ini.');
+        }
+
+        DB::transaction(function() use ($shifts, $sequence) {
+            foreach ($shifts as $date => $shiftValue) {
                 ShiftSchedule::updateOrCreate(
                     [
                         'mahasiswa_id' => $sequence->mahasiswa_id,
@@ -161,6 +203,32 @@ class ShiftScheduleController extends Controller
             'start_date' => 'required|date',
             'end_date'   => 'required|date|after_or_equal:start_date',
         ]);
+
+        // Rentang wajib di dalam periode magang mahasiswa
+        $mhs = $sequence->mahasiswa;
+        if ($mhs && $mhs->tanggal_mulai && $mhs->tanggal_berakhir) {
+            $globalStart = \Carbon\Carbon::parse($mhs->tanggal_mulai)->startOfDay();
+            $globalEnd   = \Carbon\Carbon::parse($mhs->tanggal_berakhir)->startOfDay();
+            if (\Carbon\Carbon::parse($data['start_date'])->lt($globalStart) || \Carbon\Carbon::parse($data['end_date'])->gt($globalEnd)) {
+                return back()->withErrors(['start_date' =>
+                    'Rentang harus dalam periode magang: ' . $globalStart->format('d/m/Y') . ' - ' . $globalEnd->format('d/m/Y') . '.'
+                ])->withInput();
+            }
+        }
+
+        // Tidak boleh bentrok dengan rotasi lain milik mahasiswa yang sama
+        $bentrok = RoomSequence::with('ruangan')
+            ->where('mahasiswa_id', $sequence->mahasiswa_id)
+            ->where('id', '!=', $sequence->id)
+            ->where('start_date', '<=', $data['end_date'])
+            ->where('end_date', '>=', $data['start_date'])
+            ->first();
+        if ($bentrok) {
+            return back()->withErrors(['start_date' =>
+                'Rentang bentrok dengan jadwal ruangan ' . ($bentrok->ruangan->nm_ruangan ?? '-') . ' ('
+                . \Carbon\Carbon::parse($bentrok->start_date)->format('d/m/Y') . ' - ' . \Carbon\Carbon::parse($bentrok->end_date)->format('d/m/Y') . ').'
+            ])->withInput();
+        }
 
         $lama = $sequence->replicate();
         $sequence->update([

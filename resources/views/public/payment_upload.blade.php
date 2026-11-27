@@ -341,7 +341,7 @@
         Swal.fire({
             icon: 'success',
             title: 'Berhasil',
-            text: '{{ session('success') }}',
+            text: @json(session('success')),
             confirmButtonColor: '#7c1316'
         });
     @endif
@@ -350,7 +350,7 @@
         Swal.fire({
             icon: 'error',
             title: 'Gagal',
-            text: '{{ session('error') }}',
+            text: @json(session('error')),
             confirmButtonColor: '#7c1316'
         });
     @endif

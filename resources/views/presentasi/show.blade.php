@@ -422,12 +422,14 @@
     </a>
 @endif
 
-                {{-- TOMBOL SERTIFIKAT: Diubah agar Generate Baru --}}
+                {{-- TOMBOL SERTIFIKAT: hanya untuk jenis Penelitian --}}
+                @if (optional($presentasi->praPenelitian)->jenis_penelitian === 'Penelitian')
                 <a href="{{ route('presentasi.download-sertifikat', [$presentasi->id, urlencode($presentasi->user->name)]) }}" 
                    target="_blank" 
                    class="btn btn-outline-light fw-bold">
                     <i class="bi bi-patch-check me-2"></i> Sertifikat Utama
                 </a>
+                @endif
             </div>
 
             @if($presentasi->praPenelitian)
@@ -476,7 +478,8 @@
                                                 </td>
                                                 <td class="pe-4 text-end">
                                                     <div class="d-flex gap-2 justify-content-end">
-                                                        {{-- Sertifikat --}}
+                                                        {{-- Sertifikat (hanya jenis Penelitian) --}}
+                                                        @if (optional($presentasi->praPenelitian)->jenis_penelitian === 'Penelitian')
                                                         <a href="{{ route('presentasi.download-sertifikat', [$presentasi->id, urlencode($anggota->nama)]) }}" 
                                                            class="btn btn-sm btn-outline-success" 
                                                            title="Download Sertifikat" 
@@ -484,6 +487,7 @@
                                                             <i class="bi bi-award-fill"></i> 
                                                             <span class="d-none d-md-inline ms-1">Sertifikat</span>
                                                         </a>
+                                                        @endif
                                                         
                                                         {{-- Surat Selesai --}}
                                                         <a href="{{ route('presentasi.download-surat-selesai', [$presentasi->id, urlencode($anggota->nama)]) }}" 

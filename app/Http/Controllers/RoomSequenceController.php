@@ -208,6 +208,8 @@ class RoomSequenceController extends Controller
             if ($mahasiswa->status === 'nonaktif' || $this->checkScheduleCompleteness($mahasiswa)['is_locked']) {
                 abort(403, 'Jadwal Terkunci.');
             }
+            // Cek Kepemilikan (sama seperti edit)
+            if ((int) $sequence->mahasiswa_id !== (int) $mahasiswa->id) abort(403);
         }
 
         // ... (Lanjutan kode update Anda tidak perlu diubah) ...
@@ -236,7 +238,7 @@ class RoomSequenceController extends Controller
         }
 
         $lama = $sequence->replicate();
-        $sequence->update($request->all());
+        $sequence->update($request->only('ruangan_id', 'start_date', 'end_date'));
         \App\Models\ShiftSchedule::bersihkanSetelahUbahPeriode($lama, $sequence);
         $roomSyncService->syncRooms();
 

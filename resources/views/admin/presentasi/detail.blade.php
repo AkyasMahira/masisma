@@ -296,7 +296,7 @@
                 <div class="card-body-custom">
                     <p class="small text-muted mb-2">Bagikan link ini kepada Pembimbing Lapangan (CI) untuk input nilai.</p>
                     <div class="copy-link-container">
-                        <input type="text" class="copy-input" id="linkCI" value="{{ route('ci.penilaian', $presentasi->id) }}" readonly>
+                        <input type="text" class="copy-input" id="linkCI" value="{{ route('ci.penilaian', $presentasi->tokenPenilaian()) }}" readonly>
                         <button type="button" class="btn-copy" onclick="copyLink()" title="Salin Link">
                             <i class="bi bi-clipboard"></i>
                         </button>
@@ -506,12 +506,14 @@
         <i class="bi bi-file-pdf me-1"></i> Surat Selesai
     </a>
 
-    {{-- Tombol Sertifikat Generate Otomatis --}}
+    {{-- Tombol Sertifikat Generate Otomatis (khusus jenis Penelitian) --}}
+    @if (optional($presentasi->praPenelitian)->jenis_penelitian === 'Penelitian')
     <a href="{{ route('presentasi.download-sertifikat', [$presentasi->id, urlencode($presentasi->user->name)]) }}" 
        target="_blank" 
        class="btn btn-success btn-sm text-white fw-bold shadow-sm">
         <i class="bi bi-award-fill me-1"></i> Sertifikat
     </a>
+    @endif
 @endif
                         </div>
                     </div>
@@ -542,9 +544,11 @@
                                                 <td><span class="badge bg-light text-dark border fw-normal">{{ $anggota->jenjang }}</span></td>
                                                 <td class="pe-4 text-end">
                                                     <div class="d-flex gap-2 justify-content-end">
+                                                        @if ($presentasi->praPenelitian->jenis_penelitian === 'Penelitian')
                                                         <a href="{{ route('presentasi.download-sertifikat', [$presentasi->id, urlencode($anggota->nama)]) }}" class="btn btn-xs btn-outline-success" title="Sertifikat">
                                                             <i class="bi bi-award-fill"></i>
                                                         </a>
+                                                        @endif
                                                         <a href="{{ route('presentasi.download-surat-selesai', [$presentasi->id, urlencode($anggota->nama)]) }}" class="btn btn-xs btn-outline-secondary" title="Surat Selesai">
                                                             <i class="bi bi-file-pdf"></i>
                                                         </a>

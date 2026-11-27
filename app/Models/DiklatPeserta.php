@@ -19,6 +19,8 @@ class DiklatPeserta extends Model
         'jabatan',
         'instansi',
         'alamat',
+        'email_kontak', // Email Penanggung Jawab instansi
+        'no_hp_kontak', // No. HP Kontak Person instansi
         'no_hp', // Ini WhatsApp Peserta
         
         // --- FIELD BARU ---

@@ -34,7 +34,7 @@ class PelatihanController extends Controller
             
             if ($response->failed()) {
                 Log::error('API Error: ' . $response->body());
-                return view('pelatihan.index', ['pelatihans' => new LengthAwarePaginator([], 0, 10)])
+                return view('pelatihan.index', ['pelatihans' => new LengthAwarePaginator([], 0, 10), 'currentYear' => date('Y'), 'saranPelatihan' => collect()])
                     ->with('error', 'Koneksi ke API gagal atau API Key salah.');
             }
 
@@ -131,7 +131,7 @@ class PelatihanController extends Controller
 
         } catch (\Exception $e) {
             Log::error('PelatihanController Index Error: ' . $e->getMessage());
-            return view('pelatihan.index', ['pelatihans' => new LengthAwarePaginator([], 0, 10)])
+            return view('pelatihan.index', ['pelatihans' => new LengthAwarePaginator([], 0, 10), 'currentYear' => date('Y'), 'saranPelatihan' => collect()])
                 ->with('error', 'Terjadi kesalahan sistem: ' . $e->getMessage());
         }
     }

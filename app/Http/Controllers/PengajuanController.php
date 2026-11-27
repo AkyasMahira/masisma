@@ -156,13 +156,18 @@ public function index()
             return back()->with('error', 'Galasan belum dikirim oleh admin.');
         }
 
+        // Pembayaran yang sudah diverifikasi tidak boleh diganti
+        if ($pengajuan->status_pembayaran === 'verified') {
+            return back()->with('error', 'Pembayaran sudah diverifikasi admin, bukti pembayaran tidak dapat diubah.');
+        }
+
         $request->validate([
             'bukti_pembayaran' => 'required|file|mimes:pdf,jpg,jpeg,png|max:2048',
         ]);
 
-        // Hapus file lama jika ada
-        if ($pengajuan->bukti_pembayaran && Storage::exists($pengajuan->bukti_pembayaran)) {
-            Storage::delete($pengajuan->bukti_pembayaran);
+        // Hapus file lama jika ada (disimpan di disk public)
+        if ($pengajuan->bukti_pembayaran && Storage::disk('public')->exists($pengajuan->bukti_pembayaran)) {
+            Storage::disk('public')->delete($pengajuan->bukti_pembayaran);
         }
 
         // Upload file baru
@@ -333,6 +338,7 @@ public function adminIndex(Request $request)
         // Cek apakah ada pra_penelitian yang sudah approved
         $praPenelitian = PraPenelitian::where('user_id', $pengajuan->user_id)
             ->where('status', 'Approved')
+            ->latest()
             ->first();
 
         if (!$praPenelitian) {
@@ -612,25 +618,59 @@ public function detail($jenis)
             abort(403, 'Unauthorized');
         }
 
-        // Delete any uploaded files
-        if ($pengajuan->surat_balasan && Storage::exists($pengajuan->surat_balasan)) {
-            Storage::delete($pengajuan->surat_balasan);
+        $disk = Storage::disk('public');
+
+        // Tentukan PraPenelitian milik pengajuan ini SEBELUM presentasi dihapus.
+        // Urutan keterkaitan: presentasi.pengajuan_id -> surat_penelitians.pengajuan_id ->
+        // pra terbaru user yang dibuat sejak pengajuan ini (dan sebelum pengajuan pra berikutnya).
+        $presentasi = \App\Models\Presentasi::where('pengajuan_id', $pengajuan->id)->first();
+        if ($presentasi && $presentasi->status_final === 'selesai') {
+            return back()->with('error', 'Pengajuan ini tidak bisa dihapus karena penelitiannya sudah selesai dan sertifikat/surat selesai sudah terbit.');
         }
-        if ($pengajuan->invoice && Storage::exists($pengajuan->invoice)) {
-            Storage::delete($pengajuan->invoice);
+        $pra = null;
+        if ($pengajuan->jenis === 'pra_penelitian') {
+            $praId = $presentasi?->pra_penelitian_id
+                ?? \App\Models\SuratPenelitian::where('pengajuan_id', $pengajuan->id)->value('pra_penelitian_id');
+
+            if ($praId) {
+                $pra = PraPenelitian::where('user_id', $pengajuan->user_id)->find($praId);
+            } else {
+                $berikutnya = Pengajuan::where('user_id', $pengajuan->user_id)
+                    ->where('jenis', 'pra_penelitian')
+                    ->where('id', '>', $pengajuan->id)
+                    ->orderBy('id')
+                    ->first();
+                $pra = PraPenelitian::where('user_id', $pengajuan->user_id)
+                    ->where('created_at', '>=', $pengajuan->created_at)
+                    ->when($berikutnya, fn ($q) => $q->where('created_at', '<', $berikutnya->created_at))
+                    ->latest()
+                    ->first();
+            }
+
+            // Jangan pernah hapus penelitian yang presentasinya sudah selesai
+            if ($pra && $pra->presentasi && $pra->presentasi->status_final === 'selesai') {
+                $pra = null;
+            }
         }
-        if ($pengajuan->bukti_pembayaran && Storage::exists($pengajuan->bukti_pembayaran)) {
-            Storage::delete($pengajuan->bukti_pembayaran);
+
+        // Delete any uploaded files (disimpan di disk public)
+        if ($pengajuan->surat_balasan && $disk->exists($pengajuan->surat_balasan)) {
+            $disk->delete($pengajuan->surat_balasan);
+        }
+        if ($pengajuan->invoice && $disk->exists($pengajuan->invoice)) {
+            $disk->delete($pengajuan->invoice);
+        }
+        if ($pengajuan->bukti_pembayaran && $disk->exists($pengajuan->bukti_pembayaran)) {
+            $disk->delete($pengajuan->bukti_pembayaran);
         }
 
         // Remove related Presentasi (and its files)
-        $presentasi = \App\Models\Presentasi::where('pengajuan_id', $pengajuan->id)->first();
         if ($presentasi) {
             // delete presentasi files
-            if ($presentasi->file_ppt && Storage::exists($presentasi->file_ppt)) Storage::delete($presentasi->file_ppt);
-            if ($presentasi->file_laporan && Storage::exists($presentasi->file_laporan)) Storage::delete($presentasi->file_laporan);
-            if ($presentasi->sertifikat && Storage::exists('public/' . $presentasi->sertifikat)) Storage::delete('public/' . $presentasi->sertifikat);
-            if ($presentasi->surat_selesai && Storage::exists('public/' . $presentasi->surat_selesai)) Storage::delete('public/' . $presentasi->surat_selesai);
+            if ($presentasi->file_ppt && $disk->exists($presentasi->file_ppt)) $disk->delete($presentasi->file_ppt);
+            if ($presentasi->file_laporan && $disk->exists($presentasi->file_laporan)) $disk->delete($presentasi->file_laporan);
+            if ($presentasi->sertifikat && $disk->exists($presentasi->sertifikat)) $disk->delete($presentasi->sertifikat);
+            if ($presentasi->surat_selesai && $disk->exists($presentasi->surat_selesai)) $disk->delete($presentasi->surat_selesai);
 
             // delete presentasi record
             $presentasi->delete();
@@ -638,7 +678,6 @@ public function detail($jenis)
 
         // Only remove PraPenelitian if this pengajuan was a Pra-Penelitian
         if ($pengajuan->jenis === 'pra_penelitian') {
-            $pra = PraPenelitian::where('user_id', $pengajuan->user_id)->first();
             if ($pra) {
                 // delete konsultasi
                 \App\Models\Konsultasi::where('pra_penelitian_id', $pra->id)->delete();

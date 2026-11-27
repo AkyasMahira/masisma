@@ -31,12 +31,15 @@ class MahasiswaController extends Controller
      * The returned object will include a `plain_password` attribute (not saved to DB)
      * so admin can see the generated credentials immediately.
      */
-    private function createUserForMahasiswa($name, $phone = null)
+    private function createUserForMahasiswa($name, $phone = null, $email = null)
     {
-        // Ensure unique email placeholder
-        $base = Str::slug(substr($name, 0, 50)) ?: 'mahasiswa';
-        $suffix = Str::random(4);
-        $email = $base . '.' . $suffix . '@mahasiswa.local';
+        // Pakai email yang diberikan; bila kosong buat placeholder unik
+        $email = is_string($email) ? trim($email) : null;
+        if (empty($email)) {
+            $base = Str::slug(substr($name, 0, 50)) ?: 'mahasiswa';
+            $suffix = Str::random(4);
+            $email = $base . '.' . $suffix . '@mahasiswa.local';
+        }
 
         $plain = Str::random(8);
         $user = User::create([
@@ -157,6 +160,7 @@ class MahasiswaController extends Controller
     // 1. TAMPILKAN HALAMAN EDIT
     public function editRolling($id)
     {
+        abort_unless(auth()->user()?->role === 'admin', 403);
         $mahasiswa = Mahasiswa::with(['roomSequences', 'shiftSchedules'])->findOrFail($id);
         
      $ruangans = \App\Models\Ruangan::with('roomShifts')->orderBy('nm_ruangan')->get();
@@ -168,6 +172,7 @@ class MahasiswaController extends Controller
   // 2. SIMPAN PERUBAHAN
     public function updateRolling(Request $request, $id)
     {
+        abort_unless(auth()->user()?->role === 'admin', 403);
         $mahasiswa = Mahasiswa::findOrFail($id);
 
         // Validasi
@@ -651,6 +656,7 @@ public function resetEdit($id)
 private function storeSingleMahasiswa(Request $request)
 {
     $user = auth()->user();
+    $mahasiswaLamaDinonaktifkan = null; // dinonaktifkan setelah validasi, di dalam transaksi
 
     // =====================================================================
     // 1. PENCEGAHAN DUPLIKAT UNTUK USER BIASA (MAHASISWA)
@@ -671,8 +677,9 @@ private function storeSingleMahasiswa(Request $request)
                                 $mahasiswaLama->created_at < $pengajuanTerbaru->created_at);
 
             if ($isPengajuanBaru) {
-                // Jika YA (Berhak bikin baru), matikan status mahasiswa lama agar tidak bentrok
-                $mahasiswaLama->update(['status' => 'nonaktif']);
+                // Jika YA (Berhak bikin baru), status mahasiswa lama dimatikan nanti
+                // (setelah validasi lolos, di dalam transaksi) agar tidak bentrok
+                $mahasiswaLamaDinonaktifkan = $mahasiswaLama;
             } else {
                 // Jika BUKAN dari pengajuan baru, blokir dan lempar kembali ke dashboard
                 return redirect()->route('dashboard')
@@ -740,6 +747,14 @@ private function storeSingleMahasiswa(Request $request)
     // PASTIKAN UNSET FOTO TETAP ADA DI SINI
     unset($data['foto']);
 
+    unset($data['email']);
+
+    DB::transaction(function () use (&$data, $mahasiswaLamaDinonaktifkan) {
+    // Nonaktifkan periode lama di dalam transaksi (rollback bila kuota penuh / gagal simpan)
+    if ($mahasiswaLamaDinonaktifkan) {
+        $mahasiswaLamaDinonaktifkan->update(['status' => 'nonaktif']);
+    }
+
     // --- LOGIC KUOTA RUANGAN ---
     if (!empty($data['ruangan_id'])) {
         $ruangan = Ruangan::find($data['ruangan_id']);
@@ -748,7 +763,10 @@ private function storeSingleMahasiswa(Request $request)
             $tersedia = $ruangan->kuota_ruangan - $terisi;
 
             if ($tersedia <= 0) {
-                return back()->withErrors(['ruangan_id' => 'Mohon maaf, kuota ruangan penuh.'])->withInput();
+                // Lempar exception agar transaksi di-rollback (status lama tetap aktif)
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'ruangan_id' => 'Mohon maaf, kuota ruangan penuh.',
+                ]);
             }
 
             $today = now()->toDateString();
@@ -769,11 +787,10 @@ private function storeSingleMahasiswa(Request $request)
         $data['ruangan_id'] = null;
         $data['nm_ruangan'] = null;
     }
-    
-    unset($data['email']);
 
     // --- CREATE DATA MAHASISWA ---
     Mahasiswa::create($data);
+    });
 
     if ($user->role === 'admin') {
         return redirect()->route('mahasiswa.index')->with('success', 'Mahasiswa berhasil dibuat!');
@@ -784,6 +801,10 @@ private function storeSingleMahasiswa(Request $request)
     public function edit($id)
     {
         $mahasiswa = Mahasiswa::findOrFail($id);
+        // Non-admin hanya boleh mengedit data miliknya sendiri
+        if (auth()->user()->role !== 'admin' && (int) $mahasiswa->user_id !== (int) auth()->id()) {
+            abort(403, 'Anda tidak berhak mengubah data ini.');
+        }
         $ruangans = Ruangan::all();
         $mous = Mou::orderBy('nama_instansi', 'asc')->get(); // Data untuk dropdown (kolom baru)
         return view('mahasiswa.edit', compact('mahasiswa', 'ruangans', 'mous'));
@@ -794,11 +815,18 @@ private function storeSingleMahasiswa(Request $request)
     // =========================================================================
     public function update(Request $request, $id)
     {
-        return DB::transaction(function () use ($request, $id) {
+        $fotoLamaUntukDihapus = null; // dihapus setelah transaksi DB sukses
+
+        $response = DB::transaction(function () use ($request, $id, &$fotoLamaUntukDihapus) {
             // A. AMBIL DATA & CEK SECURITY
             $mahasiswa = Mahasiswa::findOrFail($id);
             $user = Auth::user();
             $account = $mahasiswa->user; // Ambil data user terkait
+
+            // Non-admin hanya boleh mengubah data miliknya sendiri
+            if ($user->role !== 'admin' && (int) $mahasiswa->user_id !== (int) $user->id) {
+                abort(403, 'Anda tidak berhak mengubah data ini.');
+            }
 
             // [SECURITY CHECK] 1x Edit Limit untuk User Biasa
             if ($user->role !== 'admin' && $mahasiswa->is_edited == 1) {
@@ -828,6 +856,14 @@ private function storeSingleMahasiswa(Request $request)
             $data['tanggal_mulai'] = $data['tanggal_mulai'] ?? $mahasiswa->tanggal_mulai;
             $data['tanggal_berakhir'] = $data['tanggal_berakhir'] ?? $mahasiswa->tanggal_berakhir;
 
+            // Non-admin tidak boleh mengubah status, periode, dan ruangan (pakai nilai lama)
+            if ($user->role !== 'admin') {
+                $data['status'] = $mahasiswa->status;
+                $data['tanggal_mulai'] = $mahasiswa->tanggal_mulai;
+                $data['tanggal_berakhir'] = $mahasiswa->tanggal_berakhir;
+                $data['ruangan_id'] = $mahasiswa->ruangan_id;
+            }
+
             // C. FORMATTING DATA
             $data['nm_mahasiswa'] = strtoupper($data['nm_mahasiswa']);
             if (!empty($data['prodi'])) {
@@ -846,8 +882,9 @@ private function storeSingleMahasiswa(Request $request)
 
             // D. HANDLE UPLOAD FOTO
             if ($request->hasFile('foto')) {
-                if ($mahasiswa->foto_path && File::exists(public_path($mahasiswa->foto_path))) {
-                    File::delete(public_path($mahasiswa->foto_path));
+                // Foto lama baru dihapus setelah update DB berhasil (lihat akhir method)
+                if ($mahasiswa->foto_path) {
+                    $fotoLamaUntukDihapus = $mahasiswa->foto_path;
                 }
                 $file = $request->file('foto');
                 $nama_file = time() . '_' . preg_replace('/\s+/', '_', $file->getClientOriginalName());
@@ -939,6 +976,7 @@ private function storeSingleMahasiswa(Request $request)
             // F0. Tanggal digeser melewati akhir periode -> buat periode baru (periode lama & sertifikatnya tetap ada)
             if ($this->periodeBaru($mahasiswa, $data['tanggal_mulai'] ?? null)) {
                 $baru = $this->buatPeriodeBaru($mahasiswa, $data);
+                $fotoLamaUntukDihapus = null; // periode lama masih memakai foto lamanya
                 $pesan = 'Periode baru ' . Carbon::parse($baru->tanggal_mulai)->format('d/m/Y') . ' – ' . Carbon::parse($baru->tanggal_berakhir)->format('d/m/Y')
                     . ' dibuat sebagai data terpisah. Periode lama tetap tersimpan beserta absensi, nilai & sertifikatnya. Atur rolling periode baru di menu Rolling.';
                 return $user->role === 'admin'
@@ -962,6 +1000,13 @@ private function storeSingleMahasiswa(Request $request)
                 return redirect()->route('mahasiswa.dashboard')->with('success', 'Profil berhasil disimpan. Data Anda kini TERKUNCI.');
             }
         });
+
+        // Transaksi sukses -> baru hapus file foto lama
+        if ($fotoLamaUntukDihapus && File::exists(public_path($fotoLamaUntukDihapus))) {
+            File::delete(public_path($fotoLamaUntukDihapus));
+        }
+
+        return $response;
     }
     /** Tanggal mulai baru jatuh SETELAH periode lama berakhir -> ini periode baru, bukan edit periode lama. */
     private function periodeBaru(Mahasiswa $lama, $tanggalMulaiBaru)
@@ -1721,6 +1766,7 @@ public function dashboard()
     
     public function approveIdCard($id)
 {
+    abort_unless(auth()->user()?->role === 'admin', 403);
     $mahasiswa = Mahasiswa::findOrFail($id);
     
     // Set status menjadi true (disetujui)

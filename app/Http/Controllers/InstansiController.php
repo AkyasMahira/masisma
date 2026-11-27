@@ -624,10 +624,23 @@ class InstansiController extends Controller
             'catatan_admin'   => 'nullable|string',
         ]);
 
+        // Booking instansi (punya ruangan_selesai = akhir minggu pertama): hitung ulang bila tanggal berubah
+        if ($booking->ruangan_selesai) {
+            $tanggalBerubah = \Carbon\Carbon::parse($data['tanggal_mulai'])->toDateString() !== $booking->tanggal_mulai?->toDateString()
+                || \Carbon\Carbon::parse($data['tanggal_selesai'])->toDateString() !== $booking->tanggal_selesai?->toDateString();
+            if ($tanggalBerubah) {
+                $data['ruangan_selesai'] = BookingRuangan::akhirMingguPertama($data['tanggal_mulai'], $data['tanggal_selesai']);
+            }
+        }
+        $akhirRuangan = $data['ruangan_selesai'] ?? ($booking->ruangan_selesai ? $booking->ruangan_selesai : $data['tanggal_selesai']);
+        if ($akhirRuangan instanceof \DateTimeInterface) {
+            $akhirRuangan = $akhirRuangan->format('Y-m-d');
+        }
+
         // Cegah overbooking bila status disetujui
         if ($data['status'] === 'approved') {
             $ruangan = Ruangan::find($data['ruangan_id']);
-            $sisa = $this->sisaKuota($ruangan, $data['tanggal_mulai'], $data['tanggal_selesai'], $booking->id);
+            $sisa = $this->sisaKuota($ruangan, $data['tanggal_mulai'], $akhirRuangan, $booking->id);
             if ($data['jumlah_peserta'] > $sisa) {
                 return back()->withInput()->with('error', "Sisa kuota {$ruangan->nm_ruangan} hanya {$sisa} orang untuk periode itu.");
             }
@@ -873,6 +886,12 @@ class InstansiController extends Controller
         }
 
         $result = DB::transaction(function () use ($peserta, $booking) {
+            // 0. Kunci baris peserta & cek ulang status (cegah data dobel saat tombol diklik dua kali)
+            $peserta = BookingPeserta::whereKey($peserta->id)->lockForUpdate()->first();
+            if (!$peserta || $peserta->status === 'approved') {
+                return null;
+            }
+
             // 1. Akun login untuk anak magang — CEGAH AKUN DOBEL.
             //    Jika email peserta sudah terdaftar, REUSE akun itu (periode baru pakai akun sama).
             $existing = $peserta->email ? User::where('email', $peserta->email)->first() : null;
@@ -949,6 +968,10 @@ class InstansiController extends Controller
             return ['username' => $email, 'password' => $password, 'nama' => $peserta->nama, 'reused' => (bool) !$password];
         });
 
+        if ($result === null) {
+            return back()->with('error', 'Peserta ini sudah disetujui sebelumnya.');
+        }
+
         $msg = $result['reused']
             ? 'Peserta disetujui — memakai akun mahasiswa yang sudah ada (tidak dibuat akun baru).'
             : 'Peserta disetujui — akun mahasiswa dibuat.';
@@ -961,6 +984,9 @@ class InstansiController extends Controller
             'catatan_admin.required' => 'Alasan penolakan wajib diisi.',
         ]);
         $peserta = BookingPeserta::findOrFail($id);
+        if ($peserta->status === 'approved') {
+            return back()->with('error', 'Peserta ini sudah disetujui (akun mahasiswa sudah dibuat), tidak dapat ditolak.');
+        }
         $peserta->update(['status' => 'rejected', 'catatan_admin' => $request->catatan_admin]);
         return back()->with('success', 'Peserta ditolak.');
     }

@@ -225,6 +225,12 @@
                     <div><strong class="d-block mb-1">Perhatian!</strong><span style="font-size: 0.85rem;">{{ session('error') }}</span></div>
                 </div>
             @endif
+            @if($errors->any())
+                <div class="alert alert-danger rounded-4 mb-4 border-0 d-flex align-items-center" style="background: #fef2f2; color: #a3191d;">
+                    <i class="bi bi-exclamation-triangle-fill fs-3 me-3"></i>
+                    <div><strong class="d-block mb-1">Perhatian!</strong><span style="font-size: 0.85rem;">{{ $errors->first() }}</span></div>
+                </div>
+            @endif
 
             @if($isOpen)
                 <form action="{{ route('public.kegiatan.absen.submit', $kegiatan->token_absensi) }}" method="POST" enctype="multipart/form-data">
