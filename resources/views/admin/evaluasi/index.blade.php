@@ -401,6 +401,8 @@
             const domPageMhs = document.getElementById('pagination-mahasiswa');
             const domInfoMhs = document.getElementById('info-mahasiswa');
 
+            function esc(s){return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
             function renderInstitusi() {
                 // Filter
                 let filtered = dataInstitusi.filter(item => 
@@ -433,15 +435,15 @@
                         domTbodyInst.innerHTML += `
                             <tr>
                                 <td class="cell-truncate">
-                                    <div class="fw-bold text-dark text-truncate" title="${row.instansi}">${row.instansi}</div>
-                                    <small class="text-muted text-truncate d-block" title="${row.prodi}">${row.prodi}</small>
+                                    <div class="fw-bold text-dark text-truncate" title="${esc(row.instansi)}">${esc(row.instansi)}</div>
+                                    <small class="text-muted text-truncate d-block" title="${esc(row.prodi)}">${esc(row.prodi)}</small>
                                 </td>
                                 <td class="text-center">
-                                    <span class="badge bg-light text-dark border rounded-pill">${row.total_mahasiswa} Mhs</span>
+                                    <span class="badge bg-light text-dark border rounded-pill">${esc(row.total_mahasiswa)} Mhs</span>
                                 </td>
                                 <td class="text-center">
                                     <span class="badge rounded-pill px-3 py-2" style="background-color: var(--custom-maroon); font-size: 0.85rem;">
-                                        ${row.score_akhir}
+                                        ${esc(row.score_akhir)}
                                     </span>
                                 </td>
                             </tr>
@@ -490,14 +492,14 @@
                         domTbodyMhs.innerHTML += `
                             <tr>
                                 <td class="cell-truncate">
-                                    <div class="fw-bold text-dark text-truncate" title="${mhs.nama}">${mhs.nama}</div>
-                                    <small class="text-muted text-truncate d-block" title="${mhs.instansi} - ${mhs.prodi}">${mhs.instansi} - ${mhs.prodi}</small>
+                                    <div class="fw-bold text-dark text-truncate" title="${esc(mhs.nama)}">${esc(mhs.nama)}</div>
+                                    <small class="text-muted text-truncate d-block" title="${esc(mhs.instansi)} - ${esc(mhs.prodi)}">${esc(mhs.instansi)} - ${esc(mhs.prodi)}</small>
                                 </td>
                                 <td class="text-center">
-                                    <strong style="color: var(--custom-maroon); font-size: 1rem;">${mhs.score_akhir}</strong>
+                                    <strong style="color: var(--custom-maroon); font-size: 1rem;">${esc(mhs.score_akhir)}</strong>
                                 </td>
                                 <td class="text-center">
-                                    <button class="btn btn-sm btn-maroon rounded-3 shadow-sm" type="button" data-bs-toggle="modal" data-bs-target="#modalDetail${mhs.id}">
+                                    <button class="btn btn-sm btn-maroon rounded-3 shadow-sm" type="button" data-bs-toggle="modal" data-bs-target="#modalDetail${esc(mhs.id)}">
                                         <i class="bi bi-eye-fill"></i>
                                     </button>
                                 </td>

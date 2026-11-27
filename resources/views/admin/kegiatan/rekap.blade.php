@@ -223,7 +223,9 @@
             $urlFoto = asset($absen->foto_bukti);
             // Menggunakan strip_tags agar tulisan HTML "Tidak terekam" tidak merusak tombol pop-up bukti foto
             $waktuRecord = strip_tags($waktuMasuk);
-            $btnFoto = "<button onclick=\"lihatFoto('$urlFoto', '$waktuRecord', '{$p->nama_lengkap_gelar}')\" class='btn-lihat-foto'><i class='bi bi-image me-1'></i> Lihat Bukti</button>";
+            $jsFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP;
+            $argFoto = e(json_encode((string) $urlFoto, $jsFlags) . ', ' . json_encode((string) $waktuRecord, $jsFlags) . ', ' . json_encode((string) $p->nama_lengkap_gelar, $jsFlags));
+            $btnFoto = "<button onclick=\"lihatFoto({$argFoto})\" class='btn-lihat-foto'><i class='bi bi-image me-1'></i> Lihat Bukti</button>";
         } else if ($absen->status_kehadiran == 'tidak_hadir') {
             $btnFoto = '<span class="small text-muted"><i class="bi bi-info-circle"></i> Tanpa Foto (Izin)</span>';
         }
@@ -232,8 +234,10 @@
         $csrf = csrf_field();
         $method = method_field('DELETE');
 
+        $routeReset = e($routeReset);
+        $pesanReset = e(json_encode('Yakin ingin mereset absensi ' . $p->nama_lengkap_gelar . '? Data kehadiran dan foto akan dihapus permanen.', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP));
         $btnReset = "
-        <form action='{$routeReset}' method='POST' class='d-inline' onsubmit='return confirm(\"Yakin ingin mereset absensi {$p->nama_lengkap_gelar}? Data kehadiran dan foto akan dihapus permanen.\")'>
+        <form action='{$routeReset}' method='POST' class='d-inline' onsubmit='return confirm({$pesanReset})'>
             {$csrf}
             {$method}
             <button type='submit' class='btn btn-sm btn-outline-danger bg-white' style='font-size: 0.75rem; padding: 5px 12px; border-radius: 6px; font-weight: 700;' title='Reset Absen'>

@@ -379,6 +379,8 @@
         };
 
         // 3. Logic: Klik "Lihat Peserta" di Tabel Instansi
+        function esc(s){return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
         $('.btn-detail-instansi').click(function() {
             let instansi = $(this).data('instansi');
             let pesertas = $(this).data('pesertas'); // Array Object Peserta
@@ -391,15 +393,15 @@
                 // Kita simpan di textarea tersembunyi atau langsung di attribute (hati2 quote)
                 // Cara aman: gunakan btoa untuk encode base64 jika data kompleks, atau simpan di global array.
                 // Disini kita pakai cara simple attribute data-json
-                let jsonStr = JSON.stringify(p).replace(/"/g, '&quot;');
+                let jsonStr = esc(JSON.stringify(p));
 
                 html += `
                 <div class="detail-list-item">
                     <div class="d-flex align-items-center">
                         <div class="detail-avatar">${index+1}</div>
                         <div>
-                            <div class="font-weight-bold text-dark" style="font-size:14px;">${p.nama_lengkap}</div>
-                            <div class="small text-muted">${p.jabatan}</div>
+                            <div class="font-weight-bold text-dark" style="font-size:14px;">${esc(p.nama_lengkap)}</div>
+                            <div class="small text-muted">${esc(p.jabatan)}</div>
                         </div>
                     </div>
                     <button class="btn btn-sm btn-outline-info btn-detail-peserta-nested" data-json="${jsonStr}">
@@ -434,7 +436,7 @@
             // Bukti
             if(data.bukti_pembayaran) {
                 let url = "{{ asset('storage') }}/" + data.bukti_pembayaran;
-                $('#d_bukti').html(`<a href="${url}" target="_blank" class="btn btn-sm btn-success w-100"><i class="fas fa-download me-1"></i> Download Bukti</a>`);
+                $('#d_bukti').html(`<a href="${esc(url)}" target="_blank" class="btn btn-sm btn-success w-100"><i class="fas fa-download me-1"></i> Download Bukti</a>`);
             } else {
                 $('#d_bukti').html('<span class="text-muted small">Tidak ada bukti</span>');
             }

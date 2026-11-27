@@ -139,7 +139,7 @@ class KegiatanPesertaController extends Controller
                     $htmlContent = "
                         <div style='font-family: sans-serif; color: #333;'>
                             <h2 style='color: #7c1316;'>Pendaftaran Berhasil Diverifikasi</h2>
-                            <p>Halo, <strong>{$peserta->nama_lengkap_gelar}</strong>,</p>
+                            <p>Halo, <strong>" . e($peserta->nama_lengkap_gelar) . "</strong>,</p>
                             <p>Selamat! Pendaftaran Anda untuk mengikuti pelatihan <strong>{$kegiatan->nama_kegiatan}</strong> telah disetujui dan diverifikasi oleh Panitia Diklat RSUD Simpang Lima Gumul.</p>
                             
                             <div style='background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0; margin-top: 15px;'>

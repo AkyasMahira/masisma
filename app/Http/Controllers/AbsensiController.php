@@ -522,8 +522,9 @@ if (!$isCheckout) {
     // =========================================================================
  // Tambahkan parameter $token
     public function registerDevice(Request $request, $token) {
-        $request->validate(['device_id' => 'required']);
-        
+        // Format dari getDeviceId() di absensi/card: 'dev-' + [a-z0-9]
+        $request->validate(['device_id' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/']]);
+
         // Cari user berdasarkan token QR-nya
         $mahasiswa = Mahasiswa::where('share_token', $token)->firstOrFail();
         $user = $mahasiswa->user;

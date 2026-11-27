@@ -189,7 +189,6 @@
                         <th style="min-width: 180px;">Nomor PKS</th>
                         <th>Jenis</th>
                         <th>Durasi</th>
-                        <th>Dokumen</th>
                         <th style="min-width: 200px;">Rencana Kerja Sama</th>
                         {{-- Hapus kolom Aksi --}}
                     </tr>
@@ -204,14 +203,6 @@
                                 <span class="fw-bold text-dark d-block">{{ $mou->nama_instansi }}</span>
                                 @if ($mou->alamat_instansi)
                                     <small class="d-block text-muted mt-1">{{ $mou->alamat_instansi }}</small>
-                                @endif
-                                @if ($mou->nama_pic_instansi)
-                                    <small class="d-block text-muted text-nowrap mt-1">
-                                        <i class="bi bi-person-circle me-1"></i> {{ $mou->nama_pic_instansi }}
-                                        @if ($mou->nomor_kontak_pic)
-                                            <br><i class="bi bi-telephone me-1"></i> {{ $mou->nomor_kontak_pic }}
-                                        @endif
-                                    </small>
                                 @endif
                             </td>
 
@@ -256,45 +247,6 @@
                                 </div>
                             </td>
                             <td>
-                                <div class="d-flex flex-wrap gap-2" style="max-width: 120px;">
-                                    {{-- Hanya tampilkan link, tanpa tombol edit/delete --}}
-                                    @if ($mou->surat_permohonan)
-                                        <a href="{{ asset('storage/' . $mou->surat_permohonan) }}" target="_blank"
-                                            class="btn btn-sm btn-outline-dark rounded-pill px-2"
-                                            title="Surat Permohonan">
-                                            <i class="bi bi-file-earmark-text"></i>
-                                        </a>
-                                    @endif
-                                    @if ($mou->sk_pengangkatan_pimpinan)
-                                        <a href="{{ asset('storage/' . $mou->sk_pengangkatan_pimpinan) }}" target="_blank"
-                                            class="btn btn-sm btn-outline-dark rounded-pill px-2"
-                                            title="SK Pengangkatan">
-                                            <i class="bi bi-journal-richtext"></i>
-                                        </a>
-                                    @endif
-                                    @if ($mou->sertifikat_akreditasi_prodi)
-                                        <a href="{{ asset('storage/' . $mou->sertifikat_akreditasi_prodi) }}" target="_blank"
-                                            class="btn btn-sm btn-outline-dark rounded-pill px-2"
-                                            title="Sertifikat Akreditasi">
-                                            <i class="bi bi-award"></i>
-                                        </a>
-                                    @endif
-                                    @if ($mou->draft_mou)
-                                        <a href="{{ asset('storage/' . $mou->draft_mou) }}" target="_blank"
-                                            class="btn btn-sm btn-outline-dark rounded-pill px-2" title="Draft MoU">
-                                            <i class="bi bi-file-earmark-pdf"></i>
-                                        </a>
-                                    @endif
-                                    @if (
-                                        !$mou->surat_permohonan &&
-                                        !$mou->sk_pengangkatan_pimpinan &&
-                                        !$mou->sertifikat_akreditasi_prodi &&
-                                        !$mou->draft_mou)
-                                        <span class="text-muted small">-</span>
-                                    @endif
-                                </div>
-                            </td>
-                            <td>
                                 <div style="max-width: 250px; white-space: normal;">
                                     {{ \Illuminate\Support\Str::limit($mou->rencana_kerja_sama ?? '', 80) }}
                                 </div>
@@ -303,7 +255,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-5">
+                            <td colspan="6" class="text-center py-5">
                                 <div class="d-flex flex-column align-items-center">
                                     <i class="bi bi-folder-x display-4 text-muted mb-3" style="opacity: 0.5;"></i>
                                     <h5 class="text-muted fw-bold">Tidak ada data ditemukan</h5>
@@ -335,7 +287,7 @@
                 Swal.fire({
                     icon: 'success',
                     title: 'Berhasil!',
-                    text: '{{ session('success') }}',
+                    text: @js(session('success')),
                     showConfirmButton: false,
                     timer: 1800,
                     toast: true,
@@ -351,7 +303,7 @@
                 Swal.fire({
                     icon: 'warning',
                     title: 'Perhatian!',
-                    text: '{{ session('error') }}',
+                    text: @js(session('error')),
                     showConfirmButton: true
                 });
             });

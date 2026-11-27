@@ -2390,9 +2390,20 @@ $(document).ready(function() {
     function appendMessage(text, sender = 'bot') {
         const bubble = document.createElement('div');
         bubble.className = `chat-message ${sender}`;
-        bubble.innerHTML = text; // Memungkinkan tag HTML (bold, italic) dari respon server
+        if (sender === 'user') {
+            bubble.textContent = text; // Pesan user selalu teks polos
+        } else {
+            bubble.innerHTML = sanitizeBotHTML(text); // Hanya tag format dasar (tanpa atribut) dari respon server
+        }
         chatMessages.appendChild(bubble);
         chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // Escape semua, lalu izinkan kembali entitas HTML dan tag format dasar tanpa atribut
+    function sanitizeBotHTML(text) {
+        return escAI(text)
+            .replace(/&amp;(#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi, '&$1;')
+            .replace(/&lt;(\/?)(b|strong|i|em|br|ul|ol|li|p)\s*\/?&gt;/gi, '<$1$2>');
     }
 
     function appendSuggestions(suggestions) {

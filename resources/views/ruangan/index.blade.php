@@ -486,6 +486,8 @@
             }
         });
 
+        function esc(s){return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
         function openModal(element) {
             const namaRuangan = element.dataset.nama;
             const mahasiswa = JSON.parse(element.dataset.mahasiswa);
@@ -522,13 +524,13 @@
                     </div>
                     <div class="flex-grow-1">
                         <div class="d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0 fw-bold text-dark student-name">${m.nm_mahasiswa}</h6>
+                            <h6 class="mb-0 fw-bold text-dark student-name">${esc(m.nm_mahasiswa)}</h6>
                             ${statusBadge}
                         </div>
                         <small class="text-muted d-flex align-items-center gap-2">
-                            <span><i class="bi bi-building me-1"></i> ${m.univ_asal ?? '-'}</span>
+                            <span><i class="bi bi-building me-1"></i> ${esc(m.univ_asal ?? '-')}</span>
                             <span class="mx-1">&bull;</span>
-                            <span>${m.prodi ?? '-'}</span>
+                            <span>${esc(m.prodi ?? '-')}</span>
                         </small>
                     </div>
                 </li>`;

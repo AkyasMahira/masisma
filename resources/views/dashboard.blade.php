@@ -225,7 +225,7 @@
                                     </div>
                                     
                                     <button type="button" class="btn btn-sm btn-outline-secondary w-100" 
-                                            onclick="showOccupants('{{ $rc['nama'] }}', {{ json_encode($rc['occupants']) }})">
+                                            onclick="showOccupants(@js($rc['nama']), @js($rc['occupants']))">
                                         <i class="bi bi-people-fill me-1"></i> Lihat {{ $rc['terisi'] }} Penghuni
                                     </button>
                                 </div>
@@ -363,13 +363,15 @@
         <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
         <script>
+            function esc(s){return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
             // Fungsi Pop-Up Penghuni Ruangan (Dipanggil dari tombol di dalam Card)
             function showOccupants(roomName, occupantsArray) {
                 let mhsListHTML = '';
                 if (occupantsArray && occupantsArray.length > 0) {
                     mhsListHTML = '<ul class="text-start ps-3 mb-0" style="max-height: 250px; overflow-y: auto;">';
                     occupantsArray.forEach(function(nama) {
-                        mhsListHTML += `<li class="mb-1">${nama}</li>`;
+                        mhsListHTML += `<li class="mb-1">${esc(nama)}</li>`;
                     });
                     mhsListHTML += '</ul>';
                 } else {
@@ -377,7 +379,7 @@
                 }
 
                 Swal.fire({
-                    title: `Penghuni: ${roomName}`,
+                    titleText: `Penghuni: ${roomName}`,
                     html: `<div class="bg-light p-3 rounded border text-dark text-start">${mhsListHTML}</div>`,
                     icon: 'info',
                     confirmButtonColor: '#7c1316',
@@ -514,18 +516,18 @@ if (document.getElementById('ruanganChart')) {
                             // Tambahkan multiMonthYear di sini:
                             right: 'dayGridMonth,dayGridWeek,multiMonthYear'
                         },
-                        events: {!! json_encode($calendarEvents ?? []) !!},
+                        events: @json($calendarEvents ?? []),
                         eventDisplay: 'block',
                         eventClick: function(info) {
                             let startDate = info.event.start.toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
                             let endDate = info.event.end ? new Date(info.event.end.getTime() - 86400000).toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'}) : startDate;
 
                             Swal.fire({
-                                title: info.event.title,
+                                titleText: info.event.title,
                                 html: `
                                     <div class="text-start mt-3 px-3 py-2 bg-light rounded border">
-                                        <p class="mb-2"><i class="bi bi-building me-2 text-danger"></i><strong>Ruangan:</strong> ${info.event.extendedProps.ruangan}</p>
-                                        <p class="mb-2"><i class="bi bi-mortarboard-fill me-2 text-primary"></i><strong>Institusi:</strong> ${info.event.extendedProps.institusi}</p>
+                                        <p class="mb-2"><i class="bi bi-building me-2 text-danger"></i><strong>Ruangan:</strong> ${esc(info.event.extendedProps.ruangan)}</p>
+                                        <p class="mb-2"><i class="bi bi-mortarboard-fill me-2 text-primary"></i><strong>Institusi:</strong> ${esc(info.event.extendedProps.institusi)}</p>
                                         <hr class="my-2">
                                         <p class="mb-1"><i class="bi bi-calendar-event me-2 text-success"></i><strong>Mulai:</strong> ${startDate}</p>
                                         <p class="mb-0"><i class="bi bi-calendar-check-fill me-2 text-warning"></i><strong>Selesai:</strong> ${endDate}</p>

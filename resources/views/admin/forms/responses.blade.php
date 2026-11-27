@@ -386,6 +386,8 @@ function confirmDelete(id) {
     const fieldSettings = @json($form->fields);
     const registryData = JSON.parse(document.getElementById('full-data-registry').textContent);
 
+    function esc(s){return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
     function showDetail(idx) {
     const res = registryData[idx];
     let html = '';
@@ -395,8 +397,9 @@ function confirmDelete(id) {
         let displayVal = '';
 
         // 1. Logika Deteksi Tipe File
-        if (field.type === 'file' && val !== '-') {
-            const fileUrl = `/storage/${val}`;
+        if (field.type === 'file' && typeof val === 'string' && val !== '-') {
+            // Path relatif /storage saja (atau URL http/https), di-escape untuk atribut
+            const fileUrl = esc(/^https?:\/\//i.test(val) ? val : `/storage/${val.replace(/^\/+/, '')}`);
             // Cek apakah file adalah gambar berdasarkan ekstensi
             const isImage = val.match(/\.(jpeg|jpg|gif|png|webp)$/i);
             
@@ -417,13 +420,13 @@ function confirmDelete(id) {
             }
         } else {
             // Jika bukan file, tampilkan teks biasa atau array (untuk checkbox/multiple select)
-            displayVal = Array.isArray(val) ? val.join(', ') : val;
+            displayVal = esc(Array.isArray(val) ? val.join(', ') : val);
         }
 
         // 2. Render Pertanyaan Utama
         html += `
             <div class="info-group" style="margin-bottom: 20px; padding: 20px; background: #f8fafc; border-radius: 15px; border: 1px solid #edf2f7;">
-                <label style="font-size: 11px; font-weight: 900; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px;">${field.label}</label>
+                <label style="font-size: 11px; font-weight: 900; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px;">${esc(field.label)}</label>
                 <div style="font-weight: 700; font-size: 16px; margin-top: 8px; color: #1a202c;">${displayVal}</div>
         `;
 
@@ -441,13 +444,13 @@ function confirmDelete(id) {
                 const subKey = `ans_${i}_sub_${slug}`;
                 
                 if (res.answers[subKey]) {
-                    html += `<div style="margin-top:15px; font-size:11px; font-weight:900; color:#94a3b8; border-top:1px dashed #cbd5e0; padding-top:12px; margin-bottom: 10px;">ANALISIS LANJUTAN (${optText.toUpperCase()}):</div>`;
+                    html += `<div style="margin-top:15px; font-size:11px; font-weight:900; color:#94a3b8; border-top:1px dashed #cbd5e0; padding-top:12px; margin-bottom: 10px;">ANALISIS LANJUTAN (${esc(optText.toUpperCase())}):</div>`;
                     
                     for (let [label, subVal] of Object.entries(res.answers[subKey])) {
                         html += `
                             <div class="nested-box" style="margin-left: 15px; border-left: 3px solid #fee2e2; padding-left: 15px; margin-bottom: 12px;">
-                                <div style="color:var(--primary); font-weight:900; font-size:10px; text-transform:uppercase;">${label}</div>
-                                <div style="font-weight:700; color:#4a5568; font-size:14px; margin-top:2px;">${subVal || '-'}</div>
+                                <div style="color:var(--primary); font-weight:900; font-size:10px; text-transform:uppercase;">${esc(label)}</div>
+                                <div style="font-weight:700; color:#4a5568; font-size:14px; margin-top:2px;">${esc(Array.isArray(subVal) ? subVal.join(', ') : (subVal || '-'))}</div>
                             </div>
                         `;
                     }

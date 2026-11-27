@@ -531,8 +531,8 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 
     const clientDeviceId = getDeviceId();
-    const serverDeviceStatus = "{{ $deviceStatus }}"; 
-    const dbDeviceId = "{{ $user->device_id ?? '' }}";
+    const serverDeviceStatus = @json($deviceStatus); 
+    const dbDeviceId = @json($user->device_id ?? '');
 
     // --- Init ---
     document.addEventListener("DOMContentLoaded", function() {

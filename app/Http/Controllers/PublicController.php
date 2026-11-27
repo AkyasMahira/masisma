@@ -153,7 +153,7 @@ class PublicController extends Controller
         if ($pelatihanEksternal->isEmpty()) {
             return response()->json([
                 'type' => 'text',
-                'reply' => "Mohon maaf Kak <b>{$nama}</b>, saat ini belum ada jadwal pelatihan eksternal yang tersedia. Silakan cek secara berkala ya!",
+                'reply' => "Mohon maaf Kak <b>" . e($nama) . "</b>, saat ini belum ada jadwal pelatihan eksternal yang tersedia. Silakan cek secara berkala ya!",
             ]);
         }
 
@@ -188,7 +188,7 @@ class PublicController extends Controller
 
             return response()->json([
                 'type'  => 'text',
-                'reply' => "Halo Kak <b>{$nama}</b> ({$profesi})! ✨<br><br>Untuk memberikan rekomendasi yang paling pas, <b>silakan ketikkan keahlian, kompetensi, atau bidang spesifik yang ingin Kakak kuasai</b>.<br><br>Pilih dari topik yang sedang tersedia di bawah ini, atau ketik kata kunci Kakak sendiri:",
+                'reply' => "Halo Kak <b>" . e($nama) . "</b> (" . e($profesi) . ")! ✨<br><br>Untuk memberikan rekomendasi yang paling pas, <b>silakan ketikkan keahlian, kompetensi, atau bidang spesifik yang ingin Kakak kuasai</b>.<br><br>Pilih dari topik yang sedang tersedia di bawah ini, atau ketik kata kunci Kakak sendiri:",
                 'suggestions' => array_values($suggestions)
             ]);
         }
@@ -264,12 +264,12 @@ class PublicController extends Controller
 
             return response()->json([
                 'type' => 'text',
-                'reply' => "Wah, sepertinya saya belum menemukan pelatihan yang pas dengan kata kunci <b>\"{$message}\"</b>.<br><br>Mungkin Kakak tertarik untuk mempelajari keahlian lain yang sedang tersedia?",
+                'reply' => "Wah, sepertinya saya belum menemukan pelatihan yang pas dengan kata kunci <b>\"" . e($message) . "\"</b>.<br><br>Mungkin Kakak tertarik untuk mempelajari keahlian lain yang sedang tersedia?",
                 'suggestions' => array_values($suggestionsFallback)
             ]);
         }
 
-        return $this->formatRecommendationResponse(collect($topRecommendations), $nama, $profesi, "Bingo! Berdasarkan keahlian yang Kakak cari, berikut adalah top rekomendasi pelatihan untuk Kak <b>{$nama}</b>:");
+        return $this->formatRecommendationResponse(collect($topRecommendations), $nama, $profesi, "Bingo! Berdasarkan keahlian yang Kakak cari, berikut adalah top rekomendasi pelatihan untuk Kak <b>" . e($nama) . "</b>:");
     }
 
     private function formatRecommendationResponse($pelatihans, $nama, $profesi, $introText)
