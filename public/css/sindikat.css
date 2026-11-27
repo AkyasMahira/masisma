@@ -299,3 +299,49 @@ a[class*="btn"], a.nav-link, a.dropdown-item, a.list-group-item, a.badge, a.card
     color: var(--sd-utama) !important; font-size: .95em; vertical-align: -.08em;
     display: inline-block; width: 1.25em; text-align: center; opacity: 1 !important;
 }
+
+/* ---------- Tombol aksi di tabel: satu bentuk (kotak 32px, latar lembut sesuai maksud) ---------- */
+.content .table td :is(.btn, .btn-edit, .btn-delete, .btn-action, .btn-circle, .btn-lux, .btn-qr, .action-btn):not(.dropdown-item):not(.btn-link) {
+    --aksi-warna: var(--sd-utama); --aksi-lembut: var(--sd-lembut);
+    display: inline-flex !important; align-items: center; justify-content: center; gap: .3rem;
+    min-width: 32px; height: 32px; padding: 0 .55rem !important; line-height: 1 !important;
+    border-radius: 8px !important; border: 1px solid transparent !important; box-shadow: none !important;
+    background: var(--aksi-lembut) !important; color: var(--aksi-warna) !important;
+    font-size: .78rem !important; font-weight: 600; white-space: nowrap; vertical-align: middle;
+    transition: background-color .15s ease, color .15s ease;
+}
+.content .table td :is(.btn, .btn-edit, .btn-delete, .btn-action, .btn-circle, .btn-lux, .btn-qr, .action-btn):not(.dropdown-item):not(.btn-link) :is(i, .bi, .fa, .fas, .far) {
+    color: inherit !important; font-size: .95rem; margin: 0 !important;
+}
+.content .table td :is(.btn-warning, .btn-outline-warning, .btn-edit, .action-btn.btn-edit, .btn-circle.text-warning, .btn-action.text-warning) { --aksi-warna: #b45309 !important; --aksi-lembut: #fef3c7 !important; }
+.content .table td :is(.btn-danger, .btn-outline-danger, .btn-delete, .btn-submit-delete, .btn-circle.text-danger, .btn-action.text-danger) { --aksi-warna: #dc2626 !important; --aksi-lembut: #fee2e2 !important; }
+.content .table td :is(.btn-success, .btn-outline-success, .btn-circle.text-success, .btn-action.text-success) { --aksi-warna: #15803d !important; --aksi-lembut: #dcfce7 !important; }
+.content .table td :is(.btn-secondary, .btn-outline-secondary, .btn-light, .btn-outline-dark, .btn-dark) { --aksi-warna: #475569 !important; --aksi-lembut: #f1f5f9 !important; }
+/* tombol netral (btn-light/outline) yang diberi kelas teks: kelas teks menentukan maksud */
+.content .table td :is(.btn, .btn-circle, .btn-action, .action-btn):is(.text-warning) { --aksi-warna: #b45309 !important; --aksi-lembut: #fef3c7 !important; }
+.content .table td :is(.btn, .btn-circle, .btn-action, .action-btn):is(.text-danger) { --aksi-warna: #dc2626 !important; --aksi-lembut: #fee2e2 !important; }
+.content .table td :is(.btn, .btn-circle, .btn-action, .action-btn):is(.text-success) { --aksi-warna: #15803d !important; --aksi-lembut: #dcfce7 !important; }
+.content .table td :is(.btn, .btn-circle, .btn-action, .action-btn):is(.text-primary, .text-info, .text-maroon) { --aksi-warna: var(--sd-utama) !important; --aksi-lembut: var(--sd-lembut) !important; }
+.content .table td :is(.btn, .btn-edit, .btn-delete, .btn-action, .btn-circle, .btn-lux, .btn-qr, .action-btn):not(.dropdown-item):not(.btn-link):hover {
+    background: var(--aksi-warna) !important; color: #fff !important;
+}
+.content .table td :is(.btn, .btn-edit, .btn-delete, .btn-action, .btn-circle, .btn-lux, .btn-qr, .action-btn):not(.dropdown-item):not(.btn-link):disabled,
+.content .table td .btn.disabled { opacity: .45 !important; }
+/* tombol aksi berjajar: jarak seragam */
+.content .table td :is(form, .d-inline, .btn-group) { display: inline-flex; gap: 4px; vertical-align: middle; }
+
+/* ---------- Label status (badge): satu bentuk pill, latar lembut, arti warna tetap ---------- */
+.content .badge:not(.position-absolute):not(.rounded-circle):not(.badge-dot) {
+    border-radius: 999px !important; padding: .38em .75em !important;
+    font-size: .72rem !important; font-weight: 600 !important; letter-spacing: .01em; line-height: 1.1;
+    border: 0 !important;
+}
+.content .badge:is(.bg-success, .text-bg-success, .bg-success-subtle, .bg-soft-success):not(.position-absolute):not(.rounded-circle) { background: #dcfce7 !important; color: #15803d !important; }
+.content .badge:is(.bg-warning, .text-bg-warning, .bg-warning-subtle, .bg-soft-warning):not(.position-absolute):not(.rounded-circle) { background: #fef3c7 !important; color: #b45309 !important; }
+.content .badge:is(.bg-danger, .text-bg-danger, .bg-danger-subtle, .bg-soft-danger):not(.position-absolute):not(.rounded-circle) { background: #fee2e2 !important; color: #dc2626 !important; }
+.content .badge:is(.bg-secondary, .text-bg-secondary, .bg-light, .bg-white, .bg-dark, .text-bg-light, .text-bg-dark, .bg-secondary-subtle):not(.position-absolute):not(.rounded-circle) { background: #f1f5f9 !important; color: #475569 !important; }
+.content .badge:is(.bg-primary, .text-bg-primary, .bg-info, .text-bg-info, .bg-primary-subtle, .bg-info-subtle, .bg-maroon):not(.position-absolute):not(.rounded-circle) { background: var(--sd-lembut) !important; color: var(--sd-utama) !important; }
+.content .badge:not(.position-absolute):not(.rounded-circle) :is(i, .bi) { color: inherit !important; }
+
+/* ---------- Baris "data kosong" di tabel ---------- */
+.content .table td[colspan] { color: var(--sd-redup); }
