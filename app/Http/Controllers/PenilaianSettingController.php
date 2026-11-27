@@ -101,6 +101,7 @@ class PenilaianSettingController extends Controller
 
 public function storeMateri(Request $request, $kegiatan_id)
     {
+        \App\Models\Kegiatan::findOrFail($kegiatan_id);
         $request->validate([
             'nama_materi' => 'required|string|max:255',
             'butuh_penilaian' => 'required|boolean',
@@ -224,6 +225,7 @@ public function updateMateri(Request $request, $kegiatan_id, KegiatanMateri $mat
     // ----- Fasilitator (master per kegiatan; penugasan ke materi diatur di form Materi) -----
     public function storeFasilitator(Request $request, $kegiatan_id)
     {
+        \App\Models\Kegiatan::findOrFail($kegiatan_id);
         $request->validate([
             'nama_fasilitator' => 'required|string|max:255',
             'no_hp' => 'nullable|string|max:30',

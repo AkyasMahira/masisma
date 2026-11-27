@@ -228,9 +228,9 @@
                         new Chart(document.getElementById('main-chart-{{ $fIndex }}'), {
                             type: 'doughnut',
                             data: {
-                                labels: {!! json_encode($labels) !!},
+                                labels: @json($labels),
                                 datasets: [{
-                                    data: {!! json_encode($values) !!},
+                                    data: @json($values),
                                     backgroundColor: ['#7c1316', '#1e293b', '#475569', '#94a3b8', '#cbd5e1', '#a3191d', '#10b981'],
                                     borderWidth: 0, hoverOffset: 20
                                 }]
@@ -279,10 +279,10 @@
                                                 new Chart(document.getElementById('sub-chart-{{ $fIndex }}-{{ $oIndex }}-{{ $cIndex }}'), {
                                                     type: 'line',
                                                     data: {
-                                                        labels: {!! json_encode($childLabels) !!},
+                                                        labels: @json($childLabels),
                                                         datasets: [{
                                                             label: 'Skor',
-                                                            data: {!! json_encode($childValues) !!},
+                                                            data: @json($childValues),
                                                             borderColor: '#7c1316', backgroundColor: 'rgba(124, 19, 22, 0.1)',
                                                             fill: true, tension: 0.4, borderWidth: 3, pointRadius: 4
                                                         }]
@@ -364,7 +364,7 @@
     </div>
 </div>
 
-<script id="full-data-registry" type="application/json">{!! json_encode($form->responses) !!}</script>
+<script id="full-data-registry" type="application/json">@json($form->responses)</script>
 
 <script>
 function confirmDelete(id) {

@@ -60,7 +60,13 @@ class MasterKompetensiController extends Controller
 
     public function destroy($id)
     {
-        MasterKompetensi::findOrFail($id)->delete();
+        $kompetensi = MasterKompetensi::findOrFail($id);
+        $n = \Illuminate\Support\Facades\DB::table('kegiatan_kompetensi')->where('kompetensi_id', $id)->count();
+        if ($n) {
+            return redirect()->route('admin.master_kompetensi.index')->with('error',
+                'Kompetensi dipakai di ' . $n . ' kegiatan (juga di sertifikatnya) sehingga tidak bisa dihapus.');
+        }
+        $kompetensi->delete();
         return redirect()->route('admin.master_kompetensi.index')->with('success', 'Data Kompetensi berhasil dihapus.');
     }
 

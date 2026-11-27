@@ -33,31 +33,38 @@ class DiklatPesertaController extends Controller
         // 1. ATURAN VALIDASI (RULES)
         $rules = [
             // --- DATA GLOBAL (PENANGGUNG JAWAB) ---
-            'instansi'         => 'required|string',
-            'alamat'           => 'required|string',
-            'email_kontak'     => 'required|email',
-            'no_hp_kontak'     => 'required|numeric',
+            'instansi'         => 'required|string|max:255',
+            'alamat'           => 'required|string|max:1000',
+            'email_kontak'     => 'required|email|max:255',
+            'no_hp_kontak'     => 'required|numeric|digits_between:8,15',
             'bukti_pembayaran' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
 
             // --- DATA PESERTA (ARRAY LOOPING) ---
-            'peserta'                       => 'required|array|min:1',
-            'peserta.*.nama_lengkap'        => 'required|string',
+            'peserta'                       => 'required|array|min:1|max:50',
+            'peserta.*.nama_lengkap'        => 'required|string|max:255',
+            'peserta.*.gelar'               => 'nullable|string|max:100',
+            'peserta.*.nip'                 => 'nullable|string|max:50',
+            'peserta.*.pangkat_golongan'    => 'nullable|string|max:100',
+            'peserta.*.jawaban_custom'      => 'nullable|array',
+            'peserta.*.jawaban_custom.*'    => 'nullable',
             'peserta.*.nik'                 => 'required|numeric|digits:16',
-            'peserta.*.email'               => 'required|email',
-            'peserta.*.no_hp'               => 'required|numeric',
-            'peserta.*.jabatan'             => 'required|string',
-            'peserta.*.profesi'             => 'required|string',
-            'peserta.*.pendidikan_terakhir' => 'required|string',
-            'peserta.*.status_pegawai'      => 'required|string',
-            'peserta.*.tempat_lahir'        => 'required|string',
+            'peserta.*.email'               => 'required|email|max:255',
+            'peserta.*.no_hp'               => 'required|numeric|digits_between:8,15',
+            'peserta.*.jabatan'             => 'required|string|max:255',
+            'peserta.*.profesi'             => 'required|string|max:255',
+            'peserta.*.pendidikan_terakhir' => 'required|string|max:255',
+            'peserta.*.status_pegawai'      => 'required|string|max:255',
+            'peserta.*.tempat_lahir'        => 'required|string|max:255',
             'peserta.*.tanggal_lahir'       => 'required|date',
             
             // UPDATE: Ukuran Kaos jadi Boleh Kosong (Nullable)
-            'peserta.*.ukuran_kaos'         => 'nullable|string',
+            'peserta.*.ukuran_kaos'         => 'nullable|string|max:20',
             
             // Opsi Checkbox (Array)
             'peserta.*.pilihan_pelatihan'   => 'required|array',
+            'peserta.*.pilihan_pelatihan.*' => ['string', \Illuminate\Validation\Rule::in(array_map('trim', array_values((array) ($form->opsi_pelatihan ?? []))))],
             'peserta.*.pilihan_tempat'      => 'required|array',
+            'peserta.*.pilihan_tempat.*'    => ['string', \Illuminate\Validation\Rule::in(array_map('trim', array_values((array) ($form->opsi_tempat ?? []))))],
         ];
 
         // 2. PESAN ERROR CUSTOM
@@ -162,7 +169,8 @@ class DiklatPesertaController extends Controller
                 Storage::disk('public')->delete($buktiBayarPath);
             }
 
-            return back()->withInput()->with('error', 'Terjadi kesalahan sistem: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Pendaftaran diklat gagal: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Terjadi kesalahan sistem, pendaftaran belum tersimpan. Silakan coba lagi atau hubungi panitia.');
         }
     }
 // public function register(Request $request, $public_link)

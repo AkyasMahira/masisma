@@ -149,7 +149,7 @@
                         </td>
                         <td class="px-4">
                             <div class="text-secondary small" style="max-height: 80px; overflow-y: auto;">
-                                {!! $file->description ?? '<i class="text-muted">Tidak ada deskripsi</i>' !!}
+                                @if(filled($file->description)){!! \App\Support\HtmlAman::bersihkan($file->description) !!}@else<i class="text-muted">Tidak ada deskripsi</i>@endif
                             </div>
                         </td>
                         <td class="text-center">

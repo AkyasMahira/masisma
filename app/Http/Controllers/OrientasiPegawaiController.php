@@ -11,11 +11,17 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class OrientasiPegawaiController extends Controller
 {
-    private $baseUrl = 'http://192.168.244.104/masdayat/api/v1';
-    private $headers = [
-        'X-API-KEY' => 'MASDAYAT749',
-        'Accept'    => 'application/json',
-    ];
+    private $baseUrl;
+    private $headers;
+
+    public function __construct()
+    {
+        $this->baseUrl = rtrim((string) config('services.masdayat.url'), '/');
+        $this->headers = [
+            'X-API-KEY' => (string) config('services.masdayat.key'),
+            'Accept'    => 'application/json',
+        ];
+    }
 
     public function index(Request $request)
     {
@@ -61,17 +67,17 @@ class OrientasiPegawaiController extends Controller
                 return strpos(strtolower($p->nama), $q) !== false || strpos(strtolower((string) $p->nip), $q) !== false;
             });
         }
+        // Statistik (dari seluruh data API sebelum filter status, tapi setelah search)
+        $total = $collection->count();
+        $sudah = $collection->where('sudah', true)->count();
+        $belum = $total - $sudah;
+
         if ($request->filled('status')) {
             $collection = $collection->filter(function ($p) use ($request) {
                 return $request->status === 'sudah' ? $p->sudah : !$p->sudah;
             });
         }
         $collection = $collection->values();
-
-        // Statistik (dari seluruh data API sebelum filter status, tapi setelah search)
-        $total = $collection->count();
-        $sudah = $collection->where('sudah', true)->count();
-        $belum = $total - $sudah;
 
         // Paginate manual
         $perPage = 15;
@@ -95,7 +101,7 @@ class OrientasiPegawaiController extends Controller
             'status'          => 'required|in:sudah,lulus',
             'pre_test_score'  => 'nullable|integer|min:0|max:100',
             'post_test_score' => 'nullable|integer|min:0|max:100',
-            'tahun'           => 'nullable|integer',
+            'tahun'           => 'nullable|integer|between:2000,2100',
             'keterangan'      => 'nullable|string',
         ]);
         $data['tahun'] = $data['tahun'] ?? now()->year;

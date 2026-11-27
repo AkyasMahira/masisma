@@ -91,6 +91,11 @@ class MasterEvaluasiController extends Controller
         $unsur = MasterEvaluasi::findOrFail($id);
         $data = $request->validate($this->rules());
 
+        // Tipe tidak boleh berubah setelah ada jawaban (nilai lama hilang dari IKM & ekspor)
+        if ($data['tipe'] !== $unsur->tipe && $unsur->jawaban()->exists()) {
+            return back()->withInput()->withErrors(['tipe' => 'Tipe tidak bisa diubah karena unsur ini sudah memiliki jawaban.']);
+        }
+
         $unsur->update([
             'kode'       => $data['kode'] ?? null,
             'pertanyaan' => $data['pertanyaan'],

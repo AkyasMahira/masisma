@@ -48,15 +48,17 @@ class SuratBalasanController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'mou_id' => 'required',
-            'nama_mahasiswa' => 'required|string',
-            'nim' => 'required|string',
-            'wa_mahasiswa' => 'required|string',
-            'keperluan' => 'required|string',
-            'prodi' => 'required|string',
+            'mou_id' => 'required|exists:mous,id',
+            'mahasiswa_penelitian_id' => 'nullable|exists:mahasiswa_penelitians,id',
+            'nama_mahasiswa' => 'required|string|max:255',
+            'nim' => 'required|string|max:50',
+            'wa_mahasiswa' => 'required|string|max:30',
+            'keperluan' => 'required|string|max:2000',
+            'prodi' => 'required|string|max:255',
             'tanggal_mulai' => 'required|date',
             'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
-            'data_dibutuhkan' => 'required|array', // <--- ARRAY
+            'data_dibutuhkan' => 'required|array|max:50', // <--- ARRAY
+            'data_dibutuhkan.*' => 'nullable|string|max:255',
         ]);
 
         // Format tanggal
@@ -91,15 +93,17 @@ class SuratBalasanController extends Controller
     public function update(Request $request, SuratBalasan $suratBalasan)
     {
         $request->validate([
-            'mou_id' => 'required',
-            'nama_mahasiswa' => 'required|string',
-            'nim' => 'required|string',
-            'wa_mahasiswa' => 'required|string',
-            'keperluan' => 'required|string',
-            'prodi' => 'required|string',
+            'mou_id' => 'required|exists:mous,id',
+            'mahasiswa_penelitian_id' => 'nullable|exists:mahasiswa_penelitians,id',
+            'nama_mahasiswa' => 'required|string|max:255',
+            'nim' => 'required|string|max:50',
+            'wa_mahasiswa' => 'required|string|max:30',
+            'keperluan' => 'required|string|max:2000',
+            'prodi' => 'required|string|max:255',
             'tanggal_mulai' => 'required|date',
             'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
-            'data_dibutuhkan' => 'required|array', // <--- ARRAY
+            'data_dibutuhkan' => 'required|array|max:50', // <--- ARRAY
+            'data_dibutuhkan.*' => 'nullable|string|max:255',
         ]);
 
         $request->merge([

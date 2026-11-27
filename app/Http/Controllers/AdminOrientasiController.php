@@ -14,15 +14,18 @@ class AdminOrientasiController extends Controller
 
         if ($request->has('search') && $request->search != '') {
             $search = $request->search;
-            $query->whereHas('user', function($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
-            })->orWhereHas('mahasiswa', function($q) use ($search) {
-                $q->where('nm_mahasiswa', 'like', "%{$search}%")
-                  ->orWhereHas('mou', function($qMou) use ($search) {
-                      $qMou->where('nama_instansi', 'like', "%{$search}%")
-                           ->orWhere('nama_universitas', 'like', "%{$search}%");
-                  });
+            // Dikelompokkan agar filter status/gelombang/tahun tetap berlaku untuk semua hasil cari
+            $query->where(function ($w) use ($search) {
+                $w->whereHas('user', function($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                      ->orWhere('email', 'like', "%{$search}%");
+                })->orWhereHas('mahasiswa', function($q) use ($search) {
+                    $q->where('nm_mahasiswa', 'like', "%{$search}%")
+                      ->orWhereHas('mou', function($qMou) use ($search) {
+                          $qMou->where('nama_instansi', 'like', "%{$search}%")
+                               ->orWhere('nama_universitas', 'like', "%{$search}%");
+                      });
+                });
             });
         }
 
@@ -49,15 +52,18 @@ class AdminOrientasiController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->whereHas('user', function($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
-            })->orWhereHas('mahasiswa', function($q) use ($search) {
-                $q->where('nm_mahasiswa', 'like', "%{$search}%")
-                  ->orWhereHas('mou', function($qMou) use ($search) {
-                      $qMou->where('nama_instansi', 'like', "%{$search}%")
-                           ->orWhere('nama_universitas', 'like', "%{$search}%");
-                  });
+            // Dikelompokkan agar filter status/gelombang/tahun tetap berlaku untuk semua hasil cari
+            $query->where(function ($w) use ($search) {
+                $w->whereHas('user', function($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                      ->orWhere('email', 'like', "%{$search}%");
+                })->orWhereHas('mahasiswa', function($q) use ($search) {
+                    $q->where('nm_mahasiswa', 'like', "%{$search}%")
+                      ->orWhereHas('mou', function($qMou) use ($search) {
+                          $qMou->where('nama_instansi', 'like', "%{$search}%")
+                               ->orWhere('nama_universitas', 'like', "%{$search}%");
+                      });
+                });
             });
         }
         if ($request->filled('gelombang')) $query->where('gelombang', $request->gelombang);

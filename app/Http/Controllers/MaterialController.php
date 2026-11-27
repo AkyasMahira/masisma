@@ -35,10 +35,13 @@ class MaterialController extends Controller
     public function store(Request $request) {
         $data = $request->validate([
             'title' => 'required|string|max:255',
-            'order' => 'required|integer'
+            'subtitle' => 'nullable|string|max:255',
+            'description' => 'nullable|string|max:20000',
+            'external_link' => 'nullable|url|max:1000|starts_with:http://,https://',
+            'order' => 'required|integer|min:0|max:100000',
         ]);
-        
-        $material = Material::create($request->all());
+
+        $material = Material::create($request->only((new Material)->getFillable()));
         // Setelah buat materi, langsung lempar ke halaman input file
         return redirect()->route('admin.materi.files', $material->id)->with('success', 'Info materi disimpan. Sekarang upload filenya!');
     }
@@ -49,9 +52,15 @@ class MaterialController extends Controller
     }
 
     public function update(Request $request, $id) {
-        $request->validate(['title' => 'required', 'order' => 'required|integer']);
+        $request->validate([
+            'title' => 'required|string|max:255',
+            'subtitle' => 'nullable|string|max:255',
+            'description' => 'nullable|string|max:20000',
+            'external_link' => 'nullable|url|max:1000|starts_with:http://,https://',
+            'order' => 'required|integer|min:0|max:100000',
+        ]);
         $material = Material::findOrFail($id);
-        $material->update($request->all());
+        $material->update($request->only($material->getFillable()));
         return redirect()->route('admin.materi.index')->with('success', 'Materi berhasil diupdate!');
     }
 
@@ -73,10 +82,12 @@ class MaterialController extends Controller
 
     public function storeFile(Request $request, $id) {
         $request->validate([
-            'file_name' => 'required',
-            'file_upload' => 'required|file|max:102400' // Max 100MB
-            
+            'file_name' => 'required|string|max:255',
+            'description' => 'nullable|string|max:5000',
+            // Hanya dokumen/gambar/video materi (Max 100MB)
+            'file_upload' => 'required|file|max:102400|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,jpg,jpeg,png,mp4,webm,mp3,zip',
         ]);
+        Material::findOrFail($id);
 
         $file = $request->file('file_upload');
         $path = $file->store('materi', 'public');

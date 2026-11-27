@@ -146,7 +146,7 @@
     <div class="clean-card p-3 p-md-4 shadow-sm">
         <h6 class="fw-bold text-uppercase text-muted mb-3"><i class="fas fa-info-circle me-1"></i> Pengantar Materi</h6>
         <div class="mb-0 text-dark rich-text-content" style="font-size: 1.05rem; line-height: 1.6;">
-            {!! $material->description !!}
+            {!! \App\Support\HtmlAman::bersihkan($material->description) !!}
         </div>
     </div>
     @endif
@@ -240,7 +240,7 @@
             </div>
             
             <div class=" rich-text-content" style="font-size: 0.95rem; line-height: 1.6;">
-                {!! $file->description ?? 'Tidak ada catatan tambahan untuk dokumen ini.' !!}
+                @if(filled($file->description)){!! \App\Support\HtmlAman::bersihkan($file->description) !!}@else Tidak ada catatan tambahan untuk dokumen ini.@endif
             </div>
         </div>
     </div>

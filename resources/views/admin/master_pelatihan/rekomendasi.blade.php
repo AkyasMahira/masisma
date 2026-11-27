@@ -100,6 +100,10 @@
         </div>
     </div>
 
+    @if(!empty($pesanApi))
+    <div class="alert alert-warning d-flex align-items-center gap-2 mb-4"><i class="bi bi-exclamation-triangle"></i> {{ $pesanApi }}</div>
+    @endif
+
     <!-- 4. DAFTAR REKOMENDASI PER UNIT -->
     <div class="row g-4" id="unitContainer">
         @forelse($rekomendasiPerUnit as $unitName => $dataPrioritas)
@@ -243,10 +247,10 @@
                 new Chart(ctxBar.getContext('2d'), {
                     type: 'bar',
                     data: {
-                        labels: {!! json_encode($chartLabels ?? []) !!},
+                        labels: @json($chartLabels ?? []),
                         datasets: [{
                             label: 'Skor IKM (Makin kecil makin kritis)',
-                            data: {!! json_encode($chartScores ?? []) !!},
+                            data: @json($chartScores ?? []),
                             backgroundColor: '#7c1316',
                             borderRadius: 4
                         }]
@@ -267,9 +271,9 @@
                 new Chart(ctxDoughnut.getContext('2d'), {
                     type: 'doughnut',
                     data: {
-                        labels: {!! json_encode($unitLabels ?? []) !!},
+                        labels: @json($unitLabels ?? []),
                         datasets: [{
-                            data: {!! json_encode($unitScores ?? []) !!},
+                            data: @json($unitScores ?? []),
                             backgroundColor: ['#7c1316', '#a3191d', '#c2474b', '#d97a7d', '#e8a9ad', '#6b7280', '#94a3b8'],
                             borderWidth: 2,
                             borderColor: '#ffffff'

@@ -53,7 +53,7 @@ Route::get('/penilaian-fasilitator/{token}/materi/{materi_id}', [FasilitatorPeni
 Route::get('/penilaian-fasilitator/{token}/materi/{materi_id}/peserta/{peserta_id}', [FasilitatorPenilaianController::class, 'showFormPeserta'])
     ->name('fasilitator.penilaian.form');
 Route::post('/penilaian-fasilitator/{token}/materi/{materi_id}/peserta/{peserta_id}', [FasilitatorPenilaianController::class, 'submitPenilaian'])
-    ->name('fasilitator.penilaian.submit');
+    ->name('fasilitator.penilaian.submit')->middleware('throttle:60,1');
 
 Route::get('/invoice/print/{token}', [InvoiceController::class, 'publicPrint'])->name('public.invoice.print');
 Route::get('/pay/{token}', [InvoiceController::class, 'publicPayment'])->name('public.invoice.pay');
@@ -79,7 +79,7 @@ Route::get('/evaluasi/penelitian/{pra}/{token}', [\App\Http\Controllers\Evaluasi
 Route::post('/evaluasi/penelitian/{pra}/{token}', [\App\Http\Controllers\EvaluasiController::class, 'storePenelitian'])->name('evaluasi.penelitian.store');
 // Evaluasi narasumber (fasilitator) per pelatihan
 Route::get('/evaluasi/narasumber/{kegiatan}/{token}', [\App\Http\Controllers\EvaluasiNarasumberController::class, 'form'])->name('evaluasi.narasumber.form');
-Route::post('/evaluasi/narasumber/{kegiatan}/{token}', [\App\Http\Controllers\EvaluasiNarasumberController::class, 'store'])->name('evaluasi.narasumber.store');
+Route::post('/evaluasi/narasumber/{kegiatan}/{token}', [\App\Http\Controllers\EvaluasiNarasumberController::class, 'store'])->name('evaluasi.narasumber.store')->middleware('throttle:10,1');
 Route::get('/forgot-password', [AuthController::class, 'showLinkRequestForm'])->name('password.request');
 Route::post('/forgot-password', [AuthController::class, 'sendResetLinkEmail'])->name('password.email')->middleware('throttle:5,1');
 Route::get('/reset-password/{token}', [AuthController::class, 'showResetForm'])->name('password.reset');

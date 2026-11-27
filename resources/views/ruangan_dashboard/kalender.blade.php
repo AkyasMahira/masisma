@@ -83,8 +83,8 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        var BIO = {!! json_encode($bio) !!};
-        var events = {!! json_encode($events) !!};
+        var BIO = @json($bio);
+        var events = @json($events);
         var SHIFT_URL = "{{ route('shift_schedule.manage', '__ID__') }}";
         var el = document.getElementById('kalender');
         if (!el) return;

@@ -334,7 +334,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         var el = document.getElementById('bkcal');
         if (!el) return;
-        var ALL = {!! json_encode($events) !!};
+        var ALL = @json($events);
         var EDIT_URL = @json(route('admin.booking.edit', '__ID__'));
         var MHS_URL = @json(route('mahasiswa.show', '__ID__'));
         var BY_ID = {};

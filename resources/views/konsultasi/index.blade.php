@@ -317,7 +317,7 @@
                                             </div>
                                         </div>
                                         <div class="timeline-content">
-                                            {!! $k->hasil_konsul !!}
+                                            {!! \App\Support\HtmlAman::bersihkan($k->hasil_konsul) !!}
                                             <div class="mt-2 text-end">
                                                 <small class="text-muted fst-italic" style="font-size: 0.75rem;">
                                                     Dicatat: {{ $k->created_at->diffForHumans() }}

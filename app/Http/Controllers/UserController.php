@@ -56,7 +56,10 @@ public function update(Request $request, $id)
 {
     // 1. Cari user yang akan diupdate
     $user = User::findOrFail($id);
-    
+    if ($user->id === auth()->id() && $request->input('role') !== 'admin') {
+        return redirect()->back()->withErrors(['error' => 'Role akun Anda sendiri tidak bisa diturunkan dari admin.']);
+    }
+
     // 2. Validasi input
     // email,'.$id bertujuan agar validasi unique mengabaikan email milik user ini sendiri
     $request->validate([
@@ -133,14 +136,29 @@ public function update(Request $request, $id)
     public function destroy($id)
     {
         $user = User::findOrFail($id);
-        
-        // Opsional: Hapus data MOU terkait jika perlu
-        // if($user->mou) { $user->mou->delete(); }
-        
+
+        if ($user->id === auth()->id()) {
+            return redirect()->back()->withErrors(['error' => 'Akun yang sedang dipakai tidak bisa dihapus.']);
+        }
+
+        // Menghapus user ikut menghapus (cascade) ruangan, booking, data magang, penelitian, dll.
+        // -> hanya akun yang belum punya data yang boleh dihapus.
+        $terkait = array_filter([
+            'ruangan'             => \App\Models\Ruangan::where('user_id', $user->id)->count(),
+            'booking ruangan'     => \App\Models\BookingRuangan::where('user_id', $user->id)->count(),
+            'data magang'         => \App\Models\Mahasiswa::where('user_id', $user->id)->count(),
+            'pengajuan'           => \App\Models\Pengajuan::where('user_id', $user->id)->count(),
+            'data pra penelitian' => \App\Models\PraPenelitian::where('user_id', $user->id)->count(),
+        ]);
+        if ($terkait) {
+            $daftar = collect($terkait)->map(fn ($n, $k) => $n . ' ' . $k)->implode(', ');
+            return redirect()->back()->withErrors(['error' => 'User ' . $user->name . ' tidak bisa dihapus karena masih terhubung ke ' . $daftar . '. Menghapusnya akan ikut menghapus data tersebut.']);
+        }
+
         $user->delete();
 
         return redirect()->back()->with('success', 'User berhasil dihapus.');
     }
 
-   
+
 }

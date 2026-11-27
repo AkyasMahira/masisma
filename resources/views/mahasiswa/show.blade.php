@@ -583,7 +583,7 @@
                     right: isMobile ? 'listMonth' : 'dayGridMonth'
                 },
                 contentHeight: 'auto',
-                events: {!! json_encode($events) !!}, 
+                events: @json($events), 
                 
                 // RENDER CUSTOM ISI EVENT
                 eventContent: function(arg) {

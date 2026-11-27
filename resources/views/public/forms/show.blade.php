@@ -184,7 +184,7 @@
     </div>
     <h1 style="margin-top: 20px;">{{ $form->title }}</h1>
 <div class="description-content">
-    {!! $form->description ?? 'Lengkapi formulir di bawah ini dengan benar.' !!}
+    @if(filled($form->description)){!! \App\Support\HtmlAman::bersihkan($form->description) !!}@else Lengkapi formulir di bawah ini dengan benar.@endif
 </div>
 </div>
 

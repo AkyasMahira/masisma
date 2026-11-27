@@ -26,8 +26,8 @@ class GaleriController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'foto'   => 'required',
-            'foto.*' => 'image|mimes:jpeg,png,jpg,webp|max:5120', // 5MB
+            'foto'   => 'required|array|min:1|max:50',
+            'foto.*' => 'required|file|image|mimes:jpeg,png,jpg,webp|max:5120', // 5MB
             'judul'  => 'nullable|string|max:255',
         ]);
 
@@ -39,7 +39,8 @@ class GaleriController extends Controller
 
         $urutan = (int) (Galeri::max('urutan') ?? 0);
         foreach ($files as $file) {
-            $namaFile = time() . '_' . mt_rand(1000, 9999) . '_' . preg_replace('/\s+/', '_', $file->getClientOriginalName());
+            // Nama acak + ekstensi dari isi file (bukan nama kiriman pengguna)
+            $namaFile = time() . '_' . $file->hashName();
             $file->move($dir, $namaFile);
             Galeri::create([
                 'path'   => 'uploads/galeri/' . $namaFile,

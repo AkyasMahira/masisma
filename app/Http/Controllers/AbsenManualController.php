@@ -48,6 +48,7 @@ class AbsenManualController extends Controller
 
     public function index(Request $request)
     {
+        $request->validate(['tanggal' => 'nullable|date']);
         $tgl = $request->filled('tanggal') ? Carbon::parse($request->tanggal)->startOfDay() : today();
         $tanggal = $tgl->toDateString();
         $q = trim((string) $request->get('q', ''));
@@ -174,6 +175,7 @@ class AbsenManualController extends Controller
     /** Hapus absen masuk + pulang mahasiswa pada tanggal tsb. */
     public function destroy(Request $request, $mahasiswaId)
     {
+        $request->validate(['tanggal' => 'nullable|date']);
         $tanggal = Carbon::parse($request->input('tanggal', today()))->toDateString();
         $m = Mahasiswa::findOrFail($mahasiswaId);
         list($masuk, $keluar) = $this->absenTanggal($m->id, $tanggal);

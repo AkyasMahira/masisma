@@ -57,10 +57,18 @@ class KonsultasiController extends Controller
     {
         $request->validate([
             'tanggal_konsul' => 'required|date',
-            'hasil_konsul' => 'required|string|min:10',
+            'hasil_konsul' => 'required|string|min:10|max:50000',
         ], [
             'hasil_konsul.min' => 'Catatan konsultasi terlalu pendek, minimal 10 karakter.'
         ]);
+
+        // Konsultasi hanya bisa dicatat setelah admin menetapkan CI (sama seperti halaman index)
+        $pengajuan = \App\Models\Pengajuan::where('user_id', auth()->id())
+            ->where('jenis', 'pra_penelitian')->latest()->first();
+        if (!$pengajuan || !$pengajuan->ci_id) {
+            return redirect()->route('pengajuan.index')
+                ->with('error', 'Anda belum mendapatkan Pembimbing Lapangan (CI). Silakan hubungi admin.');
+        }
 
         // Cari ID Pra Penelitian terbaru untuk dikaitkan dengan konsultasi ini
         $praPenelitian = PraPenelitian::where('user_id', auth()->id())
@@ -119,7 +127,7 @@ class KonsultasiController extends Controller
     {
         $request->validate([
             'tanggal_konsul' => 'required|date',
-            'hasil_konsul'   => 'required|string|min:10',
+            'hasil_konsul'   => 'required|string|min:10|max:50000',
         ]);
 
         $konsultasi = Konsultasi::where('user_id', auth()->id())->findOrFail($id);

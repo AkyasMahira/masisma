@@ -1130,7 +1130,7 @@ document.addEventListener('DOMContentLoaded', function() {
             },
             contentHeight: 'auto',
             // fixedWeekCount: false, // Biar gak ada baris kosong berlebih di akhir bulan
-            events: {!! json_encode($events) !!}, 
+            events: @json($events), 
             
             // Custom Render HTML untuk Event
             eventContent: function(arg) {

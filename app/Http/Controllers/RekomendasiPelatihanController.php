@@ -26,7 +26,7 @@ class RekomendasiPelatihanController extends Controller
 
     public function generateRekomendasi(Request $request)
     {
-        $apiUrl = 'http://103.139.47.173/slgsurvei/tna-ikm';
+        $apiUrl = config('services.slg_survei.url');
         
         try {
             $queryParams = [];
@@ -34,22 +34,22 @@ class RekomendasiPelatihanController extends Controller
             if ($request->filled('end_date')) $queryParams['end_date'] = $request->end_date;
 
             $response = Http::withHeaders([
-                'X-API-KEY' => 'sindikat-rsud-slg-2026'
+                'X-API-KEY' => config('services.slg_survei.key')
             ])->timeout(15)->get($apiUrl, $queryParams);
             
             if (!$response->successful()) {
                 Log::error('API Survei Error: HTTP Status ' . $response->status());
-                return back()->with('error', 'Gagal terhubung ke API SLG Survei.');
+                return $this->tampilKosong('Gagal terhubung ke API SLG Survei.');
             }
 
             $skorUnsur = $response->json()['data'] ?? [];
 
             if (empty($skorUnsur)) {
-                return back()->with('info', 'Data survei kosong untuk periode tersebut.');
+                return $this->tampilKosong('Data survei kosong untuk periode tersebut.');
             }
         } catch (\Exception $e) {
             Log::error('Koneksi API Error: ' . $e->getMessage());
-            return back()->with('error', 'Koneksi API Error. Pastikan server survei menyala.');
+            return $this->tampilKosong('Koneksi API Error. Pastikan server survei menyala.');
         }
 
         // AMBIL DATA SELURUH KEGIATAN YANG ADA (BESERTA RELASI TUJUAN & KOMPETENSI)
@@ -74,7 +74,7 @@ class RekomendasiPelatihanController extends Controller
             // Ambil 3 unsur dengan nilai terendah (yang paling butuh perbaikan)
             $unsurPrioritas = collect($items)
                 ->filter(function ($item) {
-                    return array_key_exists($item['question_code'], $this->kamusTNA);
+                    return array_key_exists($item['question_code'] ?? '', $this->kamusTNA);
                 })
                 ->sortBy('avg_score')
                 ->take(3);
@@ -157,6 +157,18 @@ class RekomendasiPelatihanController extends Controller
             'chartScores'        => $chartScores,
             'unitLabels'         => $unitLabels,
             'unitScores'         => $unitScores,
+        ]);
+    }
+
+    // Tampilkan halaman dengan pesan, bukan back(): back() dari halaman GET ini bisa
+    // mengarah ke dirinya sendiri dan membuat redirect tanpa henti saat API mati.
+    private function tampilKosong(string $pesan)
+    {
+        return view('admin.master_pelatihan.rekomendasi', [
+            'rekomendasiPerUnit' => [],
+            'chartLabels' => [], 'chartScores' => [],
+            'unitLabels' => [], 'unitScores' => [],
+            'pesanApi' => $pesan,
         ]);
     }
 

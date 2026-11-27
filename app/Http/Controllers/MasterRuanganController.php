@@ -65,7 +65,13 @@ class MasterRuanganController extends Controller
 
     public function destroy($id)
     {
-        MasterRuangan::findOrFail($id)->delete();
+        $ruangan = MasterRuangan::findOrFail($id);
+        $n = \Illuminate\Support\Facades\DB::table('kegiatan_peserta')->where('ruangan_id', $id)->count();
+        if ($n) {
+            return redirect()->route('admin.master_ruangan.index')->with('error',
+                'Ruangan dipakai oleh ' . $n . ' peserta kegiatan sehingga tidak bisa dihapus.');
+        }
+        $ruangan->delete();
         return redirect()->route('admin.master_ruangan.index')->with('success', 'Data Ruangan berhasil dihapus.');
     }
 

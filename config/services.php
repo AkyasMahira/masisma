@@ -35,4 +35,14 @@ return [
         'key' => env('GEMINI_API_KEY'),
     ],
 
+    // API data pegawai (orientasi pegawai) & API SLG Survei (rekomendasi pelatihan)
+    'masdayat' => [
+        'url' => env('MASDAYAT_API_URL', 'http://192.168.244.104/masdayat/api/v1'),
+        'key' => env('MASDAYAT_API_KEY'),
+    ],
+    'slg_survei' => [
+        'url' => env('SLG_SURVEI_URL', 'http://103.139.47.173/slgsurvei/tna-ikm'),
+        'key' => env('SLG_SURVEI_KEY'),
+    ],
+
 ];

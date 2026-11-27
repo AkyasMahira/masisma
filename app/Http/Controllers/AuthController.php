@@ -199,7 +199,7 @@ public function resetPassword(Request $request)
             // Tangkap Error Sistem (DB mati, Typo, dll)
             Log::error("Error saat Login: " . $e->getMessage());
             return back()->withErrors([
-                'email' => 'Terjadi kesalahan sistem: ' . $e->getMessage()
+                'email' => 'Terjadi kesalahan sistem. Silakan coba lagi.'
             ])->withInput();
         }
     }
@@ -269,7 +269,7 @@ $user = User::create([
             Log::error("Error saat Register: " . $e->getMessage());
 
             return back()->withInput()->withErrors([
-                'email' => 'Gagal Mendaftar (Sistem Error): ' . $e->getMessage()
+                'email' => 'Gagal mendaftar karena kesalahan sistem. Silakan coba lagi.'
             ]);
         }
     }
@@ -285,7 +285,8 @@ $user = User::create([
             $request->session()->regenerateToken();
             return redirect()->route('login');
         } catch (Exception $e) {
-            return back()->withErrors(['email' => 'Gagal Logout: ' . $e->getMessage()]);
+            \Illuminate\Support\Facades\Log::error('Error saat Logout: ' . $e->getMessage());
+            return back()->withErrors(['email' => 'Gagal logout. Silakan coba lagi.']);
         }
     }
 }

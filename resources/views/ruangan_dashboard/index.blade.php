@@ -609,7 +609,7 @@
 @endforeach
 
 <script id="export-data" type="application/json">
-    {!! json_encode($exportData) !!}
+    @json($exportData)
 </script>
 
 

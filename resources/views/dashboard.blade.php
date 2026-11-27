@@ -421,10 +421,10 @@
                     new Chart(document.getElementById('mahasiswaChart'), {
                         type: 'line',
                         data: {
-                            labels: {!! json_encode(array_reverse($months ?? [])) !!},
+                            labels: @json(array_reverse($months ?? [])),
                             datasets: [{
                                 label: 'Mahasiswa Baru',
-                                data: {!! json_encode(array_reverse($mahasiswaPerMonth ?? [])) !!},
+                                data: @json(array_reverse($mahasiswaPerMonth ?? [])),
                                 borderColor: '#7c1316', backgroundColor: 'rgba(124, 19, 22, 0.1)',
                                 borderWidth: 3, pointBackgroundColor: '#fff', pointBorderColor: '#7c1316', fill: true
                             }]
@@ -438,10 +438,10 @@
                     new Chart(document.getElementById('absensiChart'), {
                         type: 'bar',
                         data: {
-                            labels: {!! json_encode(array_reverse($last7Days ?? [])) !!},
+                            labels: @json(array_reverse($last7Days ?? [])),
                             datasets: [{
                                 label: 'Hadir',
-                                data: {!! json_encode(array_reverse($absensi7Days ?? [])) !!},
+                                data: @json(array_reverse($absensi7Days ?? [])),
                                 backgroundColor: '#7c1316', borderRadius: 6
                             }]
                         },
@@ -454,10 +454,10 @@ if (document.getElementById('ruanganChart')) {
     new Chart(document.getElementById('ruanganChart'), {
         type: 'bar',
         data: {
-            labels: {!! json_encode($ruanganLabels ?? []) !!},
+            labels: @json($ruanganLabels ?? []),
             datasets: [{
                 label: 'Jumlah Mahasiswa',
-                data: {!! json_encode($ruanganData ?? []) !!},
+                data: @json($ruanganData ?? []),
                 // Bisa pakai warna-warni atau satu warna utama
                 backgroundColor: '#a3191d',
                 borderRadius: 4
@@ -488,9 +488,9 @@ if (document.getElementById('ruanganChart')) {
                     new Chart(document.getElementById('statusChart'), {
                         type: 'pie',
                         data: {
-                            labels: {!! json_encode($statusLabels ?? []) !!},
+                            labels: @json($statusLabels ?? []),
                             datasets: [{
-                                data: {!! json_encode($statusData ?? []) !!},
+                                data: @json($statusData ?? []),
                                 backgroundColor: ['#22c55e', '#eab308', '#ef4444', '#64748b'],
                                 borderWidth: 0
                             }]

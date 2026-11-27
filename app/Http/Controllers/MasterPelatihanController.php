@@ -41,6 +41,9 @@ class MasterPelatihanController extends Controller
     {
         $request->validate([
             'nama_pelatihan' => 'required|string|max:255',
+            'kategori'       => 'nullable|string|max:100',
+            'durasi'         => 'nullable|string|max:50',
+            'sasaran'        => 'nullable|string|max:255',
         ]);
 
         $pelatihan = MasterPelatihan::findOrFail($id);

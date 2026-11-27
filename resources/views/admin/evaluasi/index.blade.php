@@ -572,10 +572,10 @@
                 new Chart(ctx, {
                     type: 'bar', // Tetap menggunakan tipe 'bar'
                     data: {
-                        labels: {!! json_encode($chartInstitusiLabels ?? []) !!},
+                        labels: @json($chartInstitusiLabels ?? []),
                         datasets: [{
                             label: 'Skor Akhir',
-                            data: {!! json_encode($chartInstitusiScores ?? []) !!},
+                            data: @json($chartInstitusiScores ?? []),
                             backgroundColor: maroonBg,
                             borderColor: maroonColor,
                             borderWidth: 1.5,
@@ -603,7 +603,7 @@
             }
 
             const radarCanvas = document.getElementById('chartRadarKriteria');
-            if (radarCanvas && {!! json_encode(!empty($chartRadarData)) !!}) {
+            if (radarCanvas && @json(!empty($chartRadarData))) {
                 const ctxRadar = radarCanvas.getContext('2d');
                 new Chart(ctxRadar, {
                     type: 'radar',
@@ -611,7 +611,7 @@
                         labels: ['Kedisiplinan', 'Komunikasi', 'Kepatuhan', 'Pemahaman', 'Keterampilan'],
                         datasets: [{
                             label: 'Rata-rata',
-                            data: {!! json_encode($chartRadarData ?? []) !!},
+                            data: @json($chartRadarData ?? []),
                             backgroundColor: 'rgba(124, 19, 22, 0.15)',
                             borderColor: maroonColor,
                             pointBackgroundColor: maroonColor,

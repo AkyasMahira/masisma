@@ -41,12 +41,12 @@ class PengaturanEmailController extends Controller
         $pw = preg_replace('/\s+/', '', (string) $request->password);
         $gantiAkun = $request->username !== config('mail.mailers.smtp.username');
         if ($pw === '') {
-            if ($gantiAkun) return back()->withInput()->withErrors(['password' => 'Email diganti, App Password wajib diisi.']);
+            if ($gantiAkun) return back()->withInput($request->except('password'))->withErrors(['password' => 'Email diganti, App Password wajib diisi.']);
             $pw = (string) config('mail.mailers.smtp.password');
         }
 
         if ($err = PengaturanEmail::uji($request->username, $pw)) {
-            return back()->withInput()->withErrors(['password' => $err]);
+            return back()->withInput($request->except('password'))->withErrors(['password' => $err]);
         }
 
         PengaturanEmail::simpan($request->username, $pw, $request->from_name, auth()->id());

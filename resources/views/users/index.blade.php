@@ -263,7 +263,7 @@
                                 {{-- Tombol Delete --}}
                                 <form action="{{ route('users.destroy', $user->id) }}" method="POST" class="d-inline">
                                     @csrf @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-light text-danger border" onclick="return confirm('Hapus user {{ $user->name }} secara permanen?')">
+                                    <button type="submit" class="btn btn-sm btn-light text-danger border" onclick="return confirm(@js('Hapus user ' . $user->name . ' secara permanen?'))">
                                         <i class="bi bi-trash3-fill"></i>
                                     </button>
                                 </form>

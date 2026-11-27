@@ -31,9 +31,13 @@ class RoomShiftController extends Controller
     {
         $request->validate([
             'nama_shift'  => 'required|string|max:255',
-            'jam_masuk'   => 'required',
-            'jam_keluar'  => 'required',
+            'jam_masuk'   => ['required', 'regex:/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
+            'jam_keluar'  => ['required', 'regex:/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
+        ], [
+            'jam_masuk.regex'  => 'Format jam masuk harus JJ:MM.',
+            'jam_keluar.regex' => 'Format jam keluar harus JJ:MM.',
         ]);
+        Ruangan::findOrFail($ruangan_id);
 
         // Cek duplikat nama shift di ruangan yang sama
         $exists = RoomShift::where('ruangan_id', $ruangan_id)

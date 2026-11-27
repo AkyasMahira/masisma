@@ -111,6 +111,8 @@ class DiklatFormController extends Controller
             }
         }
 
+        // Semua pertanyaan custom dihapus -> key tidak terkirim, tetap harus dikosongkan
+        $data['pertanyaan_custom'] = $data['pertanyaan_custom'] ?? [];
         $form->update($data);
 
         return redirect()->route('diklat.index')->with('success', 'Form berhasil diupdate!');

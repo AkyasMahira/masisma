@@ -12,7 +12,13 @@ class SuratPenelitianController extends Controller
 {
     private function praDari(Pengajuan $pengajuan)
     {
-        $pra = PraPenelitian::where('user_id', $pengajuan->user_id)->latest()->first();
+        abort_unless($pengajuan->jenis === 'pra_penelitian', 404);
+        // Pakai siklus pra penelitian milik pengajuan ini (bukan selalu yang terbaru):
+        // yang terakhir dibuat sampai sehari setelah pengajuan; kalau tidak ada, yang paling awal.
+        $q = fn () => PraPenelitian::where('user_id', $pengajuan->user_id);
+        $pra = $pengajuan->created_at
+            ? ($q()->where('created_at', '<=', $pengajuan->created_at->copy()->addDay())->latest()->first() ?? $q()->oldest()->first())
+            : $q()->latest()->first();
         abort_unless($pra, 404, 'Data penelitian tidak ditemukan.');
         return $pra;
     }

@@ -192,9 +192,10 @@ class EvaluasiNarasumberController extends Controller
             foreach ($data as $i => $ev) {
                 $map = [];
                 foreach ($ev->nilai as $v) $map[$v->nama_narasumber . ' | ' . $v->aspek] = EvaluasiNarasumber::SKALA[$v->nilai][0] ?? $v->nilai;
-                $line = [$i + 1, optional($ev->tanggal_pengisian)->format('Y-m-d'), $ev->profesi, $ev->nama];
+                $aman = fn ($v) => is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v;
+                $line = [$i + 1, optional($ev->tanggal_pengisian)->format('Y-m-d'), $aman($ev->profesi), $aman($ev->nama)];
                 foreach ($kolom as $k) $line[] = $map[$k] ?? '';
-                $line[] = $ev->saran;
+                $line[] = $aman($ev->saran);
                 fputcsv($out, $line);
             }
             fclose($out);

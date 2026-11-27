@@ -84,6 +84,15 @@ public function import(Request $request)
     public function destroy($id)
     {
         $instansi = MasterInstansi::findOrFail($id);
+
+        // FK kegiatan/ruangan cascade: menghapus instansi akan ikut menghapus semua pelatihan & nilainya
+        $nKegiatan = \App\Models\Kegiatan::where('penyelenggara_id', $id)->count();
+        $nRuangan  = $instansi->ruangan()->count();
+        $nPeserta  = \Illuminate\Support\Facades\DB::table('kegiatan_peserta')->where('instansi_id', $id)->count();
+        if ($nKegiatan || $nRuangan || $nPeserta) {
+            return redirect()->route('admin.master_instansi.index')->with('error',
+                'Instansi masih dipakai (' . $nKegiatan . ' kegiatan, ' . $nRuangan . ' ruangan, ' . $nPeserta . ' peserta) sehingga tidak bisa dihapus.');
+        }
         $instansi->delete();
 
         return redirect()->route('admin.master_instansi.index')->with('success', 'Data Instansi berhasil dihapus.');
