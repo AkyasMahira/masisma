@@ -93,7 +93,7 @@
                         <div id="tujuan-container" class="mb-3">
                             <div class="dynamic-row">
                                 <button type="button" class="btn-remove-row" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>
-                                <label class="form-label-custom">Tujuan</label>
+                                <label class="form-label-custom">Tujuan <span class="text-danger">*</span></label>
                                 <input type="text" name="tujuan[]" class="form-control bg-white" placeholder="Contoh: Peserta mampu memahami..." required>
                             </div>
                         </div>
@@ -158,8 +158,8 @@
                         </div>
 
                         <div class="d-flex justify-content-end gap-3 mt-4 pt-3 border-top">
-                            <a href="{{ route('admin.kegiatan.index') }}" class="btn-outline-theme" style="text-decoration:none;">Batal & Kembali</a>
-                            <button type="submit" class="btn-theme"><i class="bi bi-check-circle-fill me-2"></i> Simpan Kegiatan Baru</button>
+                            <a href="{{ route('admin.kegiatan.index') }}" class="btn-outline-theme" style="text-decoration:none;">Batal</a>
+                            <button type="submit" class="btn-theme"><i class="bi bi-check-circle-fill me-2"></i> Simpan Data</button>
                         </div>
                     </form>
                 </div>
@@ -187,7 +187,7 @@
             const html = `
                 <div class="dynamic-row">
                     <button type="button" class="btn-remove-row" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>
-                    <label class="form-label-custom">Tujuan</label>
+                    <label class="form-label-custom">Tujuan <span class="text-danger">*</span></label>
                     <input type="text" name="tujuan[]" class="form-control bg-white" placeholder="Contoh: Peserta mampu memahami..." required>
                 </div>
             `;
@@ -212,7 +212,7 @@
                     <button type="button" class="btn-remove-row" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>
                     <div class="row g-3">
                         <div class="col-md-5">
-                            <label class="form-label-custom">Pilih Kompetensi</label>
+                            <label class="form-label-custom">Pilih Kompetensi <span class="text-danger">*</span></label>
                             <select name="kompetensi_id[]" class="form-select bg-white ${uniqueClass}" required>
                                 ${optionsHtml}
                             </select>

@@ -54,19 +54,19 @@
                         <h6 class="text-muted text-uppercase fw-bold mb-3" style="font-size: 0.75rem;">Identitas Mahasiswa</h6>
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Nama Mahasiswa</label>
+                                <label class="form-label">Nama Mahasiswa <span class="text-danger">*</span></label>
                                 <input type="text" name="nama_mahasiswa" class="form-control" value="{{ old('nama_mahasiswa') }}" required>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">NIM</label>
+                                <label class="form-label">NIM <span class="text-danger">*</span></label>
                                 <input type="text" name="nim" class="form-control" value="{{ old('nim') }}" required>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">No WA</label>
+                                <label class="form-label">No WA <span class="text-danger">*</span></label>
                                 <input type="text" name="wa_mahasiswa" class="form-control" value="{{ old('wa_mahasiswa') }}" required>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Program Studi</label>
+                                <label class="form-label">Program Studi <span class="text-danger">*</span></label>
                                 <input type="text" name="prodi" class="form-control" value="{{ old('prodi') }}" required>
                             </div>
                         </div>
@@ -75,12 +75,12 @@
                         <h6 class="text-muted text-uppercase fw-bold mb-3" style="font-size: 0.75rem;">Detail Keperluan</h6>
 
                         <div class="mb-3">
-                            <label class="form-label">Keperluan</label>
+                            <label class="form-label">Keperluan <span class="text-danger">*</span></label>
                             <input type="text" name="keperluan" class="form-control" value="{{ old('keperluan') }}" required>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label">Universitas MOU</label>
+                            <label class="form-label">Universitas MOU <span class="text-danger">*</span></label>
                             <select name="mou_id" class="form-select" required>
                                 <option value="">-- Pilih Universitas --</option>
                                 @foreach ($mous as $m)
@@ -93,17 +93,17 @@
 
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Tanggal Mulai</label>
+                                <label class="form-label">Tanggal Mulai <span class="text-danger">*</span></label>
                                 <input type="date" class="form-control" name="tanggal_mulai" value="{{ old('tanggal_mulai', date('Y-m-d')) }}" required>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Tanggal Selesai</label>
+                                <label class="form-label">Tanggal Selesai <span class="text-danger">*</span></label>
                                 <input type="date" class="form-control" name="tanggal_selesai" value="{{ old('tanggal_selesai') }}" required>
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label">Data Yang Dibutuhkan</label>
+                            <label class="form-label">Data Yang Dibutuhkan <span class="text-danger">*</span></label>
                             <select id="data_dibutuhkan" name="data_dibutuhkan[]" class="form-select" multiple required>
                                 <option value="OBAT">OBAT</option>
                                 <option value="SOAP (RANAP)">SOAP (RANAP)</option>
@@ -114,7 +114,7 @@
                         </div>
 
                         <div class="d-flex justify-content-between pt-3">
-                            <a href="{{ route('surat-balasan.index') }}" class="btn btn-light-custom"><i class="fas fa-arrow-left me-2"></i> Kembali</a>
+                            <a href="{{ route('surat-balasan.index') }}" class="btn btn-light-custom"><i class="fas fa-arrow-left me-2"></i> Batal</a>
                             <button type="submit" class="btn btn-maroon">Simpan Data <i class="fas fa-check-circle ms-2"></i></button>
                         </div>
                     </form>

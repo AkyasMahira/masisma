@@ -75,7 +75,7 @@
                         </select>
                     </div>
                     <div class="col-md-3">
-    <label class="form-label fw-bold small">Program Studi</label>
+    <label class="form-label fw-bold small">Program Studi <span class="text-danger">*</span></label>
     
     <!-- Input dengan Datalist untuk Form Edit -->
     <input type="text" 
@@ -97,7 +97,7 @@
     </datalist>
 </div>
                  <div class="col-md-3">
-    <label class="form-label fw-bold small">Instansi (Data MoU)</label>
+    <label class="form-label fw-bold small">Instansi (Data MoU) <span class="text-danger">*</span></label>
     
     <!-- 1. Input Teks untuk memunculkan nilai saat ini dan menampung ketikan baru -->
     <input type="text" 
@@ -124,7 +124,7 @@
                 <div class="row g-4 mb-5">
                     <div class="col-md-4">
                         @php $selectedRuangan = explode(', ', $invoice->ruangan_ci); @endphp
-                        <label class="form-label fw-bold small">Ruangan / CI</label>
+                        <label class="form-label fw-bold small">Ruangan / CI <span class="text-danger">*</span></label>
                         <select name="ruangan_ci[]" class="form-select choices-multiple" multiple required>
                             @foreach($ruangans as $r)
                                 <option value="{{ $r->nm_ruangan }}" {{ in_array($r->nm_ruangan, $selectedRuangan) ? 'selected' : '' }}>{{ $r->nm_ruangan }}</option>
@@ -132,11 +132,11 @@
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-bold small">Tanggal Mulai</label>
+                        <label class="form-label fw-bold small">Tanggal Mulai <span class="text-danger">*</span></label>
                         <input type="date" class="form-control" name="tgl_mulai" id="tgl_mulai" value="{{ $invoice->tgl_mulai }}" required>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-bold small">Tanggal Berakhir</label>
+                        <label class="form-label fw-bold small">Tanggal Berakhir <span class="text-danger">*</span></label>
                         <input type="date" class="form-control" name="tgl_akhir" id="tgl_akhir" value="{{ $invoice->tgl_akhir }}" required>
                     </div>
                 </div>
@@ -227,14 +227,14 @@
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-bold small">Penanggung Jawab (Jabatan)</label>
+                        <label class="form-label fw-bold small">Penanggung Jawab (Jabatan) <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" name="penanggung_jawab" value="{{ $invoice->penanggung_jawab }}" required>
                     </div>
                 </div>
 
                 <div class="mt-5 text-end border-top pt-4">
-                    <button type="submit" class="btn btn-dark px-5 py-3 fw-bold shadow-sm" style="background: var(--custom-maroon); border:none; border-radius: 10px;">
-                        <i class="bi bi-save me-2"></i> SIMPAN PERUBAHAN
+                    <button type="submit" class="btn btn-maroon px-5 py-3 fw-bold shadow-sm" style="background: var(--custom-maroon); border:none; border-radius: 10px;">
+                        <i class="bi bi-save me-2"></i> Simpan Perubahan
                     </button>
                 </div>
             </div>

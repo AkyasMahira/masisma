@@ -437,7 +437,7 @@
                         {{-- TOMBOL AKSI --}}
                         <div class="d-flex justify-content-between align-items-center pt-4">
                             <a href="{{ route('mou.index') }}" class="btn btn-light-custom shadow-sm">
-                                <i class="bi bi-arrow-left me-2"></i> Kembali
+                                <i class="bi bi-arrow-left me-2"></i> Batal
                             </a>
                             <button type="submit" class="btn btn-maroon">
                                 Simpan Perubahan <i class="bi bi-check-lg ms-2"></i>

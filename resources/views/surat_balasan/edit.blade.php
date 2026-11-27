@@ -269,7 +269,7 @@
                         {{-- Footer Buttons (Seragam Kode 2) --}}
                         <div class="d-flex justify-content-between align-items-center pt-3 border-top mt-4">
                             <a href="{{ route('surat-balasan.index') }}" class="btn btn-light-custom shadow-sm">
-                                <i class="bi bi-arrow-left me-2"></i> Kembali
+                                <i class="bi bi-arrow-left me-2"></i> Batal
                             </a>
                             <button type="submit" class="btn btn-maroon">
                                 Simpan Perubahan <i class="bi bi-check-lg ms-2"></i>

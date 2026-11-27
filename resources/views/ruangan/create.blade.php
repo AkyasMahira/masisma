@@ -133,8 +133,7 @@
                         @csrf
 
                         <div class="mb-4">
-                            <label for="nm_ruangan" class="form-label">Nama Ruangan <span
-                                    class="text-danger">*</span></label>
+                            <label for="nm_ruangan" class="form-label">Nama Ruangan <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-door-closed"></i></span>
                                 <input type="text" class="form-control @error('nm_ruangan') is-invalid @enderror"
@@ -158,8 +157,7 @@
     <small class="text-muted">Pilih "Shift" untuk Rawat Inap/IGD. Pilih "Non-Shift" untuk Manajemen/Poli.</small>
 </div>
                         <div class="mb-4">
-                            <label for="kuota_ruangan" class="form-label">Kuota Maksimal <span
-                                    class="text-danger">*</span></label>
+                            <label for="kuota_ruangan" class="form-label">Kuota Maksimal <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-people-fill"></i></span>
                                 <input type="number" class="form-control @error('kuota_ruangan') is-invalid @enderror"
@@ -181,7 +179,7 @@
                                 <i class="bi bi-arrow-left me-2"></i> Batal
                             </a>
                             <button type="submit" class="btn btn-maroon">
-                                Simpan Ruangan <i class="bi bi-check-lg ms-2"></i>
+                                Simpan Data <i class="bi bi-check-lg ms-2"></i>
                             </button>
                         </div>
                     </form>

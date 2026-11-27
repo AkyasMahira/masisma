@@ -330,7 +330,7 @@
 <div class="row g-4 mb-4">
 
     <div class="col-md-6">
-                                <label class="form-label">Tanggal Mulai Penelitian</label>
+                                <label class="form-label">Tanggal Mulai Penelitian <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
                                     <input type="date" name="tanggal_mulai" class="form-control"
@@ -482,14 +482,14 @@
                                         <h6 class="fw-bold text-dark mb-3"><i
                                                 class="bi bi-1-circle-fill text-secondary me-2"></i> Pembimbing 1</h6>
                                         <div class="mb-3">
-                                            <label class="small text-muted fw-bold">Nama Lengkap</label>
+                                            <label class="small text-muted fw-bold">Nama Lengkap <span class="text-danger">*</span></label>
                                             <div class="input-group">
                                                 <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
                                                 <input type="text" name="dosen1_nama" class="form-control" required>
                                             </div>
                                         </div>
                                         <div>
-                                            <label class="small text-muted fw-bold">Nomor HP</label>
+                                            <label class="small text-muted fw-bold">Nomor HP <span class="text-danger">*</span></label>
                                             <div class="input-group">
                                                 <span class="input-group-text">+62</span>
                                                 <input type="tel" name="dosen1_hp" class="form-control" required>
@@ -504,14 +504,14 @@
                                         <h6 class="fw-bold text-dark mb-3"><i
                                                 class="bi bi-2-circle-fill text-secondary me-2"></i> Pembimbing 2</h6>
                                         <div class="mb-3">
-                                            <label class="small text-muted fw-bold">Nama Lengkap</label>
+                                            <label class="small text-muted fw-bold">Nama Lengkap <span class="text-danger">*</span></label>
                                             <div class="input-group">
                                                 <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
                                                 <input type="text" name="dosen2_nama" class="form-control" required>
                                             </div>
                                         </div>
                                         <div>
-                                            <label class="small text-muted fw-bold">Nomor HP</label>
+                                            <label class="small text-muted fw-bold">Nomor HP <span class="text-danger">*</span></label>
                                             <div class="input-group">
                                                 <span class="input-group-text">+62</span>
                                                 <input type="tel" name="dosen2_hp" class="form-control" required>
@@ -525,7 +525,7 @@
                         {{-- Footer Action --}}
                         <div class="d-flex justify-content-between align-items-center pt-3">
                             <a href="{{ route('dashboard') }}" class="btn btn-light-custom shadow-sm">
-                                <i class="bi bi-arrow-left me-2"></i> Kembali
+                                <i class="bi bi-arrow-left me-2"></i> Batal
                             </a>
                             <button type="submit" class="btn btn-maroon">
                                 Simpan Pengajuan <i class="bi bi-check-lg ms-2"></i>

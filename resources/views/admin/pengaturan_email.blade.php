@@ -32,7 +32,7 @@
                 <h2><i class="bi bi-key me-1"></i> Ganti Akun / App Password</h2>
 
                 <div class="mb-3">
-                    <label class="form-label" for="username">Email Gmail</label>
+                    <label class="form-label" for="username">Email Gmail <span class="text-danger">*</span></label>
                     <input type="email" id="username" name="username" value="{{ old('username', $username) }}" class="form-control @error('username') is-invalid @enderror" required>
                     @error('username')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
@@ -46,7 +46,7 @@
                     <div class="form-text">{{ $adaPassword ? 'Kosongkan bila hanya mengganti nama pengirim.' : 'Belum ada password tersimpan.' }} Spasi boleh ikut ditempel.</div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label" for="from_name">Nama pengirim</label>
+                    <label class="form-label" for="from_name">Nama pengirim <span class="text-danger">*</span></label>
                     <input type="text" id="from_name" name="from_name" value="{{ old('from_name', $fromName) }}" class="form-control @error('from_name') is-invalid @enderror" required>
                     @error('from_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>

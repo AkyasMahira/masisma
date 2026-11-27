@@ -81,17 +81,17 @@
 
                         <div class="row mb-3">
                             <div class="col-md-6">
-                                <label class="form-label fw-bold small text-muted">Tanggal Mulai</label>
+                                <label class="form-label fw-bold small text-muted">Tanggal Mulai <span class="text-danger">*</span></label>
                                 <input type="date" name="tanggal_mulai" id="tgl_mulai_biasa" class="form-control" value="{{ old('tanggal_mulai') }}">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-bold small text-muted">Tanggal Selesai</label>
+                                <label class="form-label fw-bold small text-muted">Tanggal Selesai <span class="text-danger">*</span></label>
                                 <input type="date" name="tanggal_selesai" id="tgl_selesai_biasa" class="form-control" value="{{ old('tanggal_selesai') }}">
                             </div>
                         </div>
 
                        <div class="mb-3">
-    <label class="form-label fw-bold small text-muted">Keterangan / Alasan</label>
+    <label class="form-label fw-bold small text-muted">Keterangan / Alasan <span class="text-danger">*</span></label>
     <select name="keterangan" id="ket_biasa" class="form-select" required>
         <option value="" disabled selected>-- Pilih alasan --</option>
         <option value="Sakit" {{ old('keterangan') == 'Sakit' ? 'selected' : '' }}>Sakit</option>
@@ -101,7 +101,7 @@
 </div>
 
                         <div class="mb-4">
-                            <label class="form-label fw-bold small text-muted">Upload Berkas Gabungan (PDF - Maks 1MB)</label>
+                            <label class="form-label fw-bold small text-muted">Upload Berkas Gabungan (PDF - Maks 1MB) <span class="text-danger">*</span></label>
                             <input type="file" name="file_surat" id="file_surat" class="form-control" accept=".pdf">
                             
                             <div class="instruction-box mt-3">
@@ -124,7 +124,7 @@
                         {{-- Tanggal khusus Lupa Pulang (maks BATAS_LUPA_PULANG_HARI hari ke belakang) --}}
                         <div class="row mb-3" id="wrap-tgl-lupa" style="display: none;">
                             <div class="col-md-6">
-                                <label class="form-label fw-bold small text-muted">Tanggal Lupa Absen Pulang</label>
+                                <label class="form-label fw-bold small text-muted">Tanggal Lupa Absen Pulang <span class="text-danger">*</span></label>
                                 <input type="date" name="tanggal_mulai" id="tgl_lupa" class="form-control" disabled
                                        min="{{ \Carbon\Carbon::now()->subDays(\App\Models\Dispensasi::BATAS_LUPA_PULANG_HARI)->toDateString() }}"
                                        max="{{ \Carbon\Carbon::now()->toDateString() }}"
@@ -171,7 +171,7 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold small text-muted">Pilih Ruangan Saat Ini</label>
+                            <label class="form-label fw-bold small text-muted">Pilih Ruangan Saat Ini <span class="text-danger">*</span></label>
                             <select name="ruangan_id" id="ruangan_id" class="form-select">
                                 <option value="">Cari dan pilih ruangan...</option>
                                 @foreach($ruangans as $ruangan)
@@ -181,7 +181,7 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold small text-muted" id="label-ket-terlambat">Kronologi / Alasan Terlambat</label>
+                            <label class="form-label fw-bold small text-muted" id="label-ket-terlambat">Kronologi / Alasan Terlambat <span class="text-danger">*</span></label>
                             <textarea name="keterangan_terlambat_input" id="ket_terlambat" class="form-control" rows="3" placeholder="Jelaskan alasan detail kenapa Anda terlambat / lupa absen pulang...">{{ old('keterangan_terlambat_input') }}</textarea>
                         </div>
 
@@ -190,11 +190,11 @@
                             
                             <div class="row mb-3">
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-bold text-muted">Ketik Nama Penyetuju (Karu/CI?Katim Jaga)</label>
+                                    <label class="form-label small fw-bold text-muted">Ketik Nama Penyetuju (Karu/CI?Katim Jaga) <span class="text-danger">*</span></label>
                                     <input type="text" name="nama_penyetuju" class="form-control" placeholder="Contoh: Ns. Budi Santoso, S.Kep" value="{{ old('nama_penyetuju') }}">
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-bold text-muted">Ketik Jabatan Penyetuju</label>
+                                    <label class="form-label small fw-bold text-muted">Ketik Jabatan Penyetuju <span class="text-danger">*</span></label>
                                     <input type="text" name="jabatan_penyetuju" class="form-control" placeholder="Contoh: Kepala Ruangan Mawar" value="{{ old('jabatan_penyetuju') }}">
                                 </div>
                             </div>
@@ -214,9 +214,9 @@
 
                     <div class="d-grid gap-2 mt-2" id="btn-submit-container" style="display:none;">
                         <button type="submit" class="btn btn-maroon py-3 rounded-pill fw-bold shadow">
-                            <i class="bi bi-send-check-fill me-2"></i> KIRIM PENGAJUAN
+                            <i class="bi bi-send-check-fill me-2"></i> Kirim Pengajuan
                         </button>
-                        <a href="{{ route('mahasiswa.dispensasi.index') }}" class="btn btn-link text-muted text-decoration-none small">Kembali ke Riwayat</a>
+                        <a href="{{ route('mahasiswa.dispensasi.index') }}" class="btn btn-link text-muted text-decoration-none small">Batal</a>
                     </div>
 
                 </form>
@@ -403,7 +403,7 @@
                 tglLupa.disabled = true; tglLupa.removeAttribute('required');
                 alertEl.className = 'alert alert-danger shadow-sm border-0 mb-4';
                 noteEl.innerHTML = 'Dispensasi terlambat <b>HANYA</b> berlaku untuk absensi hari ini. Sistem mengunci tanggal otomatis.';
-                if (ketLabel) ketLabel.innerText = 'Kronologi / Alasan Terlambat';
+                if (ketLabel) ketLabel.innerHTML = 'Kronologi / Alasan Terlambat <span class="text-danger">*</span>';
             } else {
                 document.getElementById('form-title').innerHTML = '<i class="bi bi-box-arrow-right me-2"></i> Pengajuan Dispensasi Lupa Pulang';
                 document.getElementById('form-subtitle').innerText = 'Untuk hari Anda lupa tap pulang (maks {{ \App\Models\Dispensasi::BATAS_LUPA_PULANG_HARI }} hari lalu). Perlu validasi Karu/CI.';
@@ -411,7 +411,7 @@
                 tglLupa.disabled = false; tglLupa.setAttribute('required', 'true');
                 alertEl.className = 'alert alert-warning shadow-sm border-0 mb-4';
                 noteEl.innerHTML = 'Lupa absen pulang dihitung <b>90%</b> bila disetujui. Pilih tanggal saat Anda lupa checkout (maksimal {{ \App\Models\Dispensasi::BATAS_LUPA_PULANG_HARI }} hari ke belakang).';
-                if (ketLabel) ketLabel.innerText = 'Kronologi / Alasan Lupa Absen Pulang';
+                if (ketLabel) ketLabel.innerHTML = 'Kronologi / Alasan Lupa Absen Pulang <span class="text-danger">*</span>';
             }
         }
     }

@@ -130,7 +130,7 @@
                             <input type="file" name="image" class="form-control form-control-sm">
                         </div>
                         <div class="mb-4">
-                            <label class="small fw-bold text-muted mb-1">JUDUL PAKET DIGITAL</label>
+                            <label class="small fw-bold text-muted mb-1">JUDUL PAKET DIGITAL <span class="text-danger">*</span></label>
                             <input type="text" name="title" class="form-control form-control-custom" value="{{ $package->title }}" required>
                         </div>
                         <button type="submit" class="btn btn-maroon w-100 py-2">

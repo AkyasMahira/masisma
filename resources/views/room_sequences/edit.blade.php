@@ -133,7 +133,7 @@
 
                         <div class="row">
                             <div class="col-md-6 mb-4">
-                                <label class="form-label">Tanggal Mulai (Check-in)</label>
+                                <label class="form-label">Tanggal Mulai (Check-in) <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
                                     <input type="date" name="start_date" 
@@ -146,7 +146,7 @@
                             </div>
 
                             <div class="col-md-6 mb-4">
-                                <label class="form-label">Tanggal Selesai (Check-out)</label>
+                                <label class="form-label">Tanggal Selesai (Check-out) <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-calendar-check"></i></span>
                                     <input type="date" name="end_date" 
@@ -182,10 +182,10 @@
 
                         <div class="d-flex justify-content-between align-items-center pt-2">
                             <a href="{{ route('room_sequences.index') }}" class="btn btn-light-custom shadow-sm">
-                                <i class="bi bi-arrow-left me-2"></i> Kembali
+                                <i class="bi bi-arrow-left me-2"></i> Batal
                             </a>
                             <button type="submit" class="btn btn-maroon">
-                                Update Jadwal <i class="bi bi-check-lg ms-2"></i>
+                                Simpan Perubahan <i class="bi bi-check-lg ms-2"></i>
                             </button>
                         </div>
                     </form>

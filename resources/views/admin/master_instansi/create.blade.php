@@ -144,7 +144,7 @@
 
                         <div class="d-flex justify-content-between align-items-center">
                             <a href="{{ route('admin.master_instansi.index') }}" class="btn-light-custom shadow-sm">
-                                <i class="bi bi-arrow-left"></i> Kembali
+                                <i class="bi bi-arrow-left"></i> Batal
                             </a>
                             <button type="submit" class="btn btn-maroon">
                                 Simpan Data <i class="bi bi-check-lg ms-2"></i>

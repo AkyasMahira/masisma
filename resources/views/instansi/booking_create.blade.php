@@ -115,7 +115,7 @@
                 @if($isAdmin)
                 <div class="step">
                     <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Instansi</b><small>Booking dibuat atas nama instansi ini</small></div></div>
-                    <label class="form-label">Instansi Mitra <span class="req">*</span></label>
+                    <label class="form-label">Instansi Mitra <span class="text-danger">*</span></label>
                     <select name="mou_id" class="form-select" required>
                         <option value="">— Pilih instansi —</option>
                         @foreach($mouOptions as $id => $nm)
@@ -128,7 +128,7 @@
                 <div class="step">
                     <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Ruangan &amp; Program</b><small>Ruangan tujuan dan program studi peserta</small></div></div>
                     <div class="mb-3">
-                        <label class="form-label">Ruangan Tujuan <span class="req">*</span></label>
+                        <label class="form-label">Ruangan Tujuan <span class="text-danger">*</span></label>
                         <select name="ruangan_id" id="f-ruangan" class="form-select" required>
                             <option value="">— Pilih ruangan —</option>
                             @foreach($ruangans as $r)
@@ -171,15 +171,15 @@
                     <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Jumlah &amp; Periode</b><small>Berapa orang dan kapan</small></div></div>
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label class="form-label">Jumlah Peserta <span class="req">*</span></label>
+                            <label class="form-label">Jumlah Peserta <span class="text-danger">*</span></label>
                             <input type="number" name="jumlah_peserta" id="f-jumlah" class="form-control" min="1" value="{{ old('jumlah_peserta', 1) }}" required>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">{{ $isAdmin ? 'Tanggal Mulai' : 'Mulai Magang' }} <span class="req">*</span></label>
+                            <label class="form-label">{{ $isAdmin ? 'Tanggal Mulai' : 'Mulai Magang' }} <span class="text-danger">*</span></label>
                             <input type="date" name="tanggal_mulai" id="f-mulai" class="form-control" value="{{ old('tanggal_mulai') }}" required>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">{{ $isAdmin ? 'Tanggal Selesai' : 'Selesai Magang' }} <span class="req">*</span></label>
+                            <label class="form-label">{{ $isAdmin ? 'Tanggal Selesai' : 'Selesai Magang' }} <span class="text-danger">*</span></label>
                             <input type="date" name="tanggal_selesai" id="f-selesai" class="form-control" value="{{ old('tanggal_selesai') }}" required>
                         </div>
                     </div>
@@ -224,7 +224,7 @@
 
                 <div class="form-foot">
                     <a href="{{ $cancelUrl }}" class="btn-soft">Batal</a>
-                    <button type="submit" class="btn-maroon"><i class="bi {{ $isAdmin ? 'bi-save' : 'bi-send' }} me-1"></i>{{ $isAdmin ? 'Simpan Booking' : 'Kirim Permintaan' }}</button>
+                    <button type="submit" class="btn-maroon"><i class="bi {{ $isAdmin ? 'bi-save' : 'bi-send' }} me-1"></i>{{ $isAdmin ? 'Simpan Data' : 'Kirim Permintaan' }}</button>
                 </div>
             </form>
         </div>

@@ -336,7 +336,7 @@
                 <i class="fas fa-plus-circle mr-1"></i> Tambah Pertanyaan Lain
             </button>
             <button type="submit" class="btn-ultra btn-lg">
-                <i class="fas fa-save mr-2"></i> Buat Form Sekarang
+                <i class="fas fa-save mr-2"></i> Simpan Data
             </button>
         </div>
 
@@ -408,7 +408,7 @@
             </div>
 
             <div class="form-group mb-2">
-                <label class="label-ultra mb-2">Pilihan Jawaban</label>
+                <label class="label-ultra mb-2">Pilihan Jawaban <span class="text-danger">*</span></label>
                 <div id="options-container-${uniqueId}">
                     <div class="option-item">
                         <i class="far fa-circle option-icon"></i>

@@ -81,7 +81,7 @@
             </div>
 
             <div style="margin-bottom: 20px;">
-                <label style="font-size: 11px; font-weight: 800; color: var(--primary); display: block; margin-bottom: 8px;">JUDUL FORMULIR</label>
+                <label style="font-size: 11px; font-weight: 800; color: var(--primary); display: block; margin-bottom: 8px;">JUDUL FORMULIR <span class="text-danger">*</span></label>
                 <input type="text" name="title" value="{{ $form->title }}" required style="font-weight: 700; font-size: 16px;">
             </div>
             <div>
@@ -106,7 +106,7 @@
 
                     <div class="grid-main">
                         <div>
-                            <label style="font-size: 11px; font-weight: 800; color: #a0aec0; text-transform: uppercase; display: block; margin-bottom: 8px;">Pertanyaan Utama</label>
+                            <label style="font-size: 11px; font-weight: 800; color: #a0aec0; text-transform: uppercase; display: block; margin-bottom: 8px;">Pertanyaan Utama <span class="text-danger">*</span></label>
                             <input type="text" :name="`fields[${fIndex}][label]`" x-model="field.label" required style="font-weight: 700; font-size: 15px;">
                         </div>
                         <div>
@@ -164,7 +164,7 @@
                                             <div class="child-card">
                                                 <div style="display: grid; grid-template-columns: 1fr 180px; gap: 15px; margin-bottom: 15px;">
                                                     <div>
-                                                        <label style="font-size: 10px; font-weight: 800; color: #fca5a5; text-transform: uppercase;">Label Anak</label>
+                                                        <label style="font-size: 10px; font-weight: 800; color: #fca5a5; text-transform: uppercase;">Label Anak <span class="text-danger">*</span></label>
                                                         <input type="text" :name="`fields[${fIndex}][options][${oIndex}][children][${cIndex}][label]`" x-model="child.label" :required="['radio', 'select'].includes(field.type) && opt.children.length > 0" placeholder="Misal: Alasan..." style="padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 700;">
                                                     </div>
                                                     <div>
@@ -177,7 +177,7 @@
                                                 </div>
 
                                                 <div x-show="child.type === 'choice'" style="margin-top: 15px; background: white; padding: 20px; border-radius: 12px; border: 1.5px dashed #fca5a5;">
-                                                    <label style="font-size: 10px; font-weight: 900; color: var(--primary); text-transform: uppercase; display: block; margin-bottom: 12px;">Daftar Pilihan Jawaban Anak</label>
+                                                    <label style="font-size: 10px; font-weight: 900; color: var(--primary); text-transform: uppercase; display: block; margin-bottom: 12px;">Daftar Pilihan Jawaban Anak <span class="text-danger">*</span></label>
                                                     <div style="display: flex; flex-direction: column; gap: 10px;">
                                                         <template x-for="(cOpt, coIndex) in child.choices" :key="coIndex">
                                                             <div style="display: flex; gap: 10px; align-items: center;">

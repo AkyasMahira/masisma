@@ -20,7 +20,7 @@
             @include('admin.master_prodi._form', ['prodi' => null])
             <div class="d-flex justify-content-end gap-2 mt-4">
                 <a href="{{ route('admin.master_prodi.index') }}" class="btn-light-c">Batal</a>
-                <button type="submit" class="btn-maroon"><i class="bi bi-check-lg me-1"></i> Simpan</button>
+                <button type="submit" class="btn-maroon"><i class="bi bi-check-lg me-1"></i> Simpan Data</button>
             </div>
         </form>
     </div>

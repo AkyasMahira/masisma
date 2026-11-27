@@ -381,7 +381,7 @@
                     </div>
 
                     <div class="form-group mb-2">
-                        <label class="label-ultra mb-2">Pilihan Jawaban</label>
+                        <label class="label-ultra mb-2">Pilihan Jawaban <span class="text-danger">*</span></label>
                         <div id="options-container-{{ $i }}">
                             @php
                                 // Handling data lama (string) atau baru (array)
@@ -484,7 +484,7 @@
             </div>
 
             <div class="form-group mb-2">
-                <label class="label-ultra mb-2">Pilihan Jawaban</label>
+                <label class="label-ultra mb-2">Pilihan Jawaban <span class="text-danger">*</span></label>
                 <div id="options-container-${uniqueId}">
                     <div class="option-item">
                         <i class="far fa-circle option-icon"></i>

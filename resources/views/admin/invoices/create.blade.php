@@ -76,7 +76,7 @@
                         </select>
                     </div>
                 <div class="col-md-3">
-    <label class="form-label fw-bold small">Program Studi</label>
+    <label class="form-label fw-bold small">Program Studi <span class="text-danger">*</span></label>
     
     <!-- Input dengan Datalist -->
     <input type="text" 
@@ -99,7 +99,7 @@
 
                     {{-- BAGIAN DATALIST INSTANSI --}}
                     <div class="col-md-3">
-                        <label class="form-label fw-bold small">Instansi (Data MoU)</label>
+                        <label class="form-label fw-bold small">Instansi (Data MoU) <span class="text-danger">*</span></label>
                         <input type="text" name="instansi" list="data_mou" class="form-control" placeholder="Pilih atau ketik instansi..." required>
                         <datalist id="data_mou">
                             @foreach($mous as $m)
@@ -115,7 +115,7 @@
                 </div>
                 <div class="row g-4 mb-5">
                     <div class="col-md-4">
-                        <label class="form-label fw-bold small">Ruangan / CI</label>
+                        <label class="form-label fw-bold small">Ruangan / CI <span class="text-danger">*</span></label>
                         <select name="ruangan_ci[]" class="form-select choices-multiple" multiple required>
                             @foreach($ruangans as $r)
                                 <option value="{{ $r->nm_ruangan }}">{{ $r->nm_ruangan }}</option>
@@ -123,11 +123,11 @@
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-bold small">Tanggal Mulai</label>
+                        <label class="form-label fw-bold small">Tanggal Mulai <span class="text-danger">*</span></label>
                         <input type="date" class="form-control" name="tgl_mulai" id="tgl_mulai" required>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-bold small">Tanggal Berakhir</label>
+                        <label class="form-label fw-bold small">Tanggal Berakhir <span class="text-danger">*</span></label>
                         <input type="date" class="form-control" name="tgl_akhir" id="tgl_akhir" required>
                     </div>
                 </div>
@@ -191,14 +191,14 @@
                         <input type="date" class="form-control" name="tgl_jatuh_tempo" value="{{ date('Y-m-d', strtotime('+7 days')) }}">
                     </div>
                     <div class="col-md-8">
-                        <label class="form-label fw-bold small">Penanggung Jawab / Jabatan</label>
+                        <label class="form-label fw-bold small">Penanggung Jawab / Jabatan <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" name="penanggung_jawab" placeholder="Misal: Bendahara Penerimaan / Kasir Diklat" required>
                     </div>
                 </div>
 
                 <div class="mt-5 text-end border-top pt-4">
-                    <button type="submit" class="btn btn-dark px-5 py-3 fw-bold shadow-sm" style="background: var(--custom-maroon); border:none; border-radius: 10px;">
-                        <i class="bi bi-send-check me-2"></i> SIMPAN & PROSES TTD
+                    <button type="submit" class="btn btn-maroon px-5 py-3 fw-bold shadow-sm" style="background: var(--custom-maroon); border:none; border-radius: 10px;">
+                        <i class="bi bi-send-check me-2"></i> Simpan & Proses TTD
                     </button>
                 </div>
             </div>

@@ -26,7 +26,7 @@
                 ['password_confirmation', 'Ulangi password baru', 'new-password'],
             ] as [$nama, $label, $ac])
                 <div class="mb-3">
-                    <label for="{{ $nama }}" class="form-label">{{ $label }}</label>
+                    <label for="{{ $nama }}" class="form-label">{{ $label }} <span class="text-danger">*</span></label>
                     <div class="input-group">
                         <input type="password" id="{{ $nama }}" name="{{ $nama }}" autocomplete="{{ $ac }}" required
                                {{ $nama !== 'password_lama' ? 'minlength=6' : '' }}

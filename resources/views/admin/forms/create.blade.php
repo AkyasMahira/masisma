@@ -66,7 +66,7 @@
             </div>
 
             <div style="margin-bottom: 20px;">
-                <label style="display: block; font-size: 11px; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 8px;">Judul Formulir</label>
+                <label style="display: block; font-size: 11px; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 8px;">Judul Formulir <span class="text-danger">*</span></label>
                 <input type="text" name="title" required placeholder="Judul pendaftaran atau evaluasi..." style="width: 100%; padding: 15px; border-radius: 12px; border: 1px solid #edf2f7; background: #f8fafc; font-size: 18px; font-weight: 700;">
             </div>
            <div>
@@ -99,7 +99,7 @@
             </button>    
                     <div class="grid-2" style="margin-bottom: 20px;">
                         <div>
-                            <label style="font-size: 11px; font-weight: 800; color: #a0aec0; text-transform: uppercase; display: block; margin-bottom: 8px;">Label Pertanyaan Utama</label>
+                            <label style="font-size: 11px; font-weight: 800; color: #a0aec0; text-transform: uppercase; display: block; margin-bottom: 8px;">Label Pertanyaan Utama <span class="text-danger">*</span></label>
                             <input type="text" :name="`fields[${fIndex}][label]`" x-model="field.label" required placeholder="Contoh: Pilih Kategori Penilaian" style="width: 100%; padding: 12px; border: 1px solid #f1f5f9; border-bottom: 2px solid var(--primary); outline: none; font-weight: 700; font-size: 16px;">
                         </div>
                         <div>
@@ -158,7 +158,7 @@
                                             <div class="child-box">
                                                 <div style="display: grid; grid-template-columns: 1fr 180px; gap: 15px; margin-bottom: 15px;">
                                                     <div>
-                                                        <label style="font-size: 10px; font-weight: 800; color: #fca5a5; text-transform: uppercase;">Label Anak Pertanyaan</label>
+                                                        <label style="font-size: 10px; font-weight: 800; color: #fca5a5; text-transform: uppercase;">Label Anak Pertanyaan <span class="text-danger">*</span></label>
                                                         <input type="text" :name="`fields[${fIndex}][options][${oIndex}][children][${cIndex}][label]`" x-model="child.label" required placeholder="Contoh: Alasan Memilih" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #f1f5f9; font-size: 13px; font-weight: 700;">
                                                     </div>
                                                     <div>
@@ -171,7 +171,7 @@
                                                 </div>
 
                                                 <div x-show="child.type === 'choice'" style="margin-top: 15px; background: white; padding: 20px; border-radius: 12px; border: 1.5px dashed #fca5a5;">
-                                                    <label style="font-size: 10px; font-weight: 900; color: var(--primary); text-transform: uppercase; display: block; margin-bottom: 12px;">Daftar Pilihan Jawaban Anak</label>
+                                                    <label style="font-size: 10px; font-weight: 900; color: var(--primary); text-transform: uppercase; display: block; margin-bottom: 12px;">Daftar Pilihan Jawaban Anak <span class="text-danger">*</span></label>
                                                     <div style="display: flex; flex-direction: column; gap: 10px;">
                                                         <template x-for="(cOpt, coIndex) in child.choices" :key="coIndex">
                                                             <div style="display: flex; gap: 10px; align-items: center;">

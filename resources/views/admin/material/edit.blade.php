@@ -175,7 +175,7 @@
 
                     <div class="card-footer bg-light border-0 p-4 d-flex justify-content-between align-items-center">
                         <a href="{{ route('admin.materi.index') }}" class="fw-bold text-muted text-decoration-none px-3">
-                            <i class="fas fa-times me-1"></i> Batalkan Perubahan
+                            <i class="fas fa-times me-1"></i> Batal
                         </a>
                         <button type="submit" class="btn btn-maroon shadow-sm px-5">
                             <i class="fas fa-save me-2"></i> Simpan Perubahan

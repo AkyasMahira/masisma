@@ -32,7 +32,7 @@
 
                             {{-- Kategori Dispensasi --}}
                             <div class="col-md-6 mb-3">
-                                <label class="form-label-custom">Kategori Izin</label>
+                                <label class="form-label-custom">Kategori Izin <span class="text-danger">*</span></label>
                                 <select name="kategori" id="kategori_select" class="form-select border-2" required>
                                     <option value="biasa" {{ $dispensasi->kategori == 'biasa' ? 'selected' : '' }}>Izin / Sakit (Biasa)</option>
                                     <option value="terlambat" {{ $dispensasi->kategori == 'terlambat' ? 'selected' : '' }}>Dispensasi Terlambat</option>
@@ -69,11 +69,11 @@
 
                             {{-- Tanggal --}}
                             <div class="col-md-6 mb-3 mt-3">
-                                <label class="form-label-custom">Tgl Mulai</label>
+                                <label class="form-label-custom">Tgl Mulai <span class="text-danger">*</span></label>
                                 <input type="date" name="tanggal_mulai" id="tanggal_mulai" class="form-control" value="{{ $dispensasi->tanggal_mulai }}" required>
                             </div>
                             <div class="col-md-6 mb-3 mt-3">
-                                <label class="form-label-custom">Tgl Selesai</label>
+                                <label class="form-label-custom">Tgl Selesai <span class="text-danger">*</span></label>
                                 <input type="date" name="tanggal_selesai" class="form-control" value="{{ $dispensasi->tanggal_selesai }}" required>
                             </div>
 
@@ -110,9 +110,9 @@
                             <div class="col-12">
                                 <div class="d-grid gap-2">
                                     <button type="submit" class="btn btn-maroon py-3 rounded-pill fw-bold shadow-sm">
-                                        <i class="bi bi-check-all me-1"></i> SIMPAN PERUBAHAN DATA
+                                        <i class="bi bi-check-all me-1"></i> Simpan Perubahan
                                     </button>
-                                    <a href="{{ route('admin.dispensasi.index') }}" class="btn btn-link text-muted text-decoration-none small text-center">Batal dan Kembali</a>
+                                    <a href="{{ route('admin.dispensasi.index') }}" class="btn btn-link text-muted text-decoration-none small text-center">Batal</a>
                                 </div>
                             </div>
                         </div>

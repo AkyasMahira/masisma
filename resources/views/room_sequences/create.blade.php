@@ -98,7 +98,7 @@
                         {{-- INPUT TANGGAL --}}
                         <div class="row">
                             <div class="col-md-6 mb-4">
-                                <label class="form-label fw-bold">Tanggal Mulai (Masuk)</label>
+                                <label class="form-label fw-bold">Tanggal Mulai (Masuk) <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light border-end-0"><i class="bi bi-calendar-event"></i></span>
                                     <input type="date" name="start_date" 
@@ -108,7 +108,7 @@
                             </div>
 
                             <div class="col-md-6 mb-4">
-                                <label class="form-label fw-bold">Tanggal Selesai (Keluar)</label>
+                                <label class="form-label fw-bold">Tanggal Selesai (Keluar) <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light border-end-0"><i class="bi bi-calendar-check"></i></span>
                                     <input type="date" name="end_date" 
@@ -142,7 +142,7 @@
                                 <i class="bi bi-arrow-left me-2"></i> Batal
                             </a>
                             <button type="submit" class="btn btn-maroon shadow-sm">
-                                Simpan Jadwal <i class="bi bi-check-lg ms-2"></i>
+                                Simpan Data <i class="bi bi-check-lg ms-2"></i>
                             </button>
                         </div>
                     </form>

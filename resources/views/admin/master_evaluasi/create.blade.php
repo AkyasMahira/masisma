@@ -28,7 +28,7 @@
             @include('admin.master_evaluasi._form', ['unsur' => null])
             <div class="d-flex justify-content-end gap-2 mt-4">
                 <a href="{{ route('admin.master_evaluasi.index', array_filter(['jenis' => $jenis, 'kegiatan_id' => optional($kegiatan)->id])) }}" class="btn-light-custom">Batal</a>
-                <button type="submit" class="btn-maroon"><i class="bi bi-check-lg me-1"></i> Simpan</button>
+                <button type="submit" class="btn-maroon"><i class="bi bi-check-lg me-1"></i> Simpan Data</button>
             </div>
         </form>
     </div>

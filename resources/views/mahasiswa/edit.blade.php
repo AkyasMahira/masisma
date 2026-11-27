@@ -189,7 +189,7 @@
                         <div class="col-md-9">
                             <div class="row g-4">
                                 <div class="col-12">
-                                    <label class="form-label">Nama Lengkap</label>
+                                    <label class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
                                     <div class="input-group-custom">
                                         <i class="bi bi-person input-icon"></i>
                                         <input type="text" name="nm_mahasiswa" class="form-control-custom"
@@ -381,7 +381,7 @@
                 <div class="card-footer bg-white border-0 p-3 p-md-4 pt-0 d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
                     <a href="{{ $backUrl ?? (auth()->user()->role === 'admin' ? route('mahasiswa.index') : route('dashboard')) }}"
                        class="btn btn-light shadow-sm px-4 rounded-pill fw-bold w-100 w-md-auto text-center">
-                        <i class="bi bi-arrow-left me-2"></i> Kembali
+                        <i class="bi bi-arrow-left me-2"></i> Batal
                     </a>
                     <button type="submit" class="btn btn-save w-100 w-md-auto text-center" id="submit-btn">
                         Simpan Perubahan <i class="bi bi-check-lg ms-2"></i>

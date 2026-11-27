@@ -70,7 +70,7 @@
                                 <i class="bi bi-arrow-left"></i> Batal
                             </a>
                             <button type="submit" class="btn btn-maroon">
-                                Update Data <i class="bi bi-arrow-repeat ms-2"></i>
+                                Simpan Perubahan <i class="bi bi-arrow-repeat ms-2"></i>
                             </button>
                         </div>
                     </form>
