@@ -243,7 +243,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="text-center py-5 text-muted">Belum ada data invoice.</td></tr>
+                        <tr><td colspan="6" class="text-center py-5 text-muted"><i class="bi bi-inbox"></i>Belum ada data invoice.</td></tr>
                     @endforelse
                 </tbody>
             </table>

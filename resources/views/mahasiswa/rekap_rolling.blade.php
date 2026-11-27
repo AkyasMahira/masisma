@@ -125,7 +125,7 @@
                                 <td class="text-nowrap">{{ $tgl($d['selesai']) }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="text-center text-muted py-5">Tidak ada data.</td></tr>
+                            <tr><td colspan="7" class="text-center text-muted py-5"><i class="bi bi-inbox"></i>Tidak ada data.</td></tr>
                         @endforelse
                     @else
                         @php $n = 0; @endphp
@@ -152,7 +152,7 @@
                                 </tr>
                             @endforelse
                         @empty
-                            <tr><td colspan="7" class="text-center text-muted py-5">Tidak ada data.</td></tr>
+                            <tr><td colspan="7" class="text-center text-muted py-5"><i class="bi bi-inbox"></i>Tidak ada data.</td></tr>
                         @endforelse
                     @endif
                 </tbody>

@@ -429,7 +429,7 @@
                 // Build Table
                 domTbodyInst.innerHTML = '';
                 if(paginated.length === 0) {
-                    domTbodyInst.innerHTML = `<tr><td colspan="3" class="text-center py-4 text-muted">Tidak ada data institusi</td></tr>`;
+                    domTbodyInst.innerHTML = `<tr><td colspan="3" class="text-center py-4 text-muted"><i class="bi bi-inbox"></i>Tidak ada data institusi</td></tr>`;
                 } else {
                     paginated.forEach(row => {
                         domTbodyInst.innerHTML += `
@@ -486,7 +486,7 @@
                 // Build Table
                 domTbodyMhs.innerHTML = '';
                 if(paginated.length === 0) {
-                    domTbodyMhs.innerHTML = `<tr><td colspan="3" class="text-center py-4 text-muted">Tidak ada data mahasiswa</td></tr>`;
+                    domTbodyMhs.innerHTML = `<tr><td colspan="3" class="text-center py-4 text-muted"><i class="bi bi-inbox"></i>Tidak ada data mahasiswa</td></tr>`;
                 } else {
                     paginated.forEach(mhs => {
                         domTbodyMhs.innerHTML += `

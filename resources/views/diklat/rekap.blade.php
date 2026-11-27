@@ -244,7 +244,7 @@
                         </td>
                     </tr>
                     @empty
-                    <tr><td colspan="6" class="text-center py-5 text-muted">Data tidak ditemukan.</td></tr>
+                    <tr><td colspan="6" class="text-center py-5 text-muted"><i class="bi bi-inbox"></i>Data tidak ditemukan.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -295,7 +295,7 @@
                         </td>
                     </tr>
                     @empty
-                    <tr><td colspan="5" class="text-center py-5 text-muted">Belum ada data.</td></tr>
+                    <tr><td colspan="5" class="text-center py-5 text-muted"><i class="bi bi-inbox"></i>Belum ada data.</td></tr>
                     @endforelse
                 </tbody>
             </table>

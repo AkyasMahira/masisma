@@ -426,7 +426,7 @@
                                                                     </td>
                                                                 </tr>
                                                                 @empty
-                                                                <tr><td colspan="4" class="text-center text-muted py-4">Belum ada item penilaian untuk materi ini.</td></tr>
+                                                                <tr><td colspan="4" class="text-center text-muted py-4"><i class="bi bi-inbox"></i>Belum ada item penilaian untuk materi ini.</td></tr>
                                                                 @endforelse
                                                             </tbody>
                                                         </table>

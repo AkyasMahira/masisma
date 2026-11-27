@@ -345,3 +345,10 @@ a[class*="btn"], a.nav-link, a.dropdown-item, a.list-group-item, a.badge, a.card
 
 /* ---------- Baris "data kosong" di tabel ---------- */
 .content .table td[colspan] { color: var(--sd-redup); }
+
+/* ---------- Ikon baris "data kosong": satu ukuran, di tengah, samar ---------- */
+.content .table td[colspan].text-center > i.bi:first-child,
+.content .table td[colspan].text-center > div > i.bi:first-child {
+    display: block !important; font-size: 2rem !important; line-height: 1; color: var(--sd-redup) !important;
+    opacity: .4 !important; margin: 0 auto .5rem !important;
+}

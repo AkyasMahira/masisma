@@ -180,7 +180,7 @@
                                 </tr>
                             @empty
                                 <tr id="emptyRow">
-                                    <td colspan="6" class="text-center py-5">
+                                    <td colspan="6" class="text-center py-5"><i class="bi bi-inbox"></i>
                                         <img src="https://cdn-icons-png.flaticon.com/512/7486/7486744.png" width="80" class="mb-3 opacity-50">
                                         <h6 class="text-muted fw-bold">Belum ada data kegiatan</h6>
                                         <p class="small text-muted">Silakan buat kegiatan baru untuk memulai.</p>
@@ -299,7 +299,7 @@
                                             @endforeach
                                         @else
                                             <tr>
-                                                <td colspan="2" class="text-center small text-muted py-3"><em>Belum ada kompetensi yang dilampirkan pada kegiatan ini.</em></td>
+                                                <td colspan="2" class="text-center small text-muted py-3"><i class="bi bi-inbox"></i><em>Belum ada kompetensi yang dilampirkan pada kegiatan ini.</em></td>
                                             </tr>
                                         @endif
                                     </tbody>

@@ -316,7 +316,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-center text-muted py-4">Belum ada tanggapan.</td></tr>
+                    <tr><td colspan="5" class="text-center text-muted py-4"><i class="bi bi-inbox"></i>Belum ada tanggapan.</td></tr>
                 @endforelse
                 </tbody>
             </table>

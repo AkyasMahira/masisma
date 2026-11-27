@@ -113,7 +113,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr id="emptyRow"><td colspan="4" class="text-center py-5"><h5 class="text-muted">Belum ada data ruangan</h5></td></tr>
+                                <tr id="emptyRow"><td colspan="4" class="text-center py-5"><i class="bi bi-inbox"></i><h5 class="text-muted">Belum ada data ruangan</h5></td></tr>
                             @endforelse
                         </tbody>
                     </table>

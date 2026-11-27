@@ -190,7 +190,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="4" class="text-center text-muted py-3">Belum ada responden.</td></tr>
+                                <tr><td colspan="4" class="text-center text-muted py-3"><i class="bi bi-inbox"></i>Belum ada responden.</td></tr>
                             @endforelse
                             </tbody>
                         </table>

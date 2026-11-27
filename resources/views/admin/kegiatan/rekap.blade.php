@@ -264,7 +264,7 @@
                                             </td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="7" class="text-center py-4 text-muted">Belum ada peserta terdaftar.</td></tr>
+                                        <tr><td colspan="7" class="text-center py-4 text-muted"><i class="bi bi-inbox"></i>Belum ada peserta terdaftar.</td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
