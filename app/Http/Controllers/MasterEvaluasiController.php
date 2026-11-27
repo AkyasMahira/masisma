@@ -16,7 +16,7 @@ class MasterEvaluasiController extends Controller
     private function konteks(Request $request)
     {
         $jenis = $request->get('jenis', 'pelatihan');
-        if (!array_key_exists($jenis, MasterEvaluasi::JENIS)) $jenis = 'pelatihan';
+        if (!is_string($jenis) || !array_key_exists($jenis, MasterEvaluasi::JENIS)) $jenis = 'pelatihan';
         $kegiatan = ($jenis === 'pelatihan' && $request->filled('kegiatan_id')) ? Kegiatan::findOrFail($request->kegiatan_id) : null;
         return [$jenis, $kegiatan];
     }

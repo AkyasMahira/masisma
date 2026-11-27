@@ -121,7 +121,8 @@ class LinktreeController extends Controller
      */
     public function storeItem(Request $request, $packageId)
     {
-        $request->validate(['title' => 'required']);
+        $request->validate(['title' => 'required|string|max:255']);
+        $package = LinkPackage::findOrFail($packageId);
 
         LinkItem::create([
             'package_id' => $packageId,
@@ -130,7 +131,6 @@ class LinktreeController extends Controller
         ]);
 
         // Clear Cache
-        $package = LinkPackage::find($packageId);
         Cache::forget("linktree_v2_{$package->slug}");
 
         return back()->with('success', 'Grup kategori berhasil ditambah!');
