@@ -431,7 +431,7 @@ class InstansiController extends Controller
         // Foto pas (untuk ID card mahasiswa nanti)
         if ($request->hasFile('foto')) {
             $file = $request->file('foto');
-            $namaFile = time() . '_' . preg_replace('/\s+/', '_', $file->getClientOriginalName());
+            $namaFile = time() . '_' . $file->hashName(); // nama acak + ekstensi dari isi file
             $file->move(public_path('uploads/pas_foto'), $namaFile);
             $data['foto_path'] = 'uploads/pas_foto/' . $namaFile;
         }

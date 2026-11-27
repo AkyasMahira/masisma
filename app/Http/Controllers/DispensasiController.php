@@ -155,7 +155,7 @@ class DispensasiController extends Controller
                 'aksiText' => $aksiText,
             ]);
 
-            $fileName = 'dispensasi/' . $prefix . Str::slug($mahasiswa->nm_mahasiswa) . '_' . time() . '.pdf';
+            $fileName = 'dispensasi/' . $prefix . Str::slug($mahasiswa->nm_mahasiswa) . '_' . time() . '_' . Str::random(10) . '.pdf';
             Storage::disk('public')->put($fileName, $pdf->output());
             $path = $fileName;
         }

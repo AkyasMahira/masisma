@@ -739,7 +739,7 @@ private function storeSingleMahasiswa(Request $request)
     // --- UPLOAD FOTO ---
     if ($request->hasFile('foto')) {
         $file = $request->file('foto');
-        $nama_file = time() . '_' . preg_replace('/\s+/', '_', $file->getClientOriginalName());
+        $nama_file = time() . '_' . $file->hashName(); // nama acak + ekstensi dari isi file
         $file->move(public_path('uploads/pas_foto'), $nama_file);
         $data['foto_path'] = 'uploads/pas_foto/' . $nama_file;
     }
@@ -899,7 +899,7 @@ private function storeSingleMahasiswa(Request $request)
                     $fotoLamaUntukDihapus = $mahasiswa->foto_path;
                 }
                 $file = $request->file('foto');
-                $nama_file = time() . '_' . preg_replace('/\s+/', '_', $file->getClientOriginalName());
+                $nama_file = time() . '_' . $file->hashName(); // nama acak + ekstensi dari isi file
                 $file->move(public_path('uploads/pas_foto'), $nama_file);
                 $data['foto_path'] = 'uploads/pas_foto/' . $nama_file;
             }

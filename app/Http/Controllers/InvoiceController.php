@@ -359,7 +359,7 @@ public function publicPrint($token)
                 return back()->with('error', 'Format tanda tangan digital tidak valid.');
             }
 
-            $fileName = 'signature_' . $invoice->id . '_' . time() . '.png';
+            $fileName = 'signature_' . $invoice->id . '_' . time() . '_' . \Illuminate\Support\Str::random(12) . '.png';
             $signaturePath = 'signatures/' . $fileName;
 
             Storage::disk('public')->put($signaturePath, $image_base64_decode);

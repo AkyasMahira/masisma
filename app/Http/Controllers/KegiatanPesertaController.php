@@ -448,7 +448,7 @@ class KegiatanPesertaController extends Controller
         $fotoPath = null;
         if ($request->hasFile('bukti_bayar')) {
             $file = $request->file('bukti_bayar');
-            $filename = 'BUKTI_BAYAR_' . time() . '_' . Str::random(5) . '.' . $file->getClientOriginalExtension();
+            $filename = 'BUKTI_BAYAR_' . time() . '_' . Str::random(16) . '.' . ($file->guessExtension() ?: 'jpg');
             $file->move(public_path('uploads/kegiatan_pendaftaran'), $filename);
             $fotoPath = 'uploads/kegiatan_pendaftaran/' . $filename;
         }

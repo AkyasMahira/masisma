@@ -370,7 +370,7 @@ public function submitAbsen(Request $request, $token)
         $simpanFoto = function () use ($request, $peserta_id) {
             if (!$request->hasFile('foto_bukti')) return null;
             $file = $request->file('foto_bukti');
-            $filename = time() . '_' . $peserta_id . '.' . $file->getClientOriginalExtension();
+            $filename = time() . '_' . $peserta_id . '_' . \Illuminate\Support\Str::random(12) . '.' . ($file->guessExtension() ?: 'jpg');
             $file->move(public_path('uploads/absensi'), $filename);
             return 'uploads/absensi/' . $filename;
         };
