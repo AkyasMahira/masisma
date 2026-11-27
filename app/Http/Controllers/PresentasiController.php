@@ -475,11 +475,11 @@ public function apiLaporan()
     $logs = [];
 
     foreach ($presentasi as $item) {
-        $mou = $item->praPenelitian->mou ?? $item->user->mou;
+        $mou = optional($item->praPenelitian)->mou ?? optional($item->user)->mou;
         $judul = optional($item->praPenelitian)->judul ?? 'Tanpa Judul';
 
         $payload = [
-            'nama_user'        => $item->user->name,
+            'nama_user'        => optional($item->user)->name,
             'judul'            => $judul,
             'nama_instansi'    => $mou->nama_instansi ?? $mou->nama_universitas ?? null,
             'file_laporan_url' => asset('storage/' . $item->file_laporan),

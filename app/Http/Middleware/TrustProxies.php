@@ -12,7 +12,9 @@ class TrustProxies extends Middleware
      *
      * @var array<int, string>|string|null
      */
-    protected $proxies = '*';
+    // Situs diakses langsung (Apache + TLS di server ini, lewat NAT 192.168.244.1 tanpa proxy).
+    // Jangan percayai header X-Forwarded-* dari klien: bisa dipalsukan untuk mengubah IP/host.
+    protected $proxies = null;
 
     /**
      * The headers that should be used to detect proxies.

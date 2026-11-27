@@ -14,6 +14,5 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-use App\Http\Controllers\PresentasiController;
-
-Route::get('/laporan-penelitian', [PresentasiController::class, 'apiLaporan']);
+// /api/laporan-penelitian dihapus: tanpa login & memicu sinkron perpustakaan.
+// Versi admin tetap ada di routes/web.php (admin.sync.perpustakaan).

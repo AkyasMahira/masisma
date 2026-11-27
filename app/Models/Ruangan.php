@@ -78,22 +78,4 @@ public function getMahasiswaCountAttribute()
     {
         return $this->hasMany(\App\Models\RoomShift::class, 'ruangan_id');
     }
-    /**
- * Sync kuota dengan jumlah mahasiswa aktual
- */
-public static function syncAllKuota()
-{
-    $ruangans = self::all();
-    foreach ($ruangans as $ruangan) {
-        $actualCount = Mahasiswa::where('ruangan_id', $ruangan->id)->count();
-        $ruangan->kuota_ruangan = $ruangan->kapasitas_total - $actualCount;
-        $ruangan->save();
-
-        // write snapshot for today
-        RuanganKetersediaan::updateOrCreate(
-            ['ruangan_id' => $ruangan->id, 'tanggal' => now()->toDateString()],
-            ['tersedia' => $ruangan->kuota_ruangan]
-        );
-    }
-}
 }

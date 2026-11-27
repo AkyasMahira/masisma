@@ -24,7 +24,7 @@ class RapikanMouImpor extends Command
     protected $description = 'Gabungkan MOU hasil impor mapping PKL ke MOU yang sudah ada';
 
     const KET_IMPOR = 'Dibuat dari impor mapping PKL';
-    const TABEL_REF = ['booking_ruangans', 'mahasiswas', 'users', 'pra_penelitians', 'surat_balasan'];
+    const TABEL_REF = ['booking_ruangans', 'mahasiswas', 'users', 'pra_penelitians', 'surat_balasan', 'evaluasis'];
 
     public function handle()
     {
