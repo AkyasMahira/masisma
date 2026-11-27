@@ -928,6 +928,9 @@ class InstansiController extends Controller
             // 1. Akun login untuk anak magang — CEGAH AKUN DOBEL.
             //    Jika email peserta sudah terdaftar, REUSE akun itu (periode baru pakai akun sama).
             $existing = $peserta->email ? User::where('email', $peserta->email)->first() : null;
+            if ($existing && $existing->role !== 'user') {
+                return ['gagal' => 'Email ' . $peserta->email . ' sudah dipakai akun ' . $existing->role . ' (bukan akun mahasiswa). Ganti email peserta dulu.'];
+            }
             if ($existing) {
                 $user = $existing;
                 $password = null; // akun lama, password tidak di-reset
@@ -1005,6 +1008,9 @@ class InstansiController extends Controller
 
         if ($result === null) {
             return back()->with('error', 'Peserta ini sudah disetujui sebelumnya.');
+        }
+        if (isset($result['gagal'])) {
+            return back()->with('error', $result['gagal']);
         }
 
         $msg = $result['reused']

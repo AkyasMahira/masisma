@@ -253,6 +253,7 @@ $user = User::create([
 
             // 4. Auto Login & Redirect
             Auth::login($user);
+            $request->session()->regenerate();
             
             // Redirect ke dashboard dengan pesan sukses
             return redirect()->route('dashboard')->with('success', 'Registrasi berhasil! Selamat datang.');

@@ -346,6 +346,19 @@ public function index(Request $request)
      */
     public function destroy(Mou $mou) // Gunakan Route Model Binding
     {
+        // users.mou_id & booking_ruangans.mou_id cascade: menghapus MoU ikut menghapus semua akun,
+        // data magang, absensi & booking instansi tsb. -> tolak bila masih dipakai.
+        $terkait = array_filter([
+            'akun'            => \App\Models\User::where('mou_id', $mou->id)->count(),
+            'data magang'     => \App\Models\Mahasiswa::where('mou_id', $mou->id)->count(),
+            'booking ruangan' => \App\Models\BookingRuangan::where('mou_id', $mou->id)->count(),
+        ]);
+        if ($terkait) {
+            $daftar = collect($terkait)->map(fn ($n, $k) => $n . ' ' . $k)->implode(', ');
+            return redirect()->route('mou.index')
+                ->with('error', 'MoU tidak bisa dihapus karena masih dipakai oleh ' . $daftar . '. Menghapusnya akan ikut menghapus data tersebut.');
+        }
+
         try {
             // 1. Hapus file lama (jika ada)
             Storage::disk('public')->delete($mou->surat_permohonan);

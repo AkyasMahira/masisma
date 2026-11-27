@@ -516,7 +516,7 @@ if (document.getElementById('ruanganChart')) {
                             // Tambahkan multiMonthYear di sini:
                             right: 'dayGridMonth,dayGridWeek,multiMonthYear'
                         },
-                        events: @json($calendarEvents ?? []),
+                        events: @json(optional(auth()->user())->role === 'admin' ? ($calendarEvents ?? []) : []),
                         eventDisplay: 'block',
                         eventClick: function(info) {
                             let startDate = info.event.start.toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
