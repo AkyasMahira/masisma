@@ -201,6 +201,10 @@
     </div>
 </div>
 
+    @php
+        // Cast 'array' men-decode JSON setiap kali ->answers diakses: decode sekali saja untuk semua grafik
+        $semuaJawaban = $form->responses->map(fn ($r) => (array) $r->answers)->all();
+    @endphp
     <div class="charts-main-grid no-print">
         @foreach($form->fields as $fIndex => $field)
             @if(in_array($field['type'], ['radio', 'select']))
@@ -209,8 +213,8 @@
                     foreach($field['options'] as $opt) {
                         $labels[] = $opt['text'];
                         $c = 0;
-                        foreach($form->responses as $r) {
-                            $ans = $r->answers['ans_'.$fIndex] ?? null;
+                        foreach($semuaJawaban as $jwb) {
+                            $ans = $jwb['ans_'.$fIndex] ?? null;
                             if(is_array($ans)) { if(in_array($opt['text'], $ans)) $c++; }
                             else { if($ans == $opt['text']) $c++; }
                         }
@@ -262,8 +266,8 @@
                                             $subKey = "ans_{$fIndex}_sub_" . \Illuminate\Support\Str::slug($opt['text'] ?? '');
                                             foreach($childLabels as $cl) {
                                                 $count = 0;
-                                                foreach($form->responses as $r) {
-                                                    if(isset($r->answers[$subKey][$child['label']]) && $r->answers[$subKey][$child['label']] == $cl) { $count++; }
+                                                foreach($semuaJawaban as $jwb) {
+                                                    if(isset($jwb[$subKey][$child['label']]) && $jwb[$subKey][$child['label']] == $cl) { $count++; }
                                                 }
                                                 $childValues[] = $count;
                                             }
@@ -323,7 +327,7 @@
                             @foreach(array_slice($form->fields, 0, 3) as $i => $f)
                                 <td>
                                     @php 
-                                        $val = $res->answers['ans_'.$i] ?? '-';
+                                        $val = $semuaJawaban[$idx]['ans_'.$i] ?? '-';
                                         $txt = is_array($val) ? implode(', ', $val) : (string)$val;
                                     @endphp
                                     {{ \Illuminate\Support\Str::limit($txt, 40) }}

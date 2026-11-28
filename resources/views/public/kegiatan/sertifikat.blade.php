@@ -13,7 +13,7 @@
         $warnaTema = $peserta->kegiatan->warna_tema ?? '#7c1316';
         
         // Fungsi kecil untuk membuat warna gradient sedikit lebih gelap dari warna tema
-        function adjustBrightness($hex, $steps) {
+        $adjustBrightness = function ($hex, $steps) {
             $steps = max(-255, min(255, $steps));
             $hex = str_replace('#', '', $hex);
             if (strlen($hex) == 3) {
@@ -27,8 +27,8 @@
                 $return .= str_pad(dechex($color), 2, '0', STR_PAD_LEFT);
             }
             return $return;
-        }
-        $warnaTemaGelap = adjustBrightness($warnaTema, -30); // Dibuat sedikit gelap untuk gradien
+        };
+        $warnaTemaGelap = $adjustBrightness($warnaTema, -30); // Dibuat sedikit gelap untuk gradien
 
         // --- KALKULASI TANGGAL ---
         $tglMulai = \Carbon\Carbon::parse($peserta->kegiatan->tanggal_mulai);
