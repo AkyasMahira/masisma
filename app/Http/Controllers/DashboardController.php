@@ -20,7 +20,11 @@ class DashboardController extends Controller
         // ==========================================
         // Ringkasan, grafik & kalender hanya tampil untuk admin -> role lain tidak perlu
         // menjalankan ~100 query (dan tidak menerima data mahasiswa seluruh RS).
-        if (optional(auth()->user())->role !== 'admin') {
+        $role = optional(auth()->user())->role;
+        // Kepala ruangan & instansi punya dashboard sendiri (halaman ini versi mahasiswa -> link absensi kosong)
+        if ($role === 'ruangan') return redirect()->route('kepala_ruangan.dashboard');
+        if ($role === 'instansi') return redirect()->route('instansi.dashboard');
+        if ($role !== 'admin') {
             $hour = date('H');
             $greeting = $hour < 12 ? 'Selamat Pagi' : ($hour < 15 ? 'Selamat Siang' : ($hour < 18 ? 'Selamat Sore' : 'Selamat Malam'));
             return view('dashboard', ['greeting' => $greeting, 'calendarEvents' => [], 'roomCards' => []]);

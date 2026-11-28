@@ -334,13 +334,16 @@
         </div>
 
         <div class="row g-4 animate-up" style="animation-delay: 0.3s;">
+            @php $tokenAbsen = optional(auth()->user()->mahasiswa)->share_token; @endphp
+            @if ($tokenAbsen)
             <div class="col-lg-6 col-md-6">
-                <a href="{{ route('absensi.card', auth()->user()->mahasiswa->share_token ?? 'none') }}" class="action-card">
+                <a href="{{ route('absensi.card', $tokenAbsen) }}" class="action-card">
                     <div class="action-icon"><i class="bi bi-fingerprint"></i></div>
                     <h4 class="action-title">Absensi Harian</h4>
                     <p class="action-desc">Lakukan presensi kedatangan dan kepulangan Anda di sini.</p>
                 </a>
             </div>
+            @endif
             <div class="col-lg-6 col-md-6">
                 <a href="{{ route('orientasi.index') }}" class="action-card">
                     <div class="action-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
