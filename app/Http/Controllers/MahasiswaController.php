@@ -1396,7 +1396,13 @@ public function dashboard()
         $mahasiswa = Mahasiswa::where('user_id', auth()->id())
             ->with(['mou', 'ruangan', 'absensis', 'roomSequences.ruangan', 'shiftSchedules'])
             ->latest()
-            ->firstOrFail();
+            ->first();
+
+        // Pengajuan magang sudah disetujui tapi data magang belum dibuat admin -> jangan 404 buta
+        if (!$mahasiswa) {
+            return redirect()->route('pengajuan.index')
+                ->with('error', 'Data magang Anda belum dibuat oleh admin Diklat. Dashboard Magang akan tersedia setelah data magang diinput. Hubungi admin bila sudah lama.');
+        }
 
         // 2. SETUP TANGGAL & JADWAL ROLLING
         $today = now()->toDateString();

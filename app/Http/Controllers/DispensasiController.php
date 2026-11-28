@@ -28,7 +28,18 @@ class DispensasiController extends Controller
         $mahasiswa = Mahasiswa::where('user_id', $user->id)
                         ->where('status', 'aktif')
                         ->latest()
-                        ->firstOrFail();
+                        ->first();
+
+        // Magang sudah selesai: tetap tampilkan riwayat dispensasi semua periode (tanpa 404)
+        if (!$mahasiswa) {
+            $ids = Mahasiswa::where('user_id', $user->id)->pluck('id');
+            if ($ids->isEmpty()) {
+                return redirect()->route('dashboard')
+                    ->with('error', 'Menu dispensasi hanya untuk akun yang memiliki data magang.');
+            }
+            $riwayat = Dispensasi::whereIn('mahasiswa_id', $ids)->orderBy('created_at', 'desc')->paginate(5);
+            return view('mahasiswa.dispensasi.index', compact('riwayat'));
+        }
 
         $riwayat = Dispensasi::where('mahasiswa_id', $mahasiswa->id)
                     ->orderBy('created_at', 'desc')

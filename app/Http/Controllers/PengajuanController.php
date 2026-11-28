@@ -604,7 +604,13 @@ public function detail($jenis)
             ->where('jenis', $jenis)
             ->where('status', 'approved')
             ->latest() // <--- TAMBAHKAN INI BIAR NARIK YANG PALING BARU
-            ->firstOrFail();
+            ->first();
+
+        // Menu di sidebar tampil selama ada data penelitian, walau pengajuannya belum/tidak disetujui
+        if (!$pengajuan) {
+            return redirect()->route('pengajuan.index')
+                ->with('error', 'Belum ada pengajuan ' . str_replace('_', ' ', (string) $jenis) . ' Anda yang disetujui. Cek status pengajuan di halaman ini.');
+        }
 
         return view('pengajuan.detail', compact('pengajuan', 'jenis'));
     }
