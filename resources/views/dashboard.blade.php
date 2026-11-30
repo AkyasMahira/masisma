@@ -158,7 +158,7 @@
             </div>
             <div class="col-lg-4 animate-up" style="animation-delay: 0.6s;">
                 <div class="dashboard-card-main">
-                    <h5 class="fw-bold text-dark mb-4"><i class="bi bi-pie-chart-steps text-primary me-2"></i>Distribusi Ruangan</h5>
+                    <h5 class="fw-bold text-dark mb-4"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Distribusi Ruangan</h5>
                     <div class="chart-container"><canvas id="ruanganChart"></canvas></div>
                 </div>
             </div>

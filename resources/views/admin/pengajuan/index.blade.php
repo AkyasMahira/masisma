@@ -128,7 +128,7 @@
                     <i class="bi bi-building text-info"></i> Institusi / Universitas
                 </label>
                 <div class="input-group input-group-sm">
-                    <span class="input-group-text"><i class="bi bi-university"></i></span>
+                    <span class="input-group-text"><i class="bi bi-bank"></i></span>
                     <select name="university_id" class="form-select">
                         <option value="">Semua Institusi</option>
                         @foreach($universities as $univ)

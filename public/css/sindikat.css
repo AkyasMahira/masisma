@@ -225,9 +225,11 @@ a[class*="btn"], a.nav-link, a.dropdown-item, a.list-group-item, a.badge, a.card
 
 /* ---------- Kotak filter ---------- */
 .content :is(.filter-card, .filter-section) {
-    background: #fff; border: 1px solid var(--sd-garis) !important; border-radius: var(--sd-radius) !important; box-shadow: var(--sd-bayang) !important; overflow: hidden;
+    background: #fff; border: 1px solid var(--sd-garis) !important; border-radius: var(--sd-radius) !important; box-shadow: var(--sd-bayang) !important; overflow: visible; position: relative; z-index: 20;
 }
+/* overflow tetap visible: dropdown (Choices/select2) di dalam filter tidak boleh terpotong */
 .content .filter-header {
+    border-radius: var(--sd-radius) var(--sd-radius) 0 0;
     background: #fcf7f7 !important; color: var(--sd-utama) !important; font-weight: 600 !important; font-size: .9rem;
     border-bottom: 1px solid var(--sd-garis) !important; padding: 12px 20px;
 }
