@@ -104,9 +104,14 @@
     <div class="row justify-content-center animate-up">
         <div class="col-md-8 col-lg-6">
             <div class="form-card">
-                <div class="card-header-custom">
-                    <h4 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i>Edit Rencana Jadwal</h4>
-                    <p class="mb-0 small opacity-75">Perbarui data jadwal rolling mahasiswa.</p>
+                <div class="card-header-custom d-flex justify-content-between align-items-start gap-2">
+                    <div>
+                        <h4 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i>Edit Rencana Jadwal</h4>
+                        <p class="mb-0 small opacity-75">Perbarui data jadwal rolling mahasiswa.</p>
+                    </div>
+                    <a href="{{ route('room_sequences.index') }}" class="btn btn-light btn-sm rounded-pill px-3 flex-shrink-0">
+                        <i class="bi bi-arrow-left me-1"></i> Kembali
+                    </a>
                 </div>
 
                 <div class="card-body p-4 p-md-5">
