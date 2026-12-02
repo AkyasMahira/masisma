@@ -158,7 +158,12 @@
                                         // Cek apakah sudah locked (penuh) secara global
                                         // Jika locked, tombol jadi "Detail" (Info/Read Only)
                                         // Jika belum, tombol jadi "Isi Shift" (Primary)
-                                        $isGlobalLocked = isset($statusKelengkapan) && $statusKelengkapan['is_locked'];
+                                        // "Detail Shift" (read only) hanya bila shift ruangan INI sudah terisi penuh
+                                        // (sama dengan kunci di halaman Atur Shift); jadwal rolling lengkap saja belum berarti shift terisi.
+                                        $hariSeq = (int) \Carbon\Carbon::parse($seq->start_date)->startOfDay()->diffInDays(\Carbon\Carbon::parse($seq->end_date)->startOfDay(), true) + 1;
+                                        $shiftTerisi = \App\Models\ShiftSchedule::where('mahasiswa_id', $seq->mahasiswa_id)
+                                            ->whereBetween('tanggal', [$seq->start_date, $seq->end_date])->whereNotNull('shift_type')->count();
+                                        $isGlobalLocked = $shiftTerisi >= $hariSeq;
                                         // Untuk Admin, selalu "Isi Shift" agar bisa edit
                                         if(auth()->user()->role === 'admin') $isGlobalLocked = false;
                                     @endphp
