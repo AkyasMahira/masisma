@@ -20,6 +20,7 @@
     .shift-table tbody tr:last-child td { border-bottom:none; }
     .shift-table tbody tr.row-weekend td { background:#fafafb; }
     .shift-table tbody tr.row-today td { background:#fff8e6; }
+    @media (max-width: 575.98px) { .shift-table :is(th, td).ps-4 { padding-left:.6rem !important; } .shift-table :is(th, td).pe-4 { padding-right:.6rem !important; } .shift-table tbody td { padding:.6rem .5rem; } .shift-table .shift-select { min-width: 0; } }
     .shift-table tbody tr:hover td { background:#fcf0f1; }
     .shift-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; box-shadow:0 0 0 3px rgba(0,0,0,.04); }
     .shift-select { border-radius:10px; border:1.5px solid #e2e8f0; font-weight:600; color:#334155; max-width:260px; }
@@ -161,7 +162,7 @@
                                 <thead>
                                     <tr>
                                         <th class="ps-4 py-3" style="width: 34%">Tanggal</th>
-                                        <th style="width: 18%">Hari</th>
+                                        <th class="d-none d-sm-table-cell" style="width: 18%">Hari</th>
                                         <th class="pe-4">Shift</th>
                                     </tr>
                                 </thead>
@@ -180,12 +181,14 @@
                                             <div class="d-flex align-items-center gap-3">
                                                 <span class="tgl-pill"><span class="d">{{ $date->format('d') }}</span><span class="m">{{ $date->translatedFormat('M') }}</span></span>
                                                 <div>
-                                                    <div class="fw-bold text-dark">{{ $date->translatedFormat('d F Y') }}</div>
+                                                    <div class="fw-bold text-dark d-none d-sm-block">{{ $date->translatedFormat('d F Y') }}</div>
+                                                    {{-- HP: cukup nama hari di bawah tanggal agar kolom Shift langsung terlihat --}}
+                                                    <div class="d-sm-none small fw-semibold {{ $isWeekend ? 'text-danger' : 'text-muted' }}">{{ $date->translatedFormat('l') }}</div>
                                                     @if($isToday)<span class="badge bg-danger">HARI INI</span>@endif
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="{{ $isWeekend ? 'text-danger fw-semibold' : 'text-muted' }}">{{ $date->translatedFormat('l') }}</td>
+                                        <td class="d-none d-sm-table-cell {{ $isWeekend ? 'text-danger fw-semibold' : 'text-muted' }}">{{ $date->translatedFormat('l') }}</td>
                                         <!--<td class="pe-4">-->
                                         <!--    <select name="shifts[{{ $d }}]" class="form-select border-primary" -->
                                         <!--        required -->

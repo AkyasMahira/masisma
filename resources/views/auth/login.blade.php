@@ -48,6 +48,8 @@
         }
 
         .login-header { margin-bottom: 2rem; }
+        /* teks di atas latar maroon harus putih (tema global sindikat.css memberi body warna gelap) */
+        .login-wrapper .login-header, .login-wrapper .toggle-link, .login-wrapper .toggle-link p { color: #fff; }
         .image-sidebar { width: 100%; height: auto; max-height: 200px; object-fit: contain; border-radius: 8px; margin-top:100px; }
         .login-header h2 { font-weight: 700; font-size: 2.3rem; }
 
