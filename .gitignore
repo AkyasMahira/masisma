@@ -20,3 +20,4 @@ yarn-error.log
 
 # script deploy lokal (berisi detail server, jangan di-commit)
 deploy.sh
+panduan-mahasiswa/video/

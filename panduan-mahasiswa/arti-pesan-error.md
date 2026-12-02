@@ -38,22 +38,22 @@ Kalau langkah di sini tidak menyelesaikan masalah, hubungi **admin Diklat** (tom
 
 - **Kotak merah "Gagal!"**: permintaanmu ditolak sistem. Baca kalimatnya, lalu cari di panduan ini.
 - **Kotak kecil kuning di pojok kanan atas "Periksa kembali isian"**: ada isian formulir yang salah atau kosong. Kotak ini hilang sendiri setelah 7 detik, jadi baca cepat atau screenshot.
-- **Pesan berbentuk kode seperti `validation.required`, `validation.max.file`, `validation.mimes`**: ini pesan bawaan sistem yang belum diterjemahkan. Artinya:
-  - `validation.required` / `validation.required_if` / `validation.required_unless`: ada kolom wajib yang masih kosong.
-  - `validation.max.file`: file terlalu besar.
-  - `validation.mimes`: format file tidak sesuai.
-  - `validation.uploaded`: file gagal terunggah (biasanya karena terlalu besar atau sinyal putus).
-  - `validation.max.string`: isian terlalu panjang (misalnya nomor HP lebih dari 20 karakter).
-  - `validation.email`: format email salah.
-  - `validation.unique`: data (misalnya email) sudah dipakai akun lain.
-  - `validation.confirmed`: isian konfirmasi password tidak sama.
-  - `validation.min.string`: isian terlalu pendek (misalnya password kurang dari 6 karakter).
-  - `validation.after_or_equal` / `validation.before_or_equal`: tanggal di luar batas yang diizinkan.
-  - `validation.numeric` / `validation.min.numeric`: isian harus angka atau angkanya terlalu kecil.
+- **Pesan isian formulir** (muncul di kotak "Periksa kembali isian" atau "Pengajuan Gagal"). Contoh dan artinya:
+  - "... wajib diisi": ada kolom wajib (bertanda *) yang masih kosong.
+  - "Ukuran ... tidak boleh lebih dari ... kilobyte": file terlalu besar (1024 kilobyte = 1 MB). Kompres dulu filenya.
+  - "... harus berupa file berjenis: ...": format file tidak sesuai (misalnya harus PDF).
+  - "... gagal diunggah": file gagal terkirim, biasanya terlalu besar atau sinyal putus.
+  - "... tidak boleh lebih dari ... karakter": isian terlalu panjang.
+  - "... minimal ... karakter": isian terlalu pendek (misalnya password kurang dari 6 karakter).
+  - "... harus alamat email yang valid": format email salah.
+  - "... sudah terdaftar/dipakai": data (misalnya email) sudah dipakai akun lain.
+  - "Konfirmasi ... tidak cocok": isian konfirmasi password tidak sama.
+  - "... harus tanggal yang sama atau setelah/sebelum ...": tanggal di luar batas yang diizinkan.
+  - "... harus berupa angka" / "... minimal ...": isian harus angka atau angkanya terlalu kecil.
 - **Halaman "403 Akses Ditolak"**: kamu membuka halaman yang bukan hakmu, atau syaratnya belum terpenuhi. Kalimat di bawah judul menjelaskan alasannya.
 - **Halaman "404 Halaman Tidak Ditemukan"**: alamat/link salah atau sudah tidak berlaku. Buka lagi dari menu Dashboard, jangan dari link lama.
 - **Halaman "419 Sesi Berakhir"**: halaman dibiarkan terbuka terlalu lama. Tekan "Muat Ulang", lalu ulangi.
-- **Halaman "429 Too Many Requests"**: kamu terlalu sering mencoba dalam 1 menit. Tunggu 1 menit lalu coba lagi.
+- **Halaman "429 Terlalu Banyak Percobaan"**: kamu terlalu sering mencoba dalam 1 menit. Tunggu 1 menit lalu coba lagi.
 - **Halaman "500 Terjadi Kesalahan"**: ada masalah di server. Coba lagi beberapa saat; kalau masih, lapor admin Diklat dengan menyebut jam kejadian.
 - **Halaman "503 Sedang Pemeliharaan"**: Sindikat sedang diperbarui. Coba lagi beberapa menit lagi.
 
@@ -75,7 +75,7 @@ Kalau langkah di sini tidak menyelesaikan masalah, hubungi **admin Diklat** (tom
   - Artinya: server sedang bermasalah, bukan salahmu.
   - Yang harus dilakukan: coba lagi beberapa menit kemudian. Kalau terus muncul, lapor admin Diklat.
 
-- **Halaman "429 Too Many Requests"**
+- **Halaman "429 Terlalu Banyak Percobaan"**
   - Artinya: terlalu banyak percobaan login untuk email itu (lebih dari 10 kali dalam 1 menit).
   - Yang harus dilakukan: tunggu 1 menit, lalu login dengan hati-hati.
 
@@ -132,7 +132,7 @@ Kalau langkah di sini tidak menyelesaikan masalah, hubungi **admin Diklat** (tom
   - Artinya: link reset sudah kedaluwarsa (lebih dari 60 menit), sudah pernah dipakai, atau email yang diketik berbeda dengan email penerima link.
   - Yang harus dilakukan: minta link baru dari halaman "Lupa Password", lalu pakai segera dengan email yang sama.
 
-- **`validation.min.string` / `validation.confirmed` di halaman reset password**
+- **"... minimal ... karakter" / "Konfirmasi ... tidak cocok" di halaman reset password**
   - Artinya: password baru kurang dari 6 karakter, atau konfirmasinya tidak sama.
   - Yang harus dilakukan: buat password minimal 6 karakter dan ketik sama persis di kolom konfirmasi.
 
@@ -179,7 +179,7 @@ Kalau langkah di sini tidak menyelesaikan masalah, hubungi **admin Diklat** (tom
   - Artinya: pembayaranmu sudah dinyatakan lunas.
   - Yang harus dilakukan: tidak perlu unggah lagi. Kalau memang ada kesalahan, hubungi admin Diklat.
 
-- **Gagal unggah bukti bayar (`validation.max.file`, `validation.mimes`, `validation.uploaded`, `validation.required`)**
+- **Gagal unggah bukti bayar ("Ukuran ... tidak boleh lebih dari ... kilobyte", "... harus berupa file berjenis: ...", "... gagal diunggah", "... wajib diisi")**
   - Artinya: file lebih dari 2 MB, formatnya bukan PDF/JPG/JPEG/PNG, gagal terunggah, atau belum dipilih.
   - Yang harus dilakukan: kecilkan ukuran foto/scan (misalnya screenshot ulang atau kompres), pastikan format PDF/JPG/PNG, lalu unggah lagi dengan sinyal yang stabil.
 
@@ -223,7 +223,7 @@ Kalau langkah di sini tidak menyelesaikan masalah, hubungi **admin Diklat** (tom
   - Artinya: pilihan kampus/tipe tidak dikenali.
   - Yang harus dilakukan: pilih ulang dari daftar (jangan mengetik manual). Kalau kampusmu tidak ada di daftar, hubungi admin Diklat.
 
-- **`validation.max.string` / `validation.email` / `validation.unique`** (di form biodata)
+- **"... tidak boleh lebih dari ... karakter" / "... harus alamat email yang valid" / "... sudah terdaftar/dipakai"** (di form biodata)
   - Artinya: isian terlalu panjang (misalnya nomor WhatsApp lebih dari 20 karakter), format email salah, atau email sudah dipakai akun lain.
   - Yang harus dilakukan: perbaiki isian. Untuk email, pakai email lain atau biarkan email lama.
 
@@ -279,7 +279,7 @@ Kalau langkah di sini tidak menyelesaikan masalah, hubungi **admin Diklat** (tom
   - Artinya: tanggal yang kamu pilih tumpang tindih dengan jadwal ruangan lain milikmu.
   - Yang harus dilakukan: lihat daftar jadwal, pilih tanggal yang belum terpakai, atau ubah jadwal yang lama dulu.
 
-- **`validation.required` / `validation.after_or_equal`** (form rolling)
+- **"... wajib diisi" / "... harus tanggal yang sama atau setelah ..."** (form rolling)
   - Artinya: ruangan/tanggal belum dipilih, atau tanggal selesai sebelum tanggal mulai.
   - Yang harus dilakukan: lengkapi dan periksa urutan tanggal.
 
@@ -486,15 +486,15 @@ Kalau langkah di sini tidak menyelesaikan masalah, hubungi **admin Diklat** (tom
 - **"Format Salah — File harus berformat PDF!"**
   - Yang harus dilakukan: ubah foto surat jadi PDF dulu, lalu unggah.
 
-- **Popup "Pengajuan Gagal" berisi `validation.required_if`**
+- **Popup "Pengajuan Gagal" berisi "... wajib diisi bila ..."**
   - Artinya: untuk izin biasa, tanggal mulai, tanggal selesai, dan berkas PDF wajib diisi.
   - Yang harus dilakukan: lengkapi ketiganya.
 
-- **Popup "Pengajuan Gagal" berisi `validation.after_or_equal`** (izin biasa)
+- **Popup "Pengajuan Gagal" berisi "... harus tanggal yang sama atau setelah ..."** (izin biasa)
   - Artinya: tanggal selesai lebih awal dari tanggal mulai.
   - Yang harus dilakukan: perbaiki tanggal.
 
-- **Popup "Pengajuan Gagal" berisi `validation.mimes` / `validation.max.file`**
+- **Popup "Pengajuan Gagal" berisi "... harus berupa file berjenis: ..." / "Ukuran ... tidak boleh lebih dari ... kilobyte"**
   - Artinya: berkas bukan PDF atau lebih dari 1 MB.
 
 **Dispensasi terlambat & lupa pulang** (perlu tanda tangan kepala ruangan/CI/katim jaga)
@@ -506,15 +506,15 @@ Kalau langkah di sini tidak menyelesaikan masalah, hubungi **admin Diklat** (tom
 - **"Validasi Belum Lengkap — Pihak penyetuju wajib membubuhkan tanda tangan terlebih dahulu."**
   - Yang harus dilakukan: minta kepala ruangan/CI menandatangani sebelum menekan kirim.
 
-- **Popup "Pengajuan Gagal" berisi `validation.required_unless` / `validation.required`**
+- **Popup "Pengajuan Gagal" berisi "... wajib diisi"**
   - Artinya: ruangan, nama penyetuju, jabatan penyetuju, tanda tangan, atau alasan masih kosong.
   - Yang harus dilakukan: lengkapi semua kolom bertanda bintang merah.
 
-- **Popup "Pengajuan Gagal" berisi `validation.after_or_equal`** (lupa pulang)
+- **Popup "Pengajuan Gagal" berisi "... harus tanggal yang sama atau setelah ..."** (lupa pulang)
   - Artinya: tanggal lupa pulang lebih dari **3 hari** yang lalu.
   - Yang harus dilakukan: lupa pulang hanya bisa diajukan maksimal 3 hari ke belakang. Lebih dari itu, hubungi kepala ruangan/admin Diklat.
 
-- **Popup "Pengajuan Gagal" berisi `validation.before_or_equal`** (lupa pulang)
+- **Popup "Pengajuan Gagal" berisi "... harus tanggal yang sama atau sebelum ..."** (lupa pulang)
   - Artinya: kamu memilih tanggal yang belum terjadi.
   - Yang harus dilakukan: pilih tanggal hari ini atau sebelumnya.
 
@@ -547,7 +547,7 @@ Kalau langkah di sini tidak menyelesaikan masalah, hubungi **admin Diklat** (tom
   - Artinya: Pre-Test hanya boleh sekali.
   - Yang harus dilakukan: lanjutkan ke Post-Test.
 
-- **`validation.required` / `validation.numeric` / `validation.min.numeric`** (saat mulai Pre-Test)
+- **"... wajib diisi" / "... harus berupa angka" / "... minimal ..."** (saat mulai Pre-Test)
   - Artinya: kolom gelombang/tahun kosong atau tidak valid (gelombang minimal 1, tahun minimal 2020).
   - Yang harus dilakukan: isi angka gelombang dan tahun dengan benar.
 
@@ -592,7 +592,7 @@ Kalau langkah di sini tidak menyelesaikan masalah, hubungi **admin Diklat** (tom
   - Artinya: evaluasi magang wajib diisi sebelum sertifikat bisa diunduh.
   - Yang harus dilakukan: isi semua penilaian di formulir evaluasi, lalu kirim. Setelah terkirim, kamu langsung diarahkan ke sertifikat.
 
-- **"Mohon lengkapi semua penilaian." / "Mohon periksa kembali:"** (berisi `validation.required`, `validation.min.numeric`, atau `validation.max.numeric`)
+- **"Mohon lengkapi semua penilaian." / "Mohon periksa kembali:"** (berisi "... wajib diisi", "... minimal ...", atau "... tidak boleh lebih dari ...")
   - Artinya: masih ada pertanyaan penilaian (skala 1–4) yang belum dipilih.
   - Yang harus dilakukan: pilih nilai untuk setiap pertanyaan, lalu kirim lagi.
 
