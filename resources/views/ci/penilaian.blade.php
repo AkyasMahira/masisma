@@ -362,10 +362,10 @@
 
         // --- 4. FLASH SESSION ALERTS ---
         @if(session('success'))
-            Swal.fire({ icon: 'success', title: 'Berhasil', text: '{{ session("success") }}', confirmButtonColor: '#7c1316' });
+            Swal.fire({ icon: 'success', title: 'Berhasil', text: @json(session("success")), confirmButtonColor: '#7c1316' });
         @endif
         @if(session('error'))
-            Swal.fire({ icon: 'error', title: 'Gagal', text: '{{ session("error") }}', confirmButtonColor: '#7c1316' });
+            Swal.fire({ icon: 'error', title: 'Gagal', text: @json(session("error")), confirmButtonColor: '#7c1316' });
         @endif
     </script>
 </body>

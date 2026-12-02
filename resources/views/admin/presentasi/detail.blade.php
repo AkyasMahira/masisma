@@ -594,10 +594,10 @@
     <script>
         // SweetAlert untuk Session Flash
         @if(session('success'))
-            Swal.fire({ icon: 'success', title: 'Berhasil!', text: '{{ session("success") }}', timer: 2500, showConfirmButton: false });
+            Swal.fire({ icon: 'success', title: 'Berhasil!', text: @json(session("success")), timer: 2500, showConfirmButton: false });
         @endif
         @if(session('error'))
-            Swal.fire({ icon: 'error', title: 'Gagal', text: '{{ session("error") }}' });
+            Swal.fire({ icon: 'error', title: 'Gagal', text: @json(session("error")) });
         @endif
 
         // Konfirmasi Form Review

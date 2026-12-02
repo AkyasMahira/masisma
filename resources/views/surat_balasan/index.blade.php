@@ -299,7 +299,7 @@
                 Swal.fire({
                     icon: 'success',
                     title: 'Berhasil!',
-                    text: '{{ session('success') }}',
+                    text: @json(session('success')),
                     showConfirmButton: false,
                     timer: 1800,
                     toast: true,

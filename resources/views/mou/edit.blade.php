@@ -457,7 +457,7 @@
                 Swal.fire({
                     icon: 'success',
                     title: 'Berhasil!',
-                    text: '{{ session('success') }}',
+                    text: @json(session('success')),
                     showConfirmButton: false,
                     timer: 1800,
                     toast: true,
@@ -473,7 +473,7 @@
                 Swal.fire({
                     icon: 'warning',
                     title: 'Perhatian!',
-                    text: '{{ session('error') }}',
+                    text: @json(session('error')),
                     showConfirmButton: true
                 });
             });

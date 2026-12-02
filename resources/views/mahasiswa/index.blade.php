@@ -538,7 +538,7 @@
         });
         
         // SweetAlert Flash Messages
-        @if (session('success')) Swal.fire({ icon: 'success', title: 'Berhasil!', text: '{{ session('success') }}', showConfirmButton: false, timer: 1800, toast: true, position: 'top-end' }); @endif
-        @if (session('error')) Swal.fire({ icon: 'warning', title: 'Perhatian!', text: '{{ session('error') }}', showConfirmButton: true }); @endif
+        @if (session('success')) Swal.fire({ icon: 'success', title: 'Berhasil!', text: @json(session('success')), showConfirmButton: false, timer: 1800, toast: true, position: 'top-end' }); @endif
+        @if (session('error')) Swal.fire({ icon: 'warning', title: 'Perhatian!', text: @json(session('error')), showConfirmButton: true }); @endif
     </script>
 @endsection

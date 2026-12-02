@@ -579,7 +579,16 @@ document.addEventListener("DOMContentLoaded", function() {
                         "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
                     body: JSON.stringify({ device_id: clientDeviceId })
-                }).then(res => res.json()).catch(err => Swal.showValidationMessage(`Gagal: ${err}`));
+                }).then(async res => {
+                    const data = await res.json().catch(() => ({}));
+                    // Jangan tampilkan "Berhasil" bila server menolak (mis. akun sudah terkunci di HP lain)
+                    if (!res.ok || data.status !== 'success') {
+                        const pesan = data.message || (data.errors ? Object.values(data.errors).flat()[0] : 'Perangkat gagal didaftarkan.');
+                        Swal.showValidationMessage(pesan + ' Hubungi admin Diklat bila perlu reset perangkat.');
+                        return false;
+                    }
+                    return data;
+                }).catch(err => Swal.showValidationMessage(`Gagal: ${err}`));
             }
         }).then((result) => {
             if (result.isConfirmed) {
@@ -718,12 +727,12 @@ function initMap() {
 }
 
 @if(session('success')) 
-    Swal.fire({ icon: 'success', title: 'Berhasil', text: '{{ session('success') }}', timer: 2000, showConfirmButton: false }); 
+    Swal.fire({ icon: 'success', title: 'Berhasil', text: @json(session('success')), timer: 2000, showConfirmButton: false }); 
 @endif
 
 @if(session('error'))
     (function() {
-        const errMsg = "{{ session('error') }}";
+        const errMsg = @json(session('error'));
         const isLate = errMsg.includes('Terlambat'); // Deteksi pesan error terlambat
 
         Swal.fire({

@@ -489,7 +489,7 @@
             @if (session('success'))
                 Swal.fire({
                     title: 'Berhasil Terkirim!',
-                    text: '{{ session('success') }}',
+                    text: @json(session('success')),
                     icon: 'success',
                     confirmButtonColor: '#7c1316',
                     confirmButtonText: 'OK'
