@@ -58,6 +58,8 @@ a:hover { color: var(--sd-hover); }
 .text-maroon, .text-primary { color: var(--sd-utama) !important; }
 .bg-maroon, .bg-primary { background-color: var(--sd-utama) !important; color: #fff; }
 .bg-maroon-soft, .bg-primary-subtle { background-color: var(--sd-lembut) !important; }
+/* bg-primary + bg-opacity-xx (latar tipis) jangan jadi maroon solid: teks maroon di atasnya jadi tak terbaca */
+:is(.bg-maroon, .bg-primary):is(.bg-opacity-10, .bg-opacity-25, .bg-opacity-50) { background-color: var(--sd-lembut) !important; color: var(--sd-utama); }
 .border-maroon, .border-primary { border-color: var(--sd-utama) !important; }
 
 /* ---------- Tombol ---------- */

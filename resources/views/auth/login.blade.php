@@ -274,15 +274,16 @@
 <body>
     <div class="login-wrapper">
 
+        @php $dariDaftar = old('_form') === 'register'; @endphp
         {{-- Login Form --}}
-        <div id="loginForm">
+        <div id="loginForm" @if($dariDaftar) style="display: none;" @endif>
             <div class="login-header text-center">
                 <a href="https://sindikat-rsudslg.kedirikab.go.id/">
                     <img class="image-sidebar" src="{{ asset('icon.png') }}" alt="Logo">
                 </a>
             </div>
 
-            @if ($errors->any())
+            @if ($errors->any() && !$dariDaftar)
                 <div class="alert alert-danger py-2 mb-3" style="border-radius: 1rem;">
                     {{ $errors->first() }}
                 </div>
@@ -292,7 +293,7 @@
                 @csrf
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
-                    <input type="email" name="email" class="form-control" placeholder="Email" required>
+                    <input type="email" name="email" class="form-control" placeholder="Email" value="{{ $dariDaftar ? '' : old('email') }}" required>
                 </div>
 
                 <div class="input-group">
@@ -315,26 +316,33 @@
         </div>
 
         {{-- Register Form --}}
-        <div id="registerForm" style="display: none;">
+        <div id="registerForm" @unless($dariDaftar) style="display: none;" @endunless>
             
             <div class="login-header text-center mb-4 mt-4">
                 <h2 class="fw-bold">Daftar</h2>
                 <p class="mb-0">Buat Akun Anda, Mulai Perjalanan Anda</p>
             </div>
 
+            @if ($errors->any() && $dariDaftar)
+                <div class="alert alert-danger py-2 mb-3" style="border-radius: 1rem;">
+                    {{ $errors->first() }}
+                </div>
+            @endif
+
             <form id="actualRegisterForm" action="{{ route('register.post') }}" method="POST">
                 @csrf
+                <input type="hidden" name="_form" value="register">
 
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
-                    <input type="text" name="name" class="form-control" placeholder="NAMA LENGKAP" required 
+                    <input type="text" name="name" class="form-control" placeholder="NAMA LENGKAP" value="{{ old('name') }}" required 
                            style="text-transform: uppercase;" 
                            oninput="this.value = this.value.toUpperCase()">
                 </div>
 
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
-                    <input type="email" name="email" class="form-control" placeholder="Email" required>
+                    <input type="email" name="email" class="form-control" placeholder="Email" value="{{ $dariDaftar ? old('email') : '' }}" required>
                 </div>
 
                 {{-- Input Universitas --}}
@@ -347,7 +355,7 @@
                             <option 
                                 value="{{ $u->id }}" 
                                 data-tanggal-keluar="{{ $u->tanggal_keluar }}"
-                            ):?>
+                                {{ (string) old('mou_id') === (string) $u->id ? 'selected' : '' }}>
                                 {{ $u->nama_universitas }}
                             </option>
                         @endforeach
