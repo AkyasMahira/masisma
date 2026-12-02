@@ -110,18 +110,18 @@
             <table class="table table-hover mb-0">
                 <thead>
                     <tr>
-                        <th class="text-center" width="5%">No</th>
+                        <th class="text-center d-none d-sm-table-cell" width="5%">No</th>
                         @if(auth()->user()->role === 'admin') <th>Mahasiswa</th> @endif
                         <th>Ruangan</th>
                         <th>Periode</th>
-                        <th class="text-center">Durasi</th>
+                        <th class="text-center d-none d-sm-table-cell">Durasi</th>
                         <th class="text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($sequences as $seq)
                     <tr>
-                        <td class="text-center fw-bold text-muted">{{ $loop->iteration }}</td>
+                        <td class="text-center fw-bold text-muted d-none d-sm-table-cell">{{ $loop->iteration }}</td>
                         
                         @if(auth()->user()->role === 'admin')
                             <td><span class="fw-bold">{{ $seq->mahasiswa->nm_mahasiswa ?? '-' }}</span></td>
@@ -139,9 +139,11 @@
                         <td>
                             <div class="fw-bold">{{ \Carbon\Carbon::parse($seq->start_date)->format('d M Y') }}</div>
                             <small class="text-muted">s/d {{ \Carbon\Carbon::parse($seq->end_date)->format('d M Y') }}</small>
+                            {{-- HP: durasi ditaruh di sini agar kolom Aksi muat di layar --}}
+                            <div class="d-sm-none small fw-semibold text-muted">{{ (int) \Carbon\Carbon::parse($seq->start_date)->diffInDays(\Carbon\Carbon::parse($seq->end_date), true) + 1 }} hari</div>
                         </td>
 
-                        <td class="text-center">
+                        <td class="text-center d-none d-sm-table-cell">
                             <span class="badge bg-info bg-opacity-10 text-info">
                                 {{ (int) \Carbon\Carbon::parse($seq->start_date)->diffInDays(\Carbon\Carbon::parse($seq->end_date), true) + 1 }} Hari
                             </span>

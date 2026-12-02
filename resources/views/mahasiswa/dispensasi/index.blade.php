@@ -67,9 +67,9 @@
                         <thead>
                             <tr>
                                 <th class="px-4 py-3">Jenis & Tanggal</th>
-                                <th class="px-4 py-3">Alasan</th>
+                                <th class="px-4 py-3 d-none d-md-table-cell">Alasan</th>
                                 <th class="px-4 py-3 text-center">Status</th>
-                                <th class="px-4 py-3">Respon Admin (Alasan Terima/Tolak)</th>
+                                <th class="px-4 py-3 d-none d-md-table-cell">Respon Admin (Alasan Terima/Tolak)</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -94,10 +94,18 @@
                                     </span>
                                     <br>
                                     <small class="text-muted">ID: #DIS-{{ $item->id }}</small>
+                                    {{-- HP: alasan & catatan admin di sini supaya kolom Status terlihat tanpa geser --}}
+                                    <div class="d-md-none mt-2 small text-dark">{{ Str::limit($item->keterangan, 100) }}</div>
+                                    @if($item->file_path)
+                                        <a href="{{ asset('storage/' . $item->file_path) }}" target="_blank" class="d-md-none text-maroon fw-bold small text-decoration-none"><i class="bi bi-file-earmark-pdf-fill me-1"></i> Lihat Berkas</a>
+                                    @endif
+                                    @if($item->catatan_admin)
+                                        <div class="d-md-none mt-1 small {{ $item->status == 'rejected' ? 'text-danger' : 'text-muted' }}"><b>Catatan:</b> {{ $item->catatan_admin }}</div>
+                                    @endif
                                 </td>
 
                                 {{-- Alasan Mahasiswa & Berkas --}}
-                                <td class="px-4">
+                                <td class="px-4 d-none d-md-table-cell">
                                     <p class="mb-2 small text-dark">{{ Str::limit($item->keterangan, 100) }}</p>
                                     @if($item->file_path)
                                         <a href="{{ asset('storage/' . $item->file_path) }}" target="_blank" class="text-maroon fw-bold small text-decoration-none">
@@ -118,7 +126,7 @@
                                 </td>
 
                                 {{-- Respon Admin (Catatan) --}}
-                                <td class="px-4">
+                                <td class="px-4 d-none d-md-table-cell">
                                     @if($item->catatan_admin)
                                         <div class="note-box {{ $item->status == 'rejected' ? 'note-rejected' : '' }}">
                                             <div class="fw-bold small mb-1">Catatan Admin:</div>
