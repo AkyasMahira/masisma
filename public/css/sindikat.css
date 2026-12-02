@@ -235,7 +235,7 @@ a[class*="btn"], a.nav-link, a.dropdown-item, a.list-group-item, a.badge, a.card
     background: #fcf7f7 !important; color: var(--sd-utama) !important; font-weight: 600 !important; font-size: .9rem;
     border-bottom: 1px solid var(--sd-garis) !important; padding: 12px 20px;
 }
-.content :is(.filter-label, .filter-section label, .filter-card label) {
+.content :is(.filter-label, .filter-section label:not(.btn):not(.form-check-label), .filter-card label:not(.btn):not(.form-check-label)) {
     font-size: .72rem !important; font-weight: 600 !important; color: #6b7280 !important; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px;
 }
 
