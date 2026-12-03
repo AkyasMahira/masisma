@@ -86,34 +86,45 @@ class PengaturanChatbot
             'contents' => $contents,
             'generationConfig' => ['temperature' => 0.6, 'maxOutputTokens' => 1024],
         ];
-        $res = null;
-        for ($coba = 1; $coba <= 2; $coba++) {
-            try {
-                $res = Http::timeout(30)->withHeaders([
-                    'Content-Type' => 'application/json',
-                    'x-goog-api-key' => $token,
-                ])->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", $body);
-            } catch (\Throwable $e) {
-                // Timeout/putus tidak dicoba ulang agar pengguna tidak menunggu terlalu lama
-                return ['ok' => false, 'text' => null, 'error' => 'Koneksi gagal: ' . mb_substr($e->getMessage(), 0, 200)];
+        // Model utama dulu; bila server Gemini sibuk (macet/timeout, 429, 5xx) langsung pindah ke model
+        // cadangan yang ringan supaya pengguna tidak menunggu lama. Token ditolak (401/403) tidak dicoba ulang.
+        $urutan = array_values(array_unique(array_merge([$model], self::MODEL_CADANGAN)));
+        $hasilUtama = null;
+        foreach ($urutan as $i => $m) {
+            $r = self::kirim($token, $m, $body, $i === 0 ? 12 : 15);
+            if ($i === 0) $hasilUtama = $r;
+            if ($r['ok']) {
+                return $r + ['model' => $m, 'cadangan' => $i > 0, 'error_utama' => $i > 0 ? $hasilUtama['error'] : null];
             }
-            // 503 (server Gemini sibuk) / 429 (antre) biasanya sesaat: coba sekali lagi
-            if (in_array($res->status(), [429, 503], true) && $coba === 1) {
-                usleep(1500000);
-                continue;
-            }
-            break;
+            if (empty($r['sibuk'])) break;
         }
+        return $hasilUtama;
+    }
 
+    /** Model ringan yang dipakai otomatis bila model utama sedang sibuk di sisi Google. */
+    public const MODEL_CADANGAN = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite'];
+
+    private static function kirim(string $token, string $model, array $body, int $timeout): array
+    {
+        try {
+            $res = Http::connectTimeout(8)->timeout($timeout)->withHeaders([
+                'Content-Type' => 'application/json',
+                'x-goog-api-key' => $token,
+            ])->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", $body);
+        } catch (\Throwable $e) {
+            $macet = str_contains($e->getMessage(), 'timed out') || str_contains($e->getMessage(), 'error 28');
+            return ['ok' => false, 'text' => null, 'sibuk' => true,
+                'error' => $macet ? "Server Gemini tidak menjawab dalam {$timeout} detik (model {$model} sedang sibuk)." : 'Koneksi gagal: ' . mb_substr($e->getMessage(), 0, 200)];
+        }
         if (!$res->successful()) {
             $msg = $res->json('error.message') ?: mb_substr($res->body(), 0, 200);
-            return ['ok' => false, 'text' => null, 'error' => 'HTTP ' . $res->status() . ': ' . $msg, 'status' => $res->status()];
+            $s = $res->status();
+            return ['ok' => false, 'text' => null, 'status' => $s, 'sibuk' => $s === 429 || $s >= 500,
+                'error' => 'HTTP ' . $s . ': ' . $msg];
         }
-
         $parts = $res->json('candidates.0.content.parts') ?? [];
         $text = trim(implode('', array_map(fn ($p) => $p['text'] ?? '', $parts)));
-        if ($text === '') return ['ok' => false, 'text' => null, 'error' => 'Jawaban AI kosong.'];
-
+        if ($text === '') return ['ok' => false, 'text' => null, 'sibuk' => true, 'error' => 'Jawaban AI kosong.'];
         return ['ok' => true, 'text' => $text, 'error' => null];
     }
 }

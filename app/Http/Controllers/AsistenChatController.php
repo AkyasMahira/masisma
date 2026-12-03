@@ -137,12 +137,17 @@ class AsistenChatController extends Controller
 
         $hasil = PengaturanChatbot::tanya('Jawab hanya dengan kata: OK', [['role' => 'user', 'text' => 'tes']], $uji, $request->model);
         if (!$hasil['ok']) {
-            return back()->withInput($request->except('token'))->withErrors(['token' => 'Token/model ditolak Gemini — ' . $hasil['error']]);
+            $awal = !empty($hasil['sibuk']) ? 'Server Gemini sedang sibuk (semua model), token belum bisa diuji. Coba lagi beberapa menit lagi — ' : 'Token/model ditolak Gemini — ';
+            return back()->withInput($request->except('token'))->withErrors(['token' => $awal . $hasil['error']]);
         }
 
         PengaturanChatbot::simpan($token, $request->model, $request->boolean('aktif'), auth()->id());
         Log::info('Pengaturan chatbot diganti oleh user #' . auth()->id() . ' (model ' . $request->model . ($token ? ', token baru' : '') . ')');
 
+        if (!empty($hasil['cadangan'])) {
+            return back()->with('success', 'Token valid dan pengaturan disimpan. Catatan: model ' . $request->model
+                . ' sedang sibuk di server Google, jadi untuk sementara asisten otomatis memakai model cadangan ' . $hasil['model'] . '.');
+        }
         return back()->with('success', 'Token berhasil diuji ke Gemini dan pengaturan disimpan.');
     }
 
