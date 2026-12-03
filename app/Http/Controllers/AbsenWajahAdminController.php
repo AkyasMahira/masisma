@@ -88,6 +88,15 @@ class AbsenWajahAdminController extends Controller
             ->latest()->limit(60)
             ->get(['id', 'mahasiswa_id', 'type', 'jam_masuk', 'jam_keluar', 'foto_wajah', 'skor_wajah', 'status_wajah', 'created_at']);
 
+        // Ruangan tiap absen: dari jadwal rolling (room_sequences) yang mencakup tanggal shift (tanggal jam masuk)
+        $rolling = \App\Models\RoomSequence::with('ruangan:id,nm_ruangan')->whereIn('mahasiswa_id', $mhs->pluck('id'))->get();
+        foreach ($absen as $a) {
+            $tgl = \Carbon\Carbon::parse($a->jam_masuk ?? $a->created_at)->toDateString();
+            $seq = $rolling->first(fn ($r) => $r->mahasiswa_id == $a->mahasiswa_id
+                && \Carbon\Carbon::parse($r->start_date)->toDateString() <= $tgl && \Carbon\Carbon::parse($r->end_date)->toDateString() >= $tgl);
+            $a->nama_ruangan = optional(optional($seq)->ruangan)->nm_ruangan;
+        }
+
         $ringkas = [
             'cocok' => $absen->where('status_wajah', 'cocok')->count(),
             'belum' => $absen->where('status_wajah', 'tidak_terverifikasi')->count(),

@@ -39,6 +39,7 @@
                 @endif
                 <div class="min-w-0 flex-grow-1">
                     <div class="fw-semibold small">{{ $a->type === 'keluar' ? 'Pulang' : 'Masuk' }} &middot; {{ \Carbon\Carbon::parse($waktu)->translatedFormat('D, d M Y H:i') }}</div>
+                    <div class="small text-muted text-truncate"><i class="bi bi-hospital me-1"></i>{{ $a->nama_ruangan ?? 'Ruangan tidak tercatat di jadwal rolling' }}</div>
                     <div class="small">
                         @if ($a->status_wajah === 'cocok')
                             <span class="text-success">Wajah cocok</span>@if ($a->skor_wajah !== null)<span class="text-muted"> &middot; skor {{ number_format((float) $a->skor_wajah, 2) }}</span>@endif
