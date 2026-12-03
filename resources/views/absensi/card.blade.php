@@ -1000,6 +1000,25 @@ async function kwHitungMundur(detik) {
     KW.hitung.textContent = '';
 }
 
+/** Pesan bila browser tidak memberi akses kamera: arahkan ke browser yang tepat sesuai HP. */
+function kwPesanTanpaKamera() {
+    const ua = navigator.userAgent || '';
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const dalamAplikasi = /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Snapchat|TikTok|musical_ly|Telegram|; wv\)/i.test(ua);
+    let salin = '';
+    try { if (navigator.clipboard) { navigator.clipboard.writeText(location.href); salin = ' Link kartu absen sudah disalin, tinggal tempel di address bar.'; } } catch (e) {}
+    if (!window.isSecureContext) return 'Halaman harus dibuka lewat alamat https:// agar kamera bisa dipakai.';
+    if (ios && (dalamAplikasi || /CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua))) {
+        return 'Browser ini di iPhone tidak memberi akses kamera. Cek Pengaturan iPhone > ' + (/CriOS/.test(ua) ? 'Chrome' : 'aplikasi browser ini') + ' > Kamera harus AKTIF, lalu buka ulang. Bila tetap gagal, buka kartu absen ini lewat SAFARI.' + salin
+            + ' Bila lalu muncul "Perangkat Salah", minta admin Diklat reset perangkat (sekali saja).';
+    }
+    if (dalamAplikasi) {
+        return 'Link ini terbuka di dalam aplikasi (WhatsApp/Instagram/dll) yang tidak mengizinkan kamera. Buka di ' + (ios ? 'Safari' : 'Chrome')
+            + ': ketuk menu ⋮ / ••• lalu pilih "Buka di ' + (ios ? 'Safari' : 'Chrome') + '".' + salin;
+    }
+    return 'Browser ini tidak mendukung kamera. Perbarui browser, atau buka kartu absen di ' + (ios ? 'Safari' : 'Chrome') + '.' + salin;
+}
+
 /** Ambil foto: jumlahDepan foto lurus + 1 foto menoleh. */
 async function kwAmbil(judul, jumlahDepan) {
     KW.batal = false;
@@ -1011,7 +1030,7 @@ async function kwAmbil(judul, jumlahDepan) {
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         kwTutup();
-        throw new Error('Browser ini tidak mendukung kamera. Buka di Chrome/Safari terbaru.');
+        throw new Error(kwPesanTanpaKamera());
     }
     try {
         KW.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
