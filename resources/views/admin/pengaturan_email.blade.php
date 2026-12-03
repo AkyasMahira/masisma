@@ -84,7 +84,7 @@
 
 @push('styles')
 <style>
-    .pe-wrap { max-width: 1000px; margin: 8px auto 24px; }
+    .pe-wrap { width: 100%; margin: 8px 0 24px; }
     .pe-head { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
     .pe-head h1 { font-size: 1.3rem; font-weight: 700; margin: 0; }
     .pe-head p { margin: 2px 0 0; color: #777; font-size: .9rem; }

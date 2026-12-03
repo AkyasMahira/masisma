@@ -122,7 +122,7 @@
 
 @push('styles')
 <style>
-    .pe-wrap { max-width: 1100px; margin: 8px auto 24px; }
+    .pe-wrap { width: 100%; margin: 8px 0 24px; }
     .pe-head { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
     .pe-head h1 { font-size: 1.3rem; font-weight: 700; margin: 0; }
     .pe-head p { margin: 2px 0 0; color: #777; font-size: .9rem; }
@@ -141,17 +141,17 @@
     .pe-panduan li { margin-bottom: 4px; }
     .form-check-input:checked { background-color: #7c1316; border-color: #7c1316; }
     .form-range::-webkit-slider-thumb { background: #7c1316; }
-    .aw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+    .aw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
     .aw-item { display: block; width: 100%; background: #fff; border: 1px solid #f1e4e4; border-radius: 14px; padding: 14px 8px 10px; text-align: center; min-width: 0; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
     .aw-item:hover, .aw-item:focus-visible { border-color: #d9a5a7; box-shadow: 0 6px 18px rgba(124, 19, 22, .10); transform: translateY(-2px); outline: none; }
-    .aw-item img, .aw-kosong { display: block; width: 76px; height: 76px; margin: 0 auto; object-fit: cover; border-radius: 50%; background: #f6f0f0; border: 3px solid #fcf0f1; }
+    .aw-item img, .aw-kosong { display: block; width: 104px; height: 104px; margin: 0 auto; object-fit: cover; border-radius: 50%; background: #f6f0f0; border: 3px solid #fcf0f1; }
     .aw-kosong { display: grid; place-items: center; font-size: 1.8rem; color: #c9b5b5; }
-    .aw-nama { font-weight: 600; font-size: .76rem; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1f2937; }
-    .aw-item small { color: #999; font-size: .68rem; }
+    .aw-nama { font-weight: 600; font-size: .82rem; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1f2937; }
+    .aw-item small { color: #999; font-size: .72rem; }
     @media (max-width: 575.98px) {
         .aw-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
         .aw-item { padding: 10px 4px 8px; }
-        .aw-item img, .aw-kosong { width: 60px; height: 60px; }
+        .aw-item img, .aw-kosong { width: 72px; height: 72px; }
     }
     /* modal riwayat */
     .awr-head { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
