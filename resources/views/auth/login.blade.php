@@ -343,6 +343,15 @@
                 </div>
 
                 <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-gender-ambiguous"></i></span>
+                    <select name="jenis_kelamin" class="form-select" required>
+                        <option value="" {{ old('jenis_kelamin') ? '' : 'selected' }}>Pilih Jenis Kelamin</option>
+                        <option value="L" {{ old('jenis_kelamin') === 'L' ? 'selected' : '' }}>Laki-laki</option>
+                        <option value="P" {{ old('jenis_kelamin') === 'P' ? 'selected' : '' }}>Perempuan</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
                     <input type="email" name="email" class="form-control" placeholder="Email" value="{{ $dariDaftar ? old('email') : '' }}" required>
                 </div>

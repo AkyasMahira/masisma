@@ -213,12 +213,15 @@ public function resetPassword(Request $request)
             // 1. Validasi Input (Custom Bahasa Indonesia)
             $request->validate([
                 'name'          => 'required|string|max:255',
+                'jenis_kelamin' => 'required|in:L,P',
                 'email'         => 'required|string|email|max:255|unique:users',
                 'password'      => 'required|string|min:6|confirmed',
                 'program_studi' => 'required|string|max:255',
                 'mou_id'        => 'required|exists:mous,id',
             ], [
                 'name.required'      => 'Nama lengkap wajib diisi.',
+                'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
+                'jenis_kelamin.in'   => 'Jenis kelamin tidak valid.',
                 'email.required'     => 'Email wajib diisi.',
                 'email.email'        => 'Format email tidak valid.',
                 'email.unique'       => 'Email ini sudah terdaftar. Silakan Login saja.',
@@ -243,6 +246,7 @@ public function resetPassword(Request $request)
 
 $user = User::create([
     'name'          => strtoupper($request->name),
+    'jenis_kelamin' => $request->jenis_kelamin,
     'email'         => $request->email,
     'password'      => Hash::make($request->password),
     'role'          => 'user',

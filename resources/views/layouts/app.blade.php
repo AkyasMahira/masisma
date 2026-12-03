@@ -278,6 +278,7 @@
     </script>
 
     @include('partials.sweetalert')
+    @include('partials.asisten_chat')
     @stack('scripts')
     @yield('scripts')
 </body>
