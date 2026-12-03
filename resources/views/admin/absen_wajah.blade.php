@@ -166,6 +166,12 @@
     .awr-foto { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 10px; object-fit: cover; border: 2px solid #e5e7eb; display: grid; place-items: center; color: #9ca3af; background: #f9fafb; }
     .awr-foto.ok { border-color: #22c55e; } .awr-foto.warn { border-color: #f59e0b; }
     .min-w-0 { min-width: 0; }
+    .awr-row:has(a[href]) { cursor: pointer; } .awr-row:has(a[href]):hover { background: #fdf4f4; }
+    .aw-lb { position: fixed; inset: 0; z-index: 2000; background: rgba(17,17,17,.82); display: flex; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
+    .aw-lb[hidden] { display: none; }
+    .aw-lb-box { background: #fff; border-radius: 18px; overflow: hidden; max-width: 380px; width: 100%; }
+    .aw-lb-box img { width: 100%; display: block; background: #f3f4f6; }
+    .aw-lb-cap { padding: 10px 14px; font-weight: 600; font-size: .88rem; }
 </style>
 @endpush
 
@@ -186,6 +192,20 @@
                     .then(function (h) { isi.innerHTML = h; })
                     .catch(function () { isi.innerHTML = '<div class="alert alert-danger small mb-0">Gagal memuat riwayat. Muat ulang halaman lalu coba lagi.</div>'; });
             });
+        });
+        // Klik selfie di riwayat -> tampil besar di atas modal
+        var lb = document.createElement('div');
+        lb.className = 'aw-lb'; lb.hidden = true;
+        lb.innerHTML = '<div class="aw-lb-box"><img alt="Selfie absen"><div class="aw-lb-cap"></div></div>';
+        document.body.appendChild(lb);
+        lb.addEventListener('click', function () { lb.hidden = true; });
+        isi.addEventListener('click', function (e) {
+            var a = e.target.closest('.awr-row');
+            if (!a || !a.querySelector('a[href]')) return;
+            e.preventDefault();
+            lb.querySelector('img').src = a.querySelector('a[href]').href;
+            lb.querySelector('.aw-lb-cap').textContent = a.querySelector('.fw-semibold').textContent;
+            lb.hidden = false;
         });
     })();
 </script>

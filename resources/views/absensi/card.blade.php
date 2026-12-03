@@ -217,6 +217,19 @@
         .h-sub { font-size: 0.75rem; color: var(--text-sub); }
         .h-time { font-weight: 700; font-size: 0.85rem; color: var(--text-main); }
         .h-info { flex: 1; min-width: 0; }
+        .h-klik { cursor: pointer; border-radius: 12px; transition: background .15s; }
+        .h-klik:active, .h-klik:hover { background: #fdf4f4; }
+        .h-klik .h-time::after { content: "\F285"; font-family: bootstrap-icons; font-weight: 400; color: #c9b5b5; margin-left: 6px; font-size: .75rem; }
+        .sf-overlay { position: fixed; inset: 0; z-index: 3000; background: rgba(17,17,17,.82); display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .sf-overlay[hidden] { display: none; }
+        .sf-box { background: #fff; border-radius: 20px; overflow: hidden; width: 100%; max-width: 360px; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+        .sf-box img { width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block; background: #f3f4f6; }
+        .sf-cap { padding: 12px 16px 14px; }
+        .sf-cap b { display: block; font-size: .95rem; }
+        .sf-cap small { color: var(--text-sub); font-size: .78rem; }
+        .sf-st { display: inline-block; margin-top: 6px; font-size: .72rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+        .sf-st.ok { background: #dcfce7; color: #15803d; } .sf-st.warn { background: #fef3c7; color: #b45309; }
+        .sf-tutup { position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.9); font-size: 1.2rem; }
         .h-selfie { width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; overflow: hidden; border: 2px solid #22c55e; display: block; }
         .h-selfie.warn { border-color: #f59e0b; }
         .h-selfie img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -483,11 +496,19 @@
         <div class="section-title">Riwayat Aktivitas @if(count($riwayat))<span class="wj-jml">{{ count($riwayat) }} absen sejak awal</span>@endif</div>
 
         @forelse($riwayat as $log)
-            <div class="h-item">
-                @if($bolehFoto && $log->foto_wajah)
-                    <a href="{{ route('absensi.foto_wajah', $log) }}" target="_blank" rel="noopener" class="h-selfie {{ $log->status_wajah === 'cocok' ? 'ok' : 'warn' }}" title="{{ $log->status_wajah === 'cocok' ? 'Wajah cocok' : 'Belum terverifikasi' }}">
+            @php
+                $adaFoto = $bolehFoto && $log->foto_wajah;
+                $jamLog = $log->type == 'masuk' ? ($log->jam_masuk ? \Carbon\Carbon::parse($log->jam_masuk)->format('H:i') : '-') : ($log->jam_keluar ? \Carbon\Carbon::parse($log->jam_keluar)->format('H:i') : '-');
+            @endphp
+            <div class="h-item {{ $adaFoto ? 'h-klik' : '' }}" @if($adaFoto) role="button" tabindex="0"
+                 data-foto="{{ route('absensi.foto_wajah', $log) }}"
+                 data-judul="{{ $log->type == 'masuk' ? 'Absen Masuk' : 'Absen Pulang' }} · {{ $jamLog }}"
+                 data-tgl="{{ \Carbon\Carbon::parse($log->created_at)->translatedFormat('l, d F Y') }}"
+                 data-status="{{ $log->status_wajah === 'cocok' ? 'ok' : 'warn' }}" @endif>
+                @if($adaFoto)
+                    <span class="h-selfie {{ $log->status_wajah === 'cocok' ? 'ok' : 'warn' }}">
                         <img src="{{ route('absensi.foto_wajah', $log) }}" alt="Selfie" loading="lazy">
-                    </a>
+                    </span>
                 @else
                 <div class="h-icon {{ $log->type == 'masuk' ? 'bg-in' : 'bg-out' }}">
                     <i class="bi {{ $log->type == 'masuk' ? 'bi-arrow-down-right' : 'bi-arrow-up-right' }}"></i>
@@ -517,6 +538,35 @@
             </div>
         @endforelse
     </div>
+
+    {{-- Pop-up selfie absen (klik baris riwayat) --}}
+    <div id="sf-overlay" class="sf-overlay" hidden>
+        <button type="button" class="sf-tutup" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+        <div class="sf-box">
+            <img id="sf-img" alt="Selfie absen">
+            <div class="sf-cap"><b id="sf-judul"></b><small id="sf-tgl"></small><br><span id="sf-st" class="sf-st"></span></div>
+        </div>
+    </div>
+    <script>
+    (function () {
+        var ov = document.getElementById('sf-overlay');
+        if (!ov) return;
+        function buka(el) {
+            document.getElementById('sf-img').src = el.dataset.foto;
+            document.getElementById('sf-judul').textContent = el.dataset.judul;
+            document.getElementById('sf-tgl').textContent = el.dataset.tgl;
+            var st = document.getElementById('sf-st');
+            st.className = 'sf-st ' + el.dataset.status;
+            st.textContent = el.dataset.status === 'ok' ? 'Wajah cocok' : 'Wajah belum terverifikasi';
+            ov.hidden = false;
+        }
+        document.querySelectorAll('.h-klik').forEach(function (el) {
+            el.addEventListener('click', function () { buka(el); });
+            el.addEventListener('keydown', function (e) { if (e.key === 'Enter') buka(el); });
+        });
+        ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.sf-tutup')) ov.hidden = true; });
+    })();
+    </script>
 
     {{-- BOTTOM NAV --}}
     <div class="bottom-nav">
