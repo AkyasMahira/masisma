@@ -19,6 +19,9 @@ class Absensi extends Model
         'longitude',
         'keterangan',
         'location_accuracy',
+        'foto_wajah',
+        'skor_wajah',
+        'status_wajah',
     ];
 
     protected $casts = [

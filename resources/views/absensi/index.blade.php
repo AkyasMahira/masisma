@@ -199,6 +199,7 @@
                         <th>Mahasiswa & Instansi</th>
                         <th>Ruangan</th>
                         <th class="text-center">Status</th>
+                        <th class="text-center">Wajah</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -237,10 +238,11 @@
                                     </span>
                                 @endif
                             </td>
+                            <td class="text-center">@include('partials.foto_wajah_absen', ['a' => $a])</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="text-center py-5">
+                            <td colspan="6" class="text-center py-5">
                                 <i class="bi bi-search display-4 text-muted mb-3 opacity-25"></i>
                                 <h6 class="text-muted fw-bold">Data tidak ditemukan</h6>
                                 <p class="text-muted small">Coba sesuaikan kata kunci atau filter Anda.</p>

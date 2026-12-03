@@ -112,6 +112,8 @@ Route::get('/sertifikat/peserta/{id}/{hash}', [KegiatanPesertaController::class,
 Route::get('/absensi/{token}', [AbsensiController::class, 'card'])->name('absensi.card');
 Route::post('/absensi/{token}/toggle', [AbsensiController::class, 'toggle'])->name('absensi.toggle');
 Route::post('/absensi/{token}/register-device', [AbsensiController::class, 'registerDevice'])->name('absensi.register_device');
+Route::post('/absensi/{token}/daftar-wajah', [AbsensiController::class, 'daftarWajah'])->name('absensi.daftar_wajah');
+Route::get('/absensi/foto-wajah/{absensi}', [AbsensiController::class, 'fotoWajah'])->middleware('auth')->name('absensi.foto_wajah');
 // Self-service backdate pulang DINONAKTIFKAN: lupa pulang wajib lewat Dispensasi Lupa Pulang (ACC Karu = 90%).
 // Route::post('/absensi/{token}/backdate-pulang', [AbsensiController::class, 'backdatePulang'])->name('absensi.backdate_pulang');
 
@@ -119,6 +121,10 @@ Route::post('/absensi/{token}/register-device', [AbsensiController::class, 'regi
 // 1. ROUTES UNTUK USER LOGIN (UMUM)
 // =========================================================================
 Route::middleware(['auth'])->group(function () {
+    // Asisten chat Sindi/Dika (semua role yang login). Throttle per akun (semua user lewat 1 NAT IP).
+    Route::post('/asisten/kirim', [\App\Http\Controllers\AsistenChatController::class, 'kirim'])->name('asisten.kirim')->middleware('throttle:15,1');
+    Route::post('/asisten/reset', [\App\Http\Controllers\AsistenChatController::class, 'reset'])->name('asisten.reset');
+    Route::post('/akun/jenis-kelamin', [\App\Http\Controllers\AsistenChatController::class, 'simpanJenisKelamin'])->name('akun.jenis_kelamin');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Ganti password akun sendiri
@@ -596,6 +602,12 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/pengaturan-email', [\App\Http\Controllers\PengaturanEmailController::class, 'index'])->name('admin.pengaturan_email');
     Route::put('/admin/pengaturan-email', [\App\Http\Controllers\PengaturanEmailController::class, 'update'])->name('admin.pengaturan_email.update')->middleware('throttle:10,1');
     Route::post('/admin/pengaturan-email/tes', [\App\Http\Controllers\PengaturanEmailController::class, 'tes'])->name('admin.pengaturan_email.tes')->middleware('throttle:5,1');
+    Route::get('/admin/absen-wajah', [\App\Http\Controllers\AbsenWajahAdminController::class, 'index'])->name('admin.absen_wajah');
+    Route::put('/admin/absen-wajah', [\App\Http\Controllers\AbsenWajahAdminController::class, 'update'])->name('admin.absen_wajah.update');
+    Route::delete('/admin/absen-wajah/{wajah}', [\App\Http\Controllers\AbsenWajahAdminController::class, 'reset'])->name('admin.absen_wajah.reset');
+    Route::get('/admin/absen-wajah/{wajah}/foto', [\App\Http\Controllers\AbsenWajahAdminController::class, 'foto'])->name('admin.absen_wajah.foto');
+    Route::get('/admin/pengaturan-chatbot', [\App\Http\Controllers\AsistenChatController::class, 'pengaturan'])->name('admin.pengaturan_chatbot');
+    Route::put('/admin/pengaturan-chatbot', [\App\Http\Controllers\AsistenChatController::class, 'simpanPengaturan'])->name('admin.pengaturan_chatbot.update')->middleware('throttle:10,1');
 });
 
 Route::middleware(['auth', 'admin'])->prefix('diklat')->name('diklat.')->group(function () {

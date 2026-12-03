@@ -277,6 +277,8 @@ class InstansiController extends Controller
                     'ruangan' => optional($ruang)->nm_ruangan ?: optional($m->ruangan)->nm_ruangan,
                     'shift'   => $shift ?: ($ruang && $ruang->kategori !== 'shift' ? ($tglC->dayOfWeekIso == 5 ? 'Jumat' : 'Reguler') : null),
                     'masuk'   => $masuk && $masuk->jam_masuk ? Carbon::parse($masuk->jam_masuk)->format('H:i') : null,
+                    'absen_masuk'  => $masuk,
+                    'absen_pulang' => $keluar,
                     'pulang'  => $keluar && $keluar->jam_keluar ? Carbon::parse($keluar->jam_keluar)->format('H:i') : null,
                     'pulang_besok' => $keluar && $keluar->jam_keluar && Carbon::parse($keluar->jam_keluar)->toDateString() !== $tgl,
                     'status'  => $status,

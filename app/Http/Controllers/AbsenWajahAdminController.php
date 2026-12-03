@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Absensi;
+use App\Models\Mahasiswa;
+use App\Models\WajahTerdaftar;
+use App\Support\AbsenWajah;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+
+/** Admin: pengaturan absen wajah, daftar wajah terdaftar, reset pendaftaran. */
+class AbsenWajahAdminController extends Controller
+{
+    public function index(Request $request)
+    {
+        $cari = trim((string) $request->query('cari', ''));
+
+        $wajah = WajahTerdaftar::with('user:id,name,email')
+            ->when($cari !== '', fn ($q) => $q->whereHas('user', fn ($u) => $u->where('name', 'like', "%{$cari}%")->orWhere('email', 'like', "%{$cari}%")))
+            ->latest()->paginate(24)->withQueryString();
+
+        $aktifIds = Mahasiswa::where('status', Mahasiswa::STATUS_ACTIVE)->pluck('user_id')->filter()->unique();
+        $sudah = WajahTerdaftar::whereIn('user_id', $aktifIds)->count();
+
+        $hariIni = now()->toDateString();
+        $statHariIni = Absensi::whereDate('created_at', $hariIni)->whereNotNull('status_wajah')
+            ->selectRaw('status_wajah, count(*) t')->groupBy('status_wajah')->pluck('t', 'status_wajah');
+
+        $d = AbsenWajah::baca();
+        return view('admin.absen_wajah', [
+            'aktif' => AbsenWajah::aktif(),
+            'ambang' => AbsenWajah::ambang(),
+            'wajib' => AbsenWajah::wajib(),
+            'wajibMulai' => AbsenWajah::wajibMulai() ?? (AbsenWajah::aktif() ? null : now()->addWeek()->toDateString()),
+            'layananHidup' => AbsenWajah::sehat(),
+            'adaToken' => (bool) config('services.wajah.token'),
+            'wajah' => $wajah,
+            'cari' => $cari,
+            'jumlahAktif' => $aktifIds->count(),
+            'jumlahSudah' => $sudah,
+            'statHariIni' => $statHariIni,
+            'diubahAt' => $d['diubah_at'] ?? null,
+        ]);
+    }
+
+    public function update(Request $request)
+    {
+        $request->validate([
+            'aktif' => 'nullable|boolean',
+            'ambang' => 'required|numeric|min:0.25|max:0.8',
+            'wajib_mulai' => 'nullable|date_format:Y-m-d',
+        ], ['wajib_mulai.date_format' => 'Format tanggal wajib tidak valid.']);
+        $aktif = $request->boolean('aktif');
+        if ($aktif && !AbsenWajah::sehat()) {
+            return back()->withErrors(['aktif' => 'Layanan wajah tidak berjalan / tidak bisa dihubungi. Jalankan face-service dulu sebelum mengaktifkan.']);
+        }
+        $wajibMulai = $request->filled('wajib_mulai') ? $request->wajib_mulai : null;
+        AbsenWajah::simpan($aktif, (float) $request->ambang, auth()->id(), $wajibMulai);
+        Log::info('Pengaturan absen wajah diubah oleh user #' . auth()->id() . ': aktif=' . ($aktif ? 1 : 0) . ' ambang=' . $request->ambang . ' wajib_mulai=' . ($wajibMulai ?? '-'));
+
+        if (!$aktif) return back()->with('success', 'Absen wajah dinonaktifkan. Absen kembali hanya dengan lokasi + HP terdaftar.');
+        if ($wajibMulai && $wajibMulai > now()->toDateString()) {
+            return back()->with('success', 'Absen wajah AKTIF (masa transisi). Mahasiswa wajib daftar wajah; absen dengan selfie boleh dipilih sampai wajib mulai ' . \Carbon\Carbon::parse($wajibMulai)->translatedFormat('d F Y') . '.');
+        }
+        return back()->with('success', 'Absen wajah AKTIF dan WAJIB. Mahasiswa harus daftar wajah dan absen dengan selfie.');
+    }
+
+    /** Hapus pendaftaran wajah (mis. salah orang / wajah berubah) -> mahasiswa daftar ulang dari kartu absen. */
+    public function reset(WajahTerdaftar $wajah)
+    {
+        if ($wajah->foto_path) Storage::disk('local')->delete($wajah->foto_path);
+        $nama = optional($wajah->user)->name;
+        $wajah->delete();
+        Log::info('Pendaftaran wajah user #' . $wajah->user_id . ' direset oleh admin #' . auth()->id());
+
+        return back()->with('success', 'Pendaftaran wajah ' . $nama . ' dihapus. Ia bisa mendaftar ulang dari kartu absen.');
+    }
+
+    public function foto(WajahTerdaftar $wajah)
+    {
+        abort_unless($wajah->foto_path && Storage::disk('local')->exists($wajah->foto_path), 404);
+        return Storage::disk('local')->response($wajah->foto_path, null, ['Cache-Control' => 'private, max-age=3600']);
+    }
+}

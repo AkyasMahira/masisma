@@ -113,8 +113,8 @@
                             <td class="text-muted small">{{ $r['prodi'] ?: '-' }}</td>
                             <td>{{ $r['ruangan'] ?: '-' }}</td>
                             <td>{{ $r['shift'] ?: '-' }}</td>
-                            <td class="text-center jam">{{ $r['masuk'] ?: '–' }}</td>
-                            <td class="text-center jam">{{ $r['pulang'] ?: '–' }}@if($r['pulang_besok'])<small class="text-muted fw-normal"> (+1)</small>@endif</td>
+                            <td class="text-center jam">{{ $r['masuk'] ?: '–' }}@if(!empty($r['absen_masuk']->foto_wajah))<div class="mt-1">@include('partials.foto_wajah_absen', ['a' => $r['absen_masuk']])</div>@endif</td>
+                            <td class="text-center jam">{{ $r['pulang'] ?: '–' }}@if($r['pulang_besok'])<small class="text-muted fw-normal"> (+1)</small>@endif @if(!empty($r['absen_pulang']->foto_wajah))<div class="mt-1">@include('partials.foto_wajah_absen', ['a' => $r['absen_pulang']])</div>@endif</td>
                             <td><span class="pill {{ $STATUS[$r['status']][1] }}"><i class="bi {{ $STATUS[$r['status']][2] }}"></i>{{ $STATUS[$r['status']][0] }}</span></td>
                             <td class="small text-muted">{{ $r['ket'] }}</td>
                         </tr>

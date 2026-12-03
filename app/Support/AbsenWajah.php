@@ -1,0 +1,273 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\User;
+use App\Models\WajahTerdaftar;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/**
+ * Absen wajah: pengaturan (storage/app/pengaturan_absen_wajah.json), panggilan ke face-service,
+ * pendaftaran template wajah, dan verifikasi selfie + liveness (tolehkan kepala) saat absen.
+ *
+ * Liveness: dari 5 titik wajah, r = (x_hidung - x_tengah_mata) / jarak_mata.
+ * Wajah asli (3D) yang menoleh mengubah r secara nyata; foto/kertas yang diputar hampir tidak.
+ * Arah toleh diacak server per kunjungan sehingga rekaman lama sulit dipakai ulang.
+ */
+class AbsenWajah
+{
+    public const AMBANG_DEFAULT = 0.40;   // cosine SFace (rekomendasi OpenCV 0.363)
+    public const AMBANG_TOLEH = 0.10;      // perubahan r minimal saat menoleh
+    public const AMBANG_SAMA_TOLEH = 0.25; // foto toleh vs foto depan harus orang yang sama
+    public const AMBANG_KONSISTEN = 0.55;  // antar foto depan saat pendaftaran
+
+    // ------------------------------------------------------------------ pengaturan
+
+    private static function path(): string
+    {
+        return storage_path('app/pengaturan_absen_wajah.json');
+    }
+
+    public static function baca(): array
+    {
+        $f = self::path();
+        $d = is_file($f) ? json_decode((string) @file_get_contents($f), true) : null;
+        return is_array($d) ? $d : [];
+    }
+
+    /** Default NONAKTIF: absen tetap seperti biasa sampai admin menyalakan. */
+    public static function aktif(): bool
+    {
+        return (bool) (self::baca()['aktif'] ?? false);
+    }
+
+    public static function ambang(): float
+    {
+        $a = (float) (self::baca()['ambang'] ?? self::AMBANG_DEFAULT);
+        return ($a >= 0.25 && $a <= 0.8) ? $a : self::AMBANG_DEFAULT;
+    }
+
+    /**
+     * Tanggal absen wajah mulai WAJIB (Y-m-d). Sebelum tanggal ini = masa transisi:
+     * mahasiswa wajib sudah daftar wajah, tetapi boleh memilih absen dengan/tanpa selfie.
+     */
+    public static function wajibMulai(): ?string
+    {
+        $t = (string) (self::baca()['wajib_mulai'] ?? '');
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $t) ? $t : null;
+    }
+
+    /** Absen wajib memakai selfie (aktif dan masa transisi sudah lewat). */
+    public static function wajib(): bool
+    {
+        if (!self::aktif()) return false;
+        $t = self::wajibMulai();
+        return $t === null || now()->toDateString() >= $t;
+    }
+
+    public static function simpan(bool $aktif, float $ambang, $olehUserId, ?string $wajibMulai = null): void
+    {
+        $d = ['aktif' => $aktif, 'ambang' => round($ambang, 3), 'wajib_mulai' => $wajibMulai, 'diubah_at' => now()->toDateTimeString(), 'diubah_oleh' => $olehUserId];
+        @mkdir(dirname(self::path()), 0775, true);
+        file_put_contents(self::path(), json_encode($d, JSON_PRETTY_PRINT), LOCK_EX);
+    }
+
+    // ------------------------------------------------------------------ layanan
+
+    public static function sehat(): bool
+    {
+        try {
+            return (bool) Http::timeout(3)->get(rtrim(config('services.wajah.url'), '/') . '/sehat')->json('ok');
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Kirim satu gambar ke face-service.
+     * @return array ['ok'=>true, 'embedding'=>[...], 'landmark'=>[...]] | ['ok'=>false,'kode'=>..,'pesan'=>..]
+     */
+    public static function embed(string $base64): array
+    {
+        try {
+            $res = Http::timeout(15)
+                ->withHeaders(['X-Token' => (string) config('services.wajah.token')])
+                ->post(rtrim(config('services.wajah.url'), '/') . '/embed', ['gambar' => $base64]);
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'kode' => 'layanan_mati', 'pesan' => 'Layanan wajah tidak bisa dihubungi.'];
+        }
+        $j = $res->json();
+        if (!is_array($j)) return ['ok' => false, 'kode' => 'layanan_mati', 'pesan' => 'Layanan wajah tidak merespons dengan benar.'];
+        if ($res->status() === 401) return ['ok' => false, 'kode' => 'layanan_mati', 'pesan' => 'Token layanan wajah salah.'];
+        return $j;
+    }
+
+    public static function cosinus(array $a, array $b): float
+    {
+        $dot = 0.0; $na = 0.0; $nb = 0.0;
+        $n = min(count($a), count($b));
+        for ($i = 0; $i < $n; $i++) {
+            $dot += $a[$i] * $b[$i];
+            $na += $a[$i] * $a[$i];
+            $nb += $b[$i] * $b[$i];
+        }
+        return ($na > 0 && $nb > 0) ? $dot / (sqrt($na) * sqrt($nb)) : 0.0;
+    }
+
+    /** Rasio posisi hidung terhadap tengah mata (negatif/positif = menoleh). */
+    public static function rasioToleh(array $landmark): ?float
+    {
+        $a = $landmark['mata_a'] ?? null; $b = $landmark['mata_b'] ?? null; $h = $landmark['hidung'] ?? null;
+        if (!$a || !$b || !$h) return null;
+        $jarak = abs($a[0] - $b[0]);
+        if ($jarak < 1) return null;
+        return ($h[0] - ($a[0] + $b[0]) / 2) / $jarak;
+    }
+
+    /**
+     * Cek gerakan menoleh. Gambar dari kamera depan TIDAK dicerminkan: menoleh ke KIRI pengguna
+     * membuat hidung bergeser ke kanan gambar (r naik); ke KANAN -> r turun.
+     */
+    public static function cekToleh(array $depan, array $toleh, string $arah): array
+    {
+        $r0 = self::rasioToleh($depan['landmark'] ?? []);
+        $r1 = self::rasioToleh($toleh['landmark'] ?? []);
+        if ($r0 === null || $r1 === null) return ['ok' => false, 'delta' => null];
+        $delta = $r1 - $r0;
+        $ok = $arah === 'kiri' ? $delta >= self::AMBANG_TOLEH : $delta <= -self::AMBANG_TOLEH;
+        return ['ok' => $ok, 'delta' => round($delta, 3), 'r0' => round($r0, 3), 'r1' => round($r1, 3)];
+    }
+
+    public static function arahAcak(): string
+    {
+        return random_int(0, 1) ? 'kiri' : 'kanan';
+    }
+
+    public static function labelArah(string $arah): string
+    {
+        return $arah === 'kiri' ? 'KIRI' : 'KANAN';
+    }
+
+    // ------------------------------------------------------------------ pendaftaran
+
+    /**
+     * Daftarkan wajah dari 2 foto depan + 1 foto toleh.
+     * @return array ['ok'=>bool, 'pesan'=>string]
+     */
+    public static function daftar(User $user, array $fotoDepan, string $fotoToleh, string $arah): array
+    {
+        if (WajahTerdaftar::where('user_id', $user->id)->exists()) {
+            return ['ok' => false, 'pesan' => 'Wajah akun ini sudah terdaftar. Hubungi admin Diklat bila perlu daftar ulang.'];
+        }
+
+        $hasil = [];
+        foreach ($fotoDepan as $i => $b64) {
+            $h = self::embed($b64);
+            if (!($h['ok'] ?? false)) return ['ok' => false, 'pesan' => $h['pesan'] ?? 'Foto tidak valid.'];
+            $hasil[] = $h;
+        }
+        $tol = self::embed($fotoToleh);
+        if (!($tol['ok'] ?? false)) return ['ok' => false, 'pesan' => 'Foto saat menoleh: ' . ($tol['pesan'] ?? 'tidak valid.')];
+
+        $konsisten = self::cosinus($hasil[0]['embedding'], $hasil[1]['embedding']);
+        if ($konsisten < self::AMBANG_KONSISTEN) {
+            return ['ok' => false, 'pesan' => 'Foto tidak konsisten (wajah berubah/bergerak). Ulangi dengan wajah tetap di tengah.'];
+        }
+        if (self::cosinus($hasil[0]['embedding'], $tol['embedding']) < self::AMBANG_SAMA_TOLEH) {
+            return ['ok' => false, 'pesan' => 'Wajah saat menoleh berbeda dengan wajah depan. Ulangi.'];
+        }
+        $toleh = self::cekToleh($hasil[0], $tol, $arah);
+        self::logKalibrasi('daftar', $user->id, $toleh, $konsisten);
+        if (!$toleh['ok']) {
+            return ['ok' => false, 'pesan' => 'Gerakan menoleh ke ' . self::labelArah($arah) . ' tidak terdeteksi. Ulangi dan tolehkan kepala lebih jelas.'];
+        }
+
+        // Template = rata-rata embedding foto depan, dinormalisasi
+        $n = count($hasil[0]['embedding']);
+        $rata = array_fill(0, $n, 0.0);
+        foreach ($hasil as $h) foreach ($h['embedding'] as $k => $v) $rata[$k] += $v / count($hasil);
+        $norma = sqrt(array_sum(array_map(fn ($v) => $v * $v, $rata))) ?: 1.0;
+        $rata = array_map(fn ($v) => round($v / $norma, 6), $rata);
+
+        $path = self::simpanFoto($fotoDepan[0], 'wajah_referensi');
+        WajahTerdaftar::create([
+            'user_id' => $user->id,
+            'embedding' => $rata,
+            'foto_path' => $path,
+            'skor_konsistensi' => round($konsisten, 4),
+            'persetujuan_at' => now(),
+        ]);
+
+        return ['ok' => true, 'pesan' => 'Wajah berhasil didaftarkan.'];
+    }
+
+    // ------------------------------------------------------------------ verifikasi absen
+
+    /**
+     * Verifikasi selfie absen.
+     * @return array ['ok'=>bool, 'pesan'=>?, 'status'=>'cocok'|'tidak_terverifikasi', 'skor'=>?]  (foto disimpan pemanggil saat absen tercatat)
+     */
+    public static function verifikasi(User $user, string $fotoDepan, string $fotoToleh, string $arah): array
+    {
+        $tpl = WajahTerdaftar::where('user_id', $user->id)->first();
+        if (!$tpl) return ['ok' => false, 'pesan' => 'Wajah belum didaftarkan. Daftarkan wajah dulu di kartu absen.'];
+
+        $depan = self::embed($fotoDepan);
+
+        // Layanan wajah mati: absen tetap diterima tapi ditandai, supaya tidak memblokir semua peserta.
+        if (($depan['kode'] ?? null) === 'layanan_mati') {
+            Log::error('Absen wajah: layanan mati (user #' . $user->id . '): ' . ($depan['pesan'] ?? ''));
+            return ['ok' => true, 'status' => 'tidak_terverifikasi', 'skor' => null];
+        }
+        if (!($depan['ok'] ?? false)) return ['ok' => false, 'pesan' => $depan['pesan'] ?? 'Foto tidak valid.'];
+
+        $skor = self::cosinus($tpl->embedding, $depan['embedding']);
+        if ($skor < self::ambang()) {
+            Log::warning('Absen wajah TIDAK COCOK user #' . $user->id . ' skor ' . round($skor, 3));
+            return ['ok' => false, 'pesan' => 'Wajah tidak cocok dengan wajah terdaftar. Pastikan pencahayaan cukup dan wajah tidak tertutup, lalu coba lagi.', 'skor' => $skor];
+        }
+
+        $tol = self::embed($fotoToleh);
+        if (!($tol['ok'] ?? false)) return ['ok' => false, 'pesan' => 'Foto saat menoleh: ' . ($tol['pesan'] ?? 'tidak valid.')];
+        if (self::cosinus($depan['embedding'], $tol['embedding']) < self::AMBANG_SAMA_TOLEH) {
+            return ['ok' => false, 'pesan' => 'Wajah saat menoleh berbeda dengan wajah depan. Ulangi.'];
+        }
+        $toleh = self::cekToleh($depan, $tol, $arah);
+        self::logKalibrasi('absen', $user->id, $toleh, $skor);
+        if (!$toleh['ok']) {
+            return ['ok' => false, 'pesan' => 'Gerakan menoleh ke ' . self::labelArah($arah) . ' tidak terdeteksi. Ulangi dan tolehkan kepala lebih jelas.'];
+        }
+
+        return ['ok' => true, 'status' => 'cocok', 'skor' => round($skor, 4)];
+    }
+
+    // ------------------------------------------------------------------ util
+
+    /** Simpan JPEG (base64) ke disk local (tidak bisa diakses publik). */
+    public static function simpanFoto(string $base64, string $folder): ?string
+    {
+        $bin = base64_decode(Str::after($base64, ','), true);
+        if ($bin === false || strlen($bin) < 100 || strlen($bin) > 3 * 1024 * 1024) return null;
+        $info = @getimagesizefromstring($bin);
+        if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) return null;
+        $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2]];
+        $path = $folder . '/' . now()->format('Y/m') . '/' . Str::uuid() . '.' . $ext;
+        Storage::disk('local')->put($path, $bin);
+        return $path;
+    }
+
+    /** Validasi kasar data URL / base64 gambar dari form. */
+    public static function base64Valid($v): bool
+    {
+        return is_string($v) && strlen($v) > 200 && strlen($v) < 4 * 1024 * 1024
+            && preg_match('#^(data:image/(jpeg|png|webp);base64,)?[A-Za-z0-9+/=\r\n]+$#', $v);
+    }
+
+    private static function logKalibrasi(string $jenis, int $userId, array $toleh, float $skor): void
+    {
+        Log::info("Absen wajah [$jenis] user #$userId skor=" . round($skor, 3) . ' toleh=' . json_encode($toleh));
+    }
+}

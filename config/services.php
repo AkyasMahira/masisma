@@ -35,6 +35,12 @@ return [
         'key' => env('GEMINI_API_KEY'),
     ],
 
+    // Layanan pencocok wajah (face-service/app.py) untuk absen wajah; hanya di 127.0.0.1
+    'wajah' => [
+        'url' => env('FACE_SERVICE_URL', 'http://127.0.0.1:8099'),
+        'token' => env('FACE_SERVICE_TOKEN'),
+    ],
+
     // API data pegawai (orientasi pegawai) & API SLG Survei (rekomendasi pelatihan)
     'masdayat' => [
         'url' => env('MASDAYAT_API_URL', 'http://192.168.244.104/masdayat/api/v1'),

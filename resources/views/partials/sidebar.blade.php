@@ -51,6 +51,16 @@
                     <span class="sidebar-text">Pengaturan Email</span>
                 </a>
 
+                <a class="nav-link animate-item {{ request()->is('admin/absen-wajah*') ? 'active' : '' }}" href="{{ route('admin.absen_wajah') }}">
+                    <i class="bi bi-person-bounding-box"></i>
+                    <span class="sidebar-text">Absen Wajah</span>
+                </a>
+
+                <a class="nav-link animate-item {{ request()->is('admin/pengaturan-chatbot*') ? 'active' : '' }}" href="{{ route('admin.pengaturan_chatbot') }}">
+                    <i class="bi bi-robot"></i>
+                    <span class="sidebar-text">Pengaturan Chatbot</span>
+                </a>
+
                 <a class="nav-link animate-item {{ request()->is('admin/pengajuan*') ? 'active' : '' }}" href="{{ route('admin.pengajuan.index') }}">
                     <i class="bi bi-hourglass-split"></i>
                     <span class="sidebar-text">Pengajuan User</span>

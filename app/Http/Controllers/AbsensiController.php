@@ -148,7 +148,18 @@ class AbsensiController extends Controller
                 'scheduleInfo' => 'Memuat...',
                 'shiftCalendar' => [],
                 'error_state' => null,
+                // Absen wajah (aktif bila dinyalakan admin)
+                'wajahAktif' => \App\Support\AbsenWajah::aktif(),
+                'wajahTerdaftar' => \App\Models\WajahTerdaftar::where('user_id', $mhsUser->id)->exists(),
+                'arahToleh' => null,
+                'wajahWajib' => \App\Support\AbsenWajah::wajib(),
+                'wajahWajibMulai' => \App\Support\AbsenWajah::wajibMulai(),
             ];
+            if ($data['wajahAktif']) {
+                // Arah toleh diacak tiap halaman dibuka; dipakai sekali saat absen/daftar wajah
+                $data['arahToleh'] = \App\Support\AbsenWajah::arahAcak();
+                session(['absen_wajah_arah.' . $mahasiswa->id => $data['arahToleh']]);
+            }
 
             if ($mahasiswa->status !== 'aktif') {
                 $data['error_state'] = 'Akun Nonaktif / Masa Magang Selesai.';
@@ -285,6 +296,34 @@ if (!$request->filled('lat') || !$request->filled('lng')) {
 if (!$this->isInRsudArea($request->lat, $request->lng, self::RADIUS_ABSEN)) {
     return back()->with('error', 'Gagal: Anda berada di luar jangkauan RSUD SLG. Silakan mendekat ke area rumah sakit.');
 }
+
+        // Verifikasi wajah (selfie + toleh) bila absen wajah diaktifkan admin
+        $dataWajah = [];
+        $pakaiWajah = \App\Support\AbsenWajah::aktif()
+            && (\App\Support\AbsenWajah::wajib() || $request->filled('wajah_depan') || $request->filled('wajah_toleh'));
+        if (\App\Support\AbsenWajah::aktif() && !\App\Models\WajahTerdaftar::where('user_id', $user->id)->exists()) {
+            return back()->with('error', 'Daftarkan wajah Anda dulu sebelum absen.');
+        }
+        if (\App\Support\AbsenWajah::aktif() && !$pakaiWajah) {
+            // Masa transisi: mahasiswa memilih absen tanpa selfie
+            $dataWajah = ['status_wajah' => 'tanpa_wajah'];
+        }
+        if ($pakaiWajah) {
+            // Batasi percobaan per mahasiswa (bukan per IP: semua user lewat 1 NAT IP)
+            $kunciCoba = 'absen-wajah:' . $mahasiswa->id;
+            if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($kunciCoba, 10)) {
+                return back()->with('error', 'Terlalu banyak percobaan verifikasi wajah. Tunggu ' . ceil(\Illuminate\Support\Facades\RateLimiter::availableIn($kunciCoba) / 60) . ' menit lalu coba lagi.');
+            }
+            \Illuminate\Support\Facades\RateLimiter::hit($kunciCoba, 600);
+            $arah = session()->pull('absen_wajah_arah.' . $mahasiswa->id);
+            if (!$arah) return back()->with('error', 'Sesi kamera kedaluwarsa. Muat ulang halaman lalu coba lagi.');
+            if (!\App\Support\AbsenWajah::base64Valid($request->input('wajah_depan')) || !\App\Support\AbsenWajah::base64Valid($request->input('wajah_toleh'))) {
+                return back()->with('error', 'Foto wajah belum diambil. Izinkan kamera lalu coba lagi.');
+            }
+            $cekWajah = \App\Support\AbsenWajah::verifikasi($user, $request->input('wajah_depan'), $request->input('wajah_toleh'), $arah);
+            if (!$cekWajah['ok']) return back()->with('error', 'Verifikasi wajah gagal: ' . $cekWajah['pesan']);
+            $dataWajah = ['skor_wajah' => $cekWajah['skor'], 'status_wajah' => $cekWajah['status']];
+        }
         $now = Carbon::now();
         $today = $now->toDateString();
      $lastAbsen = Absensi::where('mahasiswa_id', $mahasiswa->id)->latest()->first();
@@ -372,6 +411,7 @@ if (!$isCheckout) {
             }
 
             // 6. SIMPAN
+            if ($pakaiWajah) $dataWajah['foto_wajah'] = \App\Support\AbsenWajah::simpanFoto($request->input('wajah_depan'), 'absen_wajah');
             $durasi = (int) $jamMasuk->diffInMinutes($now, true);
             Absensi::create([
                 'mahasiswa_id' => $mahasiswa->id,
@@ -383,7 +423,7 @@ if (!$isCheckout) {
                 'latitude' => $request->lat,
                 'longitude' => $request->lng,
                 'location_accuracy' => $request->acc,
-            ]);
+            ] + $dataWajah);
 
             return back()->with('success', $dariDispenPending
                 ? 'Absen PULANG Berhasil. Jam masuk menunggu ACC dispensasi terlambat.'
@@ -439,6 +479,7 @@ if (!$isCheckout) {
             return back()->with('error', 'Gagal: Di luar jangkauan RSUD.');
         }
 
+        if ($pakaiWajah) $dataWajah['foto_wajah'] = \App\Support\AbsenWajah::simpanFoto($request->input('wajah_depan'), 'absen_wajah');
         Absensi::create([
             'mahasiswa_id' => $mahasiswa->id,
             'jam_masuk' => $now,
@@ -447,7 +488,7 @@ if (!$isCheckout) {
             'latitude' => $request->lat,
             'longitude' => $request->lng,
             'location_accuracy' => $request->acc,
-        ]);
+        ] + $dataWajah);
 
         return back()->with('success', 'Absen MASUK Berhasil.');
     }
@@ -515,6 +556,78 @@ if (!$isCheckout) {
         ]);
 
         return back()->with('success', 'Absen pulang (lupa checkout) untuk ' . $jamMasuk->isoFormat('D MMM') . ' berhasil dicatat (jam pulang: ' . $jamKeluar->format('H:i') . ').');
+    }
+
+    // =========================================================================
+    // ABSEN WAJAH: pendaftaran template & tampil foto
+    // =========================================================================
+    public function daftarWajah(Request $request, $token)
+    {
+        $request->validate([
+            'device_id' => ['required', 'string', 'max:100'],
+            'persetujuan' => 'accepted',
+            'depan' => 'required|array|size:2',
+        ], ['persetujuan.accepted' => 'Centang persetujuan penggunaan data wajah dulu.']);
+
+        $mahasiswa = Mahasiswa::with('user')->where('share_token', $token)->firstOrFail();
+        $user = $mahasiswa->user;
+        if (!$user) return response()->json(['ok' => false, 'pesan' => 'Akun tidak ditemukan.'], 404);
+        $kunciCoba = 'daftar-wajah:' . $mahasiswa->id;
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($kunciCoba, 10)) {
+            return response()->json(['ok' => false, 'pesan' => 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.'], 429);
+        }
+        \Illuminate\Support\Facades\RateLimiter::hit($kunciCoba, 600);
+
+        // Hanya dari HP yang sudah dikunci ke akun ini
+        if (!$user->device_id || !hash_equals((string) $user->device_id, (string) $request->device_id)) {
+            return response()->json(['ok' => false, 'pesan' => 'Daftarkan wajah dari HP yang sudah dikunci ke akun ini.'], 403);
+        }
+        if (!\App\Support\AbsenWajah::aktif()) {
+            return response()->json(['ok' => false, 'pesan' => 'Absen wajah belum diaktifkan admin.'], 400);
+        }
+        $arah = session()->pull('absen_wajah_arah.' . $mahasiswa->id);
+        if (!$arah) return response()->json(['ok' => false, 'pesan' => 'Sesi kamera kedaluwarsa. Muat ulang halaman.'], 419);
+
+        $depan = array_values($request->input('depan'));
+        $toleh = $request->input('toleh');
+        foreach (array_merge($depan, [$toleh]) as $f) {
+            if (!\App\Support\AbsenWajah::base64Valid($f)) return response()->json(['ok' => false, 'pesan' => 'Foto tidak valid. Ulangi.'], 422);
+        }
+
+        $hasil = \App\Support\AbsenWajah::daftar($user, $depan, $toleh, $arah);
+        // Arah baru untuk percobaan berikutnya (tanpa muat ulang halaman)
+        $arahBaru = \App\Support\AbsenWajah::arahAcak();
+        session(['absen_wajah_arah.' . $mahasiswa->id => $arahBaru]);
+
+        return response()->json($hasil + ['arah_baru' => $arahBaru], $hasil['ok'] ? 200 : 422);
+    }
+
+    /** Foto selfie absen. Boleh dilihat: admin, pemilik, karu ruangan terkait, kampus asal. */
+    public function fotoWajah(Absensi $absensi)
+    {
+        abort_unless($absensi->foto_wajah, 404);
+        $mhs = Mahasiswa::find($absensi->mahasiswa_id);
+        abort_unless($mhs && $this->bolehLihatWajah(auth()->user(), $mhs, $absensi->created_at), 403);
+        abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->exists($absensi->foto_wajah), 404);
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($absensi->foto_wajah, null, [
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
+    }
+
+    private function bolehLihatWajah($u, Mahasiswa $mhs, $tanggal = null): bool
+    {
+        if (!$u) return false;
+        if ($u->role === 'admin' || $mhs->user_id === $u->id) return true;
+        if ($u->role === 'instansi') return $u->mou_id && (int) $u->mou_id === (int) $mhs->mou_id;
+        if ($u->role === 'ruangan') {
+            $ruangan = \App\Models\Ruangan::where('user_id', $u->id)->first();
+            if (!$ruangan) return false;
+            $tgl = $tanggal ? Carbon::parse($tanggal)->toDateString() : now()->toDateString();
+            return RoomSequence::where('mahasiswa_id', $mhs->id)->where('ruangan_id', $ruangan->id)
+                ->where('start_date', '<=', $tgl)->where('end_date', '>=', $tgl)->exists();
+        }
+        return false;
     }
 
     // =========================================================================
@@ -821,6 +934,8 @@ public function getShiftTimes($shift, $refDate, $roomId) {
     }
 
     private function isInRsudArea($lat, $lng, $rad) {
+        // Hanya untuk uji di komputer developer (APP_ENV=lokal); tidak pernah berlaku di server produksi
+        if (app()->environment('lokal')) return true;
         if (empty($lat) || empty($lng)) return false;
         $earthRadius = 6371000;
         $dLat = deg2rad($this->rsudLat - $lat);

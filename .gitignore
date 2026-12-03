@@ -21,3 +21,9 @@ yarn-error.log
 # script deploy lokal (berisi detail server, jangan di-commit)
 deploy.sh
 panduan-mahasiswa/video/
+
+# Layanan wajah lokal & env uji lokal
+face-service/.venv/
+face-service/models/*.onnx
+face-service/__pycache__/
+.env.lokal

@@ -31,6 +31,7 @@ class Kernel extends ConsoleKernel
         //    hari ini, recalculate kuota, dan keluarkan dari ruangan bila periode habis.
         //    (sebelumnya command ini tidak pernah dijadwalkan sehingga data ruangan basi)
         $schedule->command('room:sync')->dailyAt('00:10');
+        $schedule->command('wajah:bersihkan')->dailyAt('01:30');
     }
 
     /**

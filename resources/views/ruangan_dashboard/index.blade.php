@@ -225,6 +225,11 @@
                             @else
                                 <div class="status-badge status-idle"><i class="bi bi-calendar-minus"></i> Bukan Jadwal</div>
                             @endif
+                            @if(!empty($mhs->foto_hari_ini) && $mhs->foto_hari_ini->isNotEmpty())
+                                <div class="d-flex gap-1 mt-1">
+                                    @foreach($mhs->foto_hari_ini as $fa)@include('partials.foto_wajah_absen', ['a' => $fa])@endforeach
+                                </div>
+                            @endif
                             @if(!empty($mhs->rolling))
                                 @php
                                     $rl = $mhs->rolling;

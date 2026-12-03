@@ -323,6 +323,34 @@
                 <div><strong>Perangkat Salah!</strong><br>Gunakan perangkat yang pertama kali didaftarkan.</div>
             </div>
 
+            {{-- 2b. Daftar Wajah (absen wajah aktif & belum punya template) --}}
+            @if($wajahAktif && !$wajahTerdaftar)
+            <div id="wajah-daftar-ui" class="wd-card" style="display:none;">
+                <div class="wd-head">
+                    <div class="wd-ikon"><i class="bi bi-person-bounding-box"></i></div>
+                    <div>
+                        <div class="wd-judul">Daftarkan Wajah Dulu</div>
+                        <div class="wd-sub">Wajib sekali sebelum bisa absen (±10 detik). Ganti wajah lewat admin Diklat.</div>
+                    </div>
+                </div>
+                @if(!$wajahWajib && $wajahWajibMulai)
+                    <div class="wd-info"><i class="bi bi-calendar-check"></i> Mulai <b>{{ \Carbon\Carbon::parse($wajahWajibMulai)->translatedFormat('d F Y') }}</b> absen wajib memakai selfie.</div>
+                @endif
+                <div class="wd-langkah">
+                    <div><span>1</span><i class="bi bi-brightness-high"></i>Tempat terang, tanpa masker</div>
+                    <div><span>2</span><i class="bi bi-person"></i>Lihat lurus ke kamera</div>
+                    <div><span>3</span><i class="bi bi-arrow-left-right"></i>Toleh sesuai petunjuk</div>
+                </div>
+                <label class="wd-setuju">
+                    <input type="checkbox" id="wajah-setuju">
+                    <span>Saya setuju foto wajah saya disimpan dan diproses oleh RSUD SLG hanya untuk verifikasi absensi selama masa magang, dan dihapus setelah tidak diperlukan.</span>
+                </label>
+                <button type="button" id="btn-daftar-wajah" class="wd-btn" disabled>
+                    <i class="bi bi-camera-fill"></i> Daftarkan Wajah
+                </button>
+            </div>
+            @endif
+
             {{-- 3. Attendance Ready --}}
             <div id="attendance-ui" style="display: none;">
                 @if(!$dispensasiAktif) 
@@ -361,6 +389,22 @@
                         <input type="hidden" name="lng" id="geo-lng">
                         <input type="hidden" name="acc" id="geo-acc">
                         <input type="hidden" name="device_id" id="input-device-id">
+                        @if($wajahAktif)
+                            <input type="hidden" name="wajah_depan" id="wajah-depan">
+                            <input type="hidden" name="wajah_toleh" id="wajah-toleh">
+                            @if($wajahWajib)
+                                <div class="wd-pilih wd-pilih-wajib"><i class="bi bi-shield-check"></i><div><b>Absen dengan verifikasi wajah</b><small>Siapkan wajah: selfie lurus lalu menoleh.</small></div></div>
+                            @else
+                                <label class="wd-pilih" for="pakai-wajah">
+                                    <i class="bi bi-person-bounding-box"></i>
+                                    <div>
+                                        <b>Pakai verifikasi wajah</b>
+                                        <small>Boleh dimatikan sampai {{ \Carbon\Carbon::parse($wajahWajibMulai)->subDay()->translatedFormat('d M') }}. Mulai {{ \Carbon\Carbon::parse($wajahWajibMulai)->translatedFormat('d M') }} wajib.</small>
+                                    </div>
+                                    <span class="wd-saklar"><input type="checkbox" id="pakai-wajah" checked><span></span></span>
+                                </label>
+                            @endif
+                        @endif
 
                         @php 
                             $btnState = ($absenHariIni && $absenHariIni->type === 'masuk') ? 'keluar' : 'masuk'; 
@@ -437,6 +481,79 @@
             <i class="bi bi-arrow-repeat"></i>
         </a>
     </div>
+
+    @if($wajahAktif)
+    {{-- OVERLAY KAMERA WAJAH --}}
+    <div id="kamera-wajah" class="kw-overlay" hidden>
+        <div class="kw-box">
+            <div class="kw-judul"><i class="bi bi-shield-lock"></i> <span id="kw-judul">Verifikasi Wajah</span></div>
+            <div class="kw-bingkai-wrap">
+                <div class="kw-panah kw-panah-kiri" id="kw-panah-kiri"><i class="bi bi-chevron-double-left"></i></div>
+                <div class="kw-bingkai" id="kw-bingkai">
+                    <video id="kw-video" playsinline muted autoplay></video>
+                    <div class="kw-hitung" id="kw-hitung"></div>
+                </div>
+                <div class="kw-panah kw-panah-kanan" id="kw-panah-kanan"><i class="bi bi-chevron-double-right"></i></div>
+            </div>
+            <div class="kw-petunjuk" id="kw-petunjuk">Menyiapkan kamera...</div>
+            <div class="kw-langkah"><span id="kw-l1"></span><span id="kw-l2"></span><span id="kw-l3"></span></div>
+            <button type="button" class="kw-batal" id="kw-batal">Batal</button>
+        </div>
+        <canvas id="kw-kanvas" hidden></canvas>
+    </div>
+    <style>
+        .kw-overlay { position: fixed; inset: 0; z-index: 3000; background: radial-gradient(circle at 50% 35%, #3a0b0d 0%, #14060a 70%); display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .kw-overlay[hidden] { display: none; }
+        .kw-box { width: 100%; max-width: 380px; text-align: center; color: #fff; }
+        .kw-judul { font-weight: 700; font-size: 1rem; margin-bottom: 18px; display: inline-flex; gap: 8px; align-items: center; background: rgba(255,255,255,.08); padding: 6px 16px; border-radius: 999px; }
+        .kw-bingkai-wrap { display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .kw-bingkai { position: relative; width: 240px; height: 300px; flex: 0 0 240px; border-radius: 50% / 45%; overflow: hidden; border: 4px solid rgba(255,255,255,.85); transition: border-color .3s, box-shadow .3s; background: #000; box-shadow: 0 0 0 8px rgba(255,255,255,.06); }
+        .kw-bingkai.kw-ok { border-color: #22c55e; box-shadow: 0 0 0 8px rgba(34,197,94,.18); }
+        .kw-bingkai.kw-gerak { border-color: #f59e0b; box-shadow: 0 0 0 8px rgba(245,158,11,.2); }
+        .kw-panah { width: 34px; font-size: 1.8rem; color: #fbbf24; opacity: 0; transition: opacity .3s; }
+        .kw-panah.on { opacity: 1; }
+        .kw-panah-kiri.on { animation: kwGeserKiri .8s ease-in-out infinite; }
+        .kw-panah-kanan.on { animation: kwGeserKanan .8s ease-in-out infinite; }
+        @keyframes kwGeserKiri { 50% { transform: translateX(-6px); } }
+        @keyframes kwGeserKanan { 50% { transform: translateX(6px); } }
+        .wd-card { display: flex; flex-direction: column; gap: 12px; background: #fff; border: 1px solid #f1dede; border-radius: 18px; padding: 18px; box-shadow: 0 8px 24px rgba(124,19,22,.08); color: #3b1a1b; }
+        .wd-head { display: flex; gap: 12px; align-items: center; }
+        .wd-ikon { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 14px; background: linear-gradient(135deg, #7c1316, #b3262b); color: #fff; display: grid; place-items: center; font-size: 1.5rem; }
+        .wd-judul { font-weight: 800; font-size: 1rem; color: #7c1316; }
+        .wd-sub { font-size: .78rem; color: #8a6b6c; }
+        .wd-info { font-size: .78rem; background: #FFF8EB; border: 1px solid #FCE3B0; color: #8a5a00; border-radius: 10px; padding: 8px 10px; }
+        .wd-langkah { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .wd-langkah div { position: relative; background: #fbf5f5; border-radius: 12px; padding: 14px 6px 10px; font-size: .7rem; line-height: 1.25; text-align: center; color: #5c3a3b; }
+        .wd-langkah i { display: block; font-size: 1.3rem; color: #7c1316; margin-bottom: 4px; }
+        .wd-langkah span { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); width: 18px; height: 18px; border-radius: 50%; background: #7c1316; color: #fff; font-size: .65rem; font-weight: 700; display: grid; place-items: center; }
+        .wd-setuju { display: flex; gap: 8px; font-size: .72rem; align-items: flex-start; color: #6b5354; margin: 0; cursor: pointer; }
+        .wd-setuju input { margin-top: 2px; accent-color: #7c1316; width: 16px; height: 16px; flex: 0 0 16px; }
+        .wd-btn { background: linear-gradient(135deg, #7c1316, #a3191d); border: none; color: #fff; padding: 12px 20px; border-radius: 12px; width: 100%; font-weight: 700; display: flex; gap: 8px; align-items: center; justify-content: center; transition: opacity .2s; }
+        .wd-btn:disabled { opacity: .45; }
+        .wd-catatan { font-size: .68rem; color: #a08a8b; text-align: center; margin-top: -4px; }
+        .wd-pilih { display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #f1dede; border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; cursor: pointer; text-align: left; }
+        .wd-pilih > i { font-size: 1.4rem; color: #7c1316; }
+        .wd-pilih div { flex: 1; min-width: 0; }
+        .wd-pilih b { display: block; font-size: .82rem; color: #3b1a1b; }
+        .wd-pilih small { display: block; font-size: .68rem; color: #8a6b6c; line-height: 1.3; }
+        .wd-pilih-wajib { cursor: default; background: #f0fdf4; border-color: #bbf7d0; }
+        .wd-pilih-wajib > i { color: #16a34a; }
+        .wd-saklar { position: relative; width: 44px; height: 24px; flex: 0 0 44px; }
+        .wd-saklar input { opacity: 0; width: 0; height: 0; position: absolute; }
+        .wd-saklar span { position: absolute; inset: 0; background: #d6c9ca; border-radius: 999px; transition: background .2s; }
+        .wd-saklar span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+        .wd-saklar input:checked + span { background: #16a34a; }
+        .wd-saklar input:checked + span::after { transform: translateX(20px); }
+        .kw-bingkai video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        .kw-hitung { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 4rem; font-weight: 800; color: rgba(255, 255, 255, .85); text-shadow: 0 2px 12px rgba(0, 0, 0, .6); pointer-events: none; }
+        .kw-petunjuk { margin: 16px 0 10px; font-size: 1rem; font-weight: 600; min-height: 48px; }
+        .kw-petunjuk b { color: #fbbf24; font-size: 1.15rem; }
+        .kw-langkah { display: flex; gap: 6px; justify-content: center; margin-bottom: 18px; }
+        .kw-langkah span { width: 34px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .25); }
+        .kw-langkah span.on { background: #22c55e; }
+        .kw-batal { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, .5); padding: 8px 26px; border-radius: 999px; }
+    </style>
+    @endif
 
     {{-- LOADER OVERLAY --}}
     <div id="loader" class="loader">
@@ -549,9 +666,14 @@ document.addEventListener("DOMContentLoaded", function() {
                 regUI.style.display = 'flex';
             } else {
                 if (dbDeviceId === clientDeviceId) {
-                    attendanceUI.style.display = 'block';
-                    if(inputDeviceId) inputDeviceId.value = clientDeviceId;
-                    initMap();
+                    const daftarWajahUI = document.getElementById('wajah-daftar-ui');
+                    if (daftarWajahUI) {
+                        daftarWajahUI.style.display = 'flex';
+                    } else {
+                        attendanceUI.style.display = 'block';
+                        if(inputDeviceId) inputDeviceId.value = clientDeviceId;
+                        initMap();
+                    }
                 } else {
                     mismatchUI.style.display = 'flex';
                 }
@@ -617,8 +739,10 @@ function initMap() {
 
     const RSUD_LAT = -7.82159559;
     const RSUD_LNG = 112.05786417;
-    const MAX_RADIUS = {{ \App\Http\Controllers\AbsensiController::RADIUS_ABSEN }};   // sama dengan validasi server
-    const AKURASI_MAKS = 200;
+    // Mode uji (APP_ENV=lokal, hanya di komputer developer): GPS tidak dibatasi
+    const MODE_UJI = @json(app()->environment('lokal'));
+    const MAX_RADIUS = MODE_UJI ? 1e9 : {{ \App\Http\Controllers\AbsensiController::RADIUS_ABSEN }};   // sama dengan validasi server
+    const AKURASI_MAKS = MODE_UJI ? 1e9 : 200;
 
     const map = L.map('location-map', { zoomControl: false, dragging: false }).setView([RSUD_LAT, RSUD_LNG], 16);
     // Peta dasar OpenStreetMap (CARTO kini mewajibkan API key -> peta kosong "API KEY REQUIRED")
@@ -689,6 +813,9 @@ function initMap() {
 
     function error(err) {
         console.warn(`ERROR(${err.code}): ${err.message}`);
+        if (MODE_UJI && !terbaik) {   // komputer tanpa GPS: pakai titik RSUD
+            return success({ coords: { latitude: RSUD_LAT, longitude: RSUD_LNG, accuracy: 10 }, timestamp: Date.now() });
+        }
         let errMsg = "Klik 'Izinkan Lokasi' di browser";
         
         if(err.code === 1) errMsg = "Izin lokasi ditolak. Cek setelan browser.";
@@ -725,6 +852,171 @@ function initMap() {
         statusTxt.innerHTML = `<span class="text-danger">Browser tidak mendukung GPS</span>`;
     }
 }
+
+@if($wajahAktif)
+// ===================== ABSEN WAJAH =====================
+const KW = {
+    arah: @json($arahToleh),
+    overlay: document.getElementById('kamera-wajah'),
+    video: document.getElementById('kw-video'),
+    kanvas: document.getElementById('kw-kanvas'),
+    bingkai: document.getElementById('kw-bingkai'),
+    petunjuk: document.getElementById('kw-petunjuk'),
+    hitung: document.getElementById('kw-hitung'),
+    stream: null,
+    batal: false,
+};
+const tunda = ms => new Promise(r => setTimeout(r, ms));
+
+function kwTutup() {
+    if (KW.stream) KW.stream.getTracks().forEach(t => t.stop());
+    KW.stream = null;
+    KW.overlay.hidden = true;
+    kwPanah(null);
+}
+function kwPanah(arah) {
+    document.getElementById('kw-panah-kiri').classList.toggle('on', arah === 'kiri');
+    document.getElementById('kw-panah-kanan').classList.toggle('on', arah === 'kanan');
+}
+document.getElementById('kw-batal').addEventListener('click', () => { KW.batal = true; kwTutup(); });
+
+function kwFoto() {
+    const v = KW.video, c = KW.kanvas;
+    const lebar = 480, tinggi = Math.round(lebar * (v.videoHeight / v.videoWidth || 0.75));
+    c.width = lebar; c.height = tinggi;
+    c.getContext('2d').drawImage(v, 0, 0, lebar, tinggi);   // TIDAK dicerminkan (server menghitung arah dari gambar asli)
+    return c.toDataURL('image/jpeg', 0.85);
+}
+
+function kwLangkah(n) {
+    ['kw-l1', 'kw-l2', 'kw-l3'].forEach((id, i) => document.getElementById(id).classList.toggle('on', i < n));
+}
+
+async function kwHitungMundur(detik) {
+    for (let i = detik; i > 0; i--) {
+        if (KW.batal) throw new Error('batal');
+        KW.hitung.textContent = i;
+        await tunda(700);
+    }
+    KW.hitung.textContent = '';
+}
+
+/** Ambil foto: jumlahDepan foto lurus + 1 foto menoleh. */
+async function kwAmbil(judul, jumlahDepan) {
+    KW.batal = false;
+    document.getElementById('kw-judul').textContent = judul;
+    KW.petunjuk.textContent = 'Menyiapkan kamera...';
+    KW.bingkai.className = 'kw-bingkai';
+    kwLangkah(0);
+    KW.overlay.hidden = false;
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        kwTutup();
+        throw new Error('Browser ini tidak mendukung kamera. Buka di Chrome/Safari terbaru.');
+    }
+    try {
+        KW.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    } catch (e) {
+        kwTutup();
+        throw new Error(e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Izinkan kamera di setelan browser lalu coba lagi.' : 'Kamera tidak bisa dibuka (' + e.name + ').');
+    }
+    KW.video.srcObject = KW.stream;
+    await new Promise(r => { if (KW.video.readyState >= 2) r(); else KW.video.onloadeddata = () => r(); });
+    await tunda(400);
+
+    const depan = [];
+    KW.petunjuk.innerHTML = 'Lihat <b>lurus</b> ke kamera, wajah di tengah lingkaran';
+    await kwHitungMundur(3);
+    for (let i = 0; i < jumlahDepan; i++) {
+        depan.push(kwFoto());
+        KW.bingkai.classList.add('kw-ok');
+        kwLangkah(i + 1);
+        if (i < jumlahDepan - 1) await tunda(600);
+    }
+
+    KW.bingkai.className = 'kw-bingkai kw-gerak';
+    KW.petunjuk.innerHTML = 'Sekarang tolehkan kepala pelan ke <b>' + (KW.arah === 'kiri' ? '⬅ KIRI' : 'KANAN ➡') + '</b>';
+    kwPanah(KW.arah);
+    await kwHitungMundur(2);
+    if (KW.batal) throw new Error('batal');
+    const toleh = kwFoto();
+    kwPanah(null);
+    kwLangkah(3);
+    KW.bingkai.className = 'kw-bingkai kw-ok';
+    KW.petunjuk.textContent = 'Memeriksa wajah...';
+    await tunda(300);
+    kwTutup();
+    return { depan, toleh };
+}
+
+// Absen masuk/pulang: ambil selfie dulu, baru kirim form
+(function () {
+    const form = document.getElementById('absen-form');
+    if (!form) return;
+    let siapKirim = false;
+    // Masa transisi: pilihan pakai/tidak verifikasi wajah, diingat di HP ini
+    const pakai = document.getElementById('pakai-wajah');
+    if (pakai) {
+        if (localStorage.getItem('sindikat_pakai_wajah') === '0') pakai.checked = false;
+        pakai.addEventListener('change', () => localStorage.setItem('sindikat_pakai_wajah', pakai.checked ? '1' : '0'));
+    }
+    form.addEventListener('submit', async function (e) {
+        if (siapKirim) return;
+        if (pakai && !pakai.checked) {
+            document.getElementById('wajah-depan').value = '';
+            document.getElementById('wajah-toleh').value = '';
+            return; // kirim biasa tanpa selfie
+        }
+        e.preventDefault();
+        try {
+            const foto = await kwAmbil('Verifikasi Wajah', 1);
+            document.getElementById('wajah-depan').value = foto.depan[0];
+            document.getElementById('wajah-toleh').value = foto.toleh;
+            siapKirim = true;
+            document.getElementById('loader').style.display = 'flex';
+            form.submit();
+        } catch (err) {
+            if (err.message !== 'batal') Swal.fire({ icon: 'error', title: 'Kamera', text: err.message, confirmButtonColor: '#7c1316' });
+        }
+    });
+})();
+
+// Pendaftaran wajah
+(function () {
+    const btn = document.getElementById('btn-daftar-wajah');
+    if (!btn) return;
+    const setuju = document.getElementById('wajah-setuju');
+    setuju.addEventListener('change', () => { btn.disabled = !setuju.checked; });
+    btn.addEventListener('click', async function () {
+        let foto;
+        try {
+            foto = await kwAmbil('Pendaftaran Wajah', 2);
+        } catch (err) {
+            if (err.message !== 'batal') Swal.fire({ icon: 'error', title: 'Kamera', text: err.message, confirmButtonColor: '#7c1316' });
+            return;
+        }
+        Swal.fire({ title: 'Mendaftarkan wajah...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        try {
+            const res = await fetch(@json(route('absensi.daftar_wajah', $mahasiswa->share_token)), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+                body: JSON.stringify({ device_id: clientDeviceId, persetujuan: 1, depan: foto.depan, toleh: foto.toleh })
+            });
+            const j = await res.json().catch(() => ({}));
+            if (j.arah_baru) KW.arah = j.arah_baru;
+            if (res.ok && j.ok) {
+                Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Wajah terdaftar. Sekarang Anda bisa absen.', confirmButtonColor: '#7c1316' }).then(() => location.reload());
+            } else {
+                const pesan = j.pesan || j.message || (j.errors ? Object.values(j.errors).flat()[0] : 'Pendaftaran gagal.');
+                Swal.fire({ icon: 'error', title: 'Belum berhasil', text: pesan, confirmButtonColor: '#7c1316', confirmButtonText: 'Coba lagi' })
+                    .then(() => { if (res.status === 419) location.reload(); });
+            }
+        } catch (e) {
+            Swal.fire({ icon: 'error', title: 'Koneksi', text: 'Gagal mengirim. Cek koneksi lalu coba lagi.', confirmButtonColor: '#7c1316' });
+        }
+    });
+})();
+@endif
 
 @if(session('success')) 
     Swal.fire({ icon: 'success', title: 'Berhasil', text: @json(session('success')), timer: 2000, showConfirmButton: false }); 
