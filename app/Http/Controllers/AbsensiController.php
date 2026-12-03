@@ -320,10 +320,11 @@ if (!$this->isInRsudArea($request->lat, $request->lng, self::RADIUS_ABSEN)) {
             \Illuminate\Support\Facades\RateLimiter::hit($kunciCoba, 600);
             $arah = session()->pull('absen_wajah_arah.' . $mahasiswa->id);
             if (!$arah) return back()->with('error', 'Sesi kamera kedaluwarsa. Muat ulang halaman lalu coba lagi.');
-            if (!\App\Support\AbsenWajah::base64Valid($request->input('wajah_depan')) || !\App\Support\AbsenWajah::base64Valid($request->input('wajah_toleh'))) {
+            $fotoToleh = \App\Support\AbsenWajah::daftarFotoToleh($request->input('wajah_toleh'), $request->input('wajah_toleh_lain', []));
+            if (!\App\Support\AbsenWajah::base64Valid($request->input('wajah_depan')) || !$fotoToleh) {
                 return back()->with('error', 'Foto wajah belum diambil. Izinkan kamera lalu coba lagi.');
             }
-            $cekWajah = \App\Support\AbsenWajah::verifikasi($user, $request->input('wajah_depan'), $request->input('wajah_toleh'), $arah);
+            $cekWajah = \App\Support\AbsenWajah::verifikasi($user, $request->input('wajah_depan'), $fotoToleh, $arah);
             if (!$cekWajah['ok']) return back()->with('error', 'Verifikasi wajah gagal: ' . $cekWajah['pesan']);
             $dataWajah = ['skor_wajah' => $cekWajah['skor'], 'status_wajah' => $cekWajah['status']];
         }
@@ -592,10 +593,11 @@ if (!$isCheckout) {
         if (!$arah) return response()->json(['ok' => false, 'pesan' => 'Sesi kamera kedaluwarsa. Muat ulang halaman.'], 419);
 
         $depan = array_values($request->input('depan'));
-        $toleh = $request->input('toleh');
-        foreach (array_merge($depan, [$toleh]) as $f) {
+        $toleh = \App\Support\AbsenWajah::daftarFotoToleh($request->input('toleh'));
+        foreach ($depan as $f) {
             if (!\App\Support\AbsenWajah::base64Valid($f)) return response()->json(['ok' => false, 'pesan' => 'Foto tidak valid. Ulangi.'], 422);
         }
+        if (!$toleh) return response()->json(['ok' => false, 'pesan' => 'Foto tidak valid. Ulangi.'], 422);
 
         $hasil = \App\Support\AbsenWajah::daftar($user, $depan, $toleh, $arah);
         // Arah baru untuk percobaan berikutnya (tanpa muat ulang halaman)

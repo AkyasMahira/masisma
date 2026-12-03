@@ -141,6 +141,48 @@ class AbsenWajah
         return ['ok' => $ok, 'delta' => round($delta, 3), 'r0' => round($r0, 3), 'r1' => round($r1, 3)];
     }
 
+    /** Maksimal foto toleh per percobaan (diambil beruntun di HP; server memilih gerakan paling jelas). */
+    public const MAKS_FOTO_TOLEH = 3;
+
+    /** Ambil daftar foto toleh yang valid dari input (string tunggal atau array), maksimal MAKS_FOTO_TOLEH. */
+    public static function daftarFotoToleh($utama, $lain = []): array
+    {
+        $semua = array_merge(is_array($utama) ? array_values($utama) : [$utama], is_array($lain) ? array_values($lain) : []);
+        $valid = array_values(array_filter($semua, fn ($f) => self::base64Valid($f)));
+        return array_slice($valid, 0, self::MAKS_FOTO_TOLEH);
+    }
+
+    /**
+     * Dari beberapa foto toleh, pilih yang gerakannya paling jelas ke arah yang diminta.
+     * @return array ['ok'=>bool, 'pesan'=>?string, 'toleh'=>?array (hasil cekToleh terbaik), 'jumlah'=>int]
+     */
+    public static function pilihToleh(array $depan, array $fotoToleh, string $arah): array
+    {
+        $terbaik = null; $nilaiTerbaik = null; $beda = false; $galat = null;
+        foreach (array_slice($fotoToleh, 0, self::MAKS_FOTO_TOLEH) as $f) {
+            $tol = self::embed($f);
+            if (!($tol['ok'] ?? false)) { $galat = $tol['pesan'] ?? 'tidak valid.'; continue; }
+            if (self::cosinus($depan['embedding'], $tol['embedding']) < self::AMBANG_SAMA_TOLEH) { $beda = true; continue; }
+            $t = self::cekToleh($depan, $tol, $arah);
+            if ($t['delta'] === null) continue;
+            $nilai = $arah === 'kiri' ? $t['delta'] : -$t['delta'];   // positif = menoleh ke arah yang benar
+            if ($nilaiTerbaik === null || $nilai > $nilaiTerbaik) { $terbaik = $t; $nilaiTerbaik = $nilai; }
+        }
+        $n = count($fotoToleh);
+        if ($terbaik === null) {
+            if ($beda) return ['ok' => false, 'jumlah' => $n, 'pesan' => 'Wajah saat menoleh berbeda dengan wajah depan. Ulangi.'];
+            return ['ok' => false, 'jumlah' => $n, 'pesan' => 'Wajah tidak terlihat saat menoleh (' . rtrim((string) ($galat ?? 'titik wajah tidak terbaca'), '.') . '). Menoleh secukupnya saja, wajah tetap di dalam lingkaran.'];
+        }
+        if ($terbaik['ok']) return ['ok' => true, 'jumlah' => $n, 'toleh' => $terbaik];
+        $label = self::labelArah($arah);
+        if ($nilaiTerbaik <= -self::AMBANG_TOLEH) {
+            return ['ok' => false, 'jumlah' => $n, 'toleh' => $terbaik,
+                'pesan' => "Kepala menoleh ke arah sebaliknya. Ikuti panah: tolehkan ke {$label} (" . ($arah === 'kiri' ? 'kiri Anda sendiri' : 'kanan Anda sendiri') . '), lalu tahan sampai selesai.'];
+        }
+        return ['ok' => false, 'jumlah' => $n, 'toleh' => $terbaik,
+            'pesan' => "Kepala belum cukup menoleh saat foto diambil. Tolehkan lebih jauh ke {$label} (sekitar seperempat putaran) dan TAHAN sampai kamera selesai."];
+    }
+
     public static function arahAcak(): string
     {
         return random_int(0, 1) ? 'kiri' : 'kanan';
@@ -157,7 +199,7 @@ class AbsenWajah
      * Daftarkan wajah dari 2 foto depan + 1 foto toleh.
      * @return array ['ok'=>bool, 'pesan'=>string]
      */
-    public static function daftar(User $user, array $fotoDepan, string $fotoToleh, string $arah): array
+    public static function daftar(User $user, array $fotoDepan, $fotoToleh, string $arah): array
     {
         if (WajahTerdaftar::where('user_id', $user->id)->exists()) {
             return ['ok' => false, 'pesan' => 'Wajah akun ini sudah terdaftar. Hubungi admin Diklat bila perlu daftar ulang.'];
@@ -169,21 +211,13 @@ class AbsenWajah
             if (!($h['ok'] ?? false)) return ['ok' => false, 'pesan' => $h['pesan'] ?? 'Foto tidak valid.'];
             $hasil[] = $h;
         }
-        $tol = self::embed($fotoToleh);
-        if (!($tol['ok'] ?? false)) return ['ok' => false, 'pesan' => 'Foto saat menoleh: ' . ($tol['pesan'] ?? 'tidak valid.')];
-
         $konsisten = self::cosinus($hasil[0]['embedding'], $hasil[1]['embedding']);
         if ($konsisten < self::AMBANG_KONSISTEN) {
             return ['ok' => false, 'pesan' => 'Foto tidak konsisten (wajah berubah/bergerak). Ulangi dengan wajah tetap di tengah.'];
         }
-        if (self::cosinus($hasil[0]['embedding'], $tol['embedding']) < self::AMBANG_SAMA_TOLEH) {
-            return ['ok' => false, 'pesan' => 'Wajah saat menoleh berbeda dengan wajah depan. Ulangi.'];
-        }
-        $toleh = self::cekToleh($hasil[0], $tol, $arah);
-        self::logKalibrasi('daftar', $user->id, $toleh, $konsisten);
-        if (!$toleh['ok']) {
-            return ['ok' => false, 'pesan' => 'Gerakan menoleh ke ' . self::labelArah($arah) . ' tidak terdeteksi. Ulangi dan tolehkan kepala lebih jelas.'];
-        }
+        $pilih = self::pilihToleh($hasil[0], (array) $fotoToleh, $arah);
+        if (isset($pilih['toleh'])) self::logKalibrasi('daftar', $user->id, $pilih['toleh'] + ['arah' => $arah, 'foto' => $pilih['jumlah']], $konsisten);
+        if (!$pilih['ok']) return ['ok' => false, 'pesan' => $pilih['pesan']];
 
         // Template = rata-rata embedding foto depan, dinormalisasi
         $n = count($hasil[0]['embedding']);
@@ -210,7 +244,7 @@ class AbsenWajah
      * Verifikasi selfie absen.
      * @return array ['ok'=>bool, 'pesan'=>?, 'status'=>'cocok'|'tidak_terverifikasi', 'skor'=>?]  (foto disimpan pemanggil saat absen tercatat)
      */
-    public static function verifikasi(User $user, string $fotoDepan, string $fotoToleh, string $arah): array
+    public static function verifikasi(User $user, string $fotoDepan, $fotoToleh, string $arah): array
     {
         $tpl = WajahTerdaftar::where('user_id', $user->id)->first();
         if (!$tpl) return ['ok' => false, 'pesan' => 'Wajah belum didaftarkan. Daftarkan wajah dulu di kartu absen.'];
@@ -230,16 +264,9 @@ class AbsenWajah
             return ['ok' => false, 'pesan' => 'Wajah tidak cocok dengan wajah terdaftar. Pastikan pencahayaan cukup dan wajah tidak tertutup, lalu coba lagi.', 'skor' => $skor];
         }
 
-        $tol = self::embed($fotoToleh);
-        if (!($tol['ok'] ?? false)) return ['ok' => false, 'pesan' => 'Foto saat menoleh: ' . ($tol['pesan'] ?? 'tidak valid.')];
-        if (self::cosinus($depan['embedding'], $tol['embedding']) < self::AMBANG_SAMA_TOLEH) {
-            return ['ok' => false, 'pesan' => 'Wajah saat menoleh berbeda dengan wajah depan. Ulangi.'];
-        }
-        $toleh = self::cekToleh($depan, $tol, $arah);
-        self::logKalibrasi('absen', $user->id, $toleh, $skor);
-        if (!$toleh['ok']) {
-            return ['ok' => false, 'pesan' => 'Gerakan menoleh ke ' . self::labelArah($arah) . ' tidak terdeteksi. Ulangi dan tolehkan kepala lebih jelas.'];
-        }
+        $pilih = self::pilihToleh($depan, (array) $fotoToleh, $arah);
+        if (isset($pilih['toleh'])) self::logKalibrasi('absen', $user->id, $pilih['toleh'] + ['arah' => $arah, 'foto' => $pilih['jumlah']], $skor);
+        if (!$pilih['ok']) return ['ok' => false, 'pesan' => $pilih['pesan']];
 
         return ['ok' => true, 'status' => 'cocok', 'skor' => round($skor, 4)];
     }

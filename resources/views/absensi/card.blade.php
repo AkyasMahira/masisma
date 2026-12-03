@@ -1057,7 +1057,13 @@ async function kwAmbil(judul, jumlahDepan) {
     kwPanah(KW.arah);
     await kwHitungMundur(2);
     if (KW.batal) throw new Error('batal');
-    const toleh = kwFoto();
+    // 3 foto beruntun selama ±1 detik: server memilih yang gerakan menolehnya paling jelas
+    KW.petunjuk.innerHTML = '<b>Tahan</b> posisi menoleh ke <b>' + (KW.arah === 'kiri' ? '⬅ KIRI' : 'KANAN ➡') + '</b>...';
+    const toleh = [];
+    for (let i = 0; i < 3; i++) {
+        if (i) await tunda(450);
+        toleh.push(kwFoto());
+    }
     kwPanah(null);
     kwLangkah(3);
     KW.bingkai.className = 'kw-bingkai kw-ok';
@@ -1083,13 +1089,20 @@ async function kwAmbil(judul, jumlahDepan) {
         if (pakai && !pakai.checked) {
             document.getElementById('wajah-depan').value = '';
             document.getElementById('wajah-toleh').value = '';
+            form.querySelectorAll('input[name="wajah_toleh_lain[]"]').forEach(el => el.remove());
             return; // kirim biasa tanpa selfie
         }
         e.preventDefault();
         try {
             const foto = await kwAmbil('Verifikasi Wajah', 1);
             document.getElementById('wajah-depan').value = foto.depan[0];
-            document.getElementById('wajah-toleh').value = foto.toleh;
+            document.getElementById('wajah-toleh').value = foto.toleh[0];
+            form.querySelectorAll('input[name="wajah_toleh_lain[]"]').forEach(el => el.remove());
+            foto.toleh.slice(1).forEach(f => {
+                const inp = document.createElement('input');
+                inp.type = 'hidden'; inp.name = 'wajah_toleh_lain[]'; inp.value = f;
+                form.appendChild(inp);
+            });
             siapKirim = true;
             document.getElementById('loader').style.display = 'flex';
             form.submit();
