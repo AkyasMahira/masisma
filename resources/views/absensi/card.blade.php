@@ -216,6 +216,21 @@
         .h-title { font-weight: 700; font-size: 0.9rem; }
         .h-sub { font-size: 0.75rem; color: var(--text-sub); }
         .h-time { font-weight: 700; font-size: 0.85rem; color: var(--text-main); }
+        .h-info { flex: 1; min-width: 0; }
+        .h-selfie { width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; overflow: hidden; border: 2px solid #22c55e; display: block; }
+        .h-selfie.warn { border-color: #f59e0b; }
+        .h-selfie img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .h-wajah { font-size: .7rem; font-weight: 600; margin-top: 2px; }
+        .h-wajah.ok { color: #15803d; } .h-wajah.warn { color: #b45309; } .h-wajah.off { color: #9ca3af; }
+        .wj-saya { display: flex; gap: 12px; align-items: center; background: #fff7f7; border: 1px solid #f6e3e4; border-radius: 16px; padding: 12px; margin-bottom: 16px; }
+        .wj-ref { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(124,19,22,.15); flex-shrink: 0; }
+        .wj-info { min-width: 0; }
+        .wj-judul { font-weight: 700; font-size: .88rem; color: #7c1316; }
+        .wj-sub { font-size: .72rem; color: var(--text-sub); }
+        .wj-chip { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+        .wj-chip span { font-size: .66rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+        .wj-chip .ok { background: #dcfce7; color: #15803d; } .wj-chip .warn { background: #fef3c7; color: #b45309; } .wj-chip .off { background: #f3f4f6; color: #6b7280; }
+        .wj-jml { font-size: .7rem; font-weight: 600; color: var(--text-sub); margin-left: 6px; }
 
         /* Bottom Nav */
         .bottom-nav {
@@ -444,16 +459,50 @@
 
     {{-- B. BAGIAN BAWAH (SCROLLABLE HISTORY) --}}
     <div class="scrollable-section">
-        <div class="section-title">Riwayat Aktivitas</div>
-        
+        @php
+            $bolehFoto = $bolehLihatFoto ?? false;
+            $riwayatWajah = collect($riwayat)->filter(fn ($l) => $l->status_wajah !== null);
+        @endphp
+        @if($bolehFoto && !empty($wajahSaya))
+            <div class="wj-saya">
+                @if($wajahSaya->foto_path)
+                    <img src="{{ route('absensi.foto_wajah_terdaftar', $wajahSaya) }}" alt="Wajah terdaftar" class="wj-ref">
+                @endif
+                <div class="wj-info">
+                    <div class="wj-judul"><i class="bi bi-person-bounding-box"></i> Wajah terdaftar</div>
+                    <div class="wj-sub">Didaftarkan {{ $wajahSaya->created_at->translatedFormat('d M Y H:i') }}</div>
+                    <div class="wj-chip">
+                        <span class="ok">{{ $riwayatWajah->where('status_wajah', 'cocok')->count() }} cocok</span>
+                        @if($riwayatWajah->where('status_wajah', 'tidak_terverifikasi')->count())<span class="warn">{{ $riwayatWajah->where('status_wajah', 'tidak_terverifikasi')->count() }} belum terverifikasi</span>@endif
+                        @if($riwayatWajah->where('status_wajah', 'tanpa_wajah')->count())<span class="off">{{ $riwayatWajah->where('status_wajah', 'tanpa_wajah')->count() }} tanpa selfie</span>@endif
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        <div class="section-title">Riwayat Aktivitas @if(count($riwayat))<span class="wj-jml">{{ count($riwayat) }} absen sejak awal</span>@endif</div>
+
         @forelse($riwayat as $log)
             <div class="h-item">
+                @if($bolehFoto && $log->foto_wajah)
+                    <a href="{{ route('absensi.foto_wajah', $log) }}" target="_blank" rel="noopener" class="h-selfie {{ $log->status_wajah === 'cocok' ? 'ok' : 'warn' }}" title="{{ $log->status_wajah === 'cocok' ? 'Wajah cocok' : 'Belum terverifikasi' }}">
+                        <img src="{{ route('absensi.foto_wajah', $log) }}" alt="Selfie" loading="lazy">
+                    </a>
+                @else
                 <div class="h-icon {{ $log->type == 'masuk' ? 'bg-in' : 'bg-out' }}">
                     <i class="bi {{ $log->type == 'masuk' ? 'bi-arrow-down-right' : 'bi-arrow-up-right' }}"></i>
                 </div>
+                @endif
                 <div class="h-info">
                     <div class="h-title">{{ $log->type == 'masuk' ? 'Absen Masuk' : 'Absen Pulang' }}</div>
-                    <div class="h-sub">{{ \Carbon\Carbon::parse($log->created_at)->translatedFormat('l, d F') }}</div>
+                    <div class="h-sub">{{ \Carbon\Carbon::parse($log->created_at)->translatedFormat('l, d F Y') }}</div>
+                    @if($log->status_wajah === 'cocok')
+                        <div class="h-wajah ok"><i class="bi bi-person-check"></i> Wajah cocok</div>
+                    @elseif($log->status_wajah === 'tidak_terverifikasi')
+                        <div class="h-wajah warn"><i class="bi bi-exclamation-triangle"></i> Wajah belum terverifikasi</div>
+                    @elseif($log->status_wajah === 'tanpa_wajah')
+                        <div class="h-wajah off"><i class="bi bi-camera-video-off"></i> Tanpa selfie</div>
+                    @endif
                 </div>
                 <div class="h-time">
                     {{ $log->type == 'masuk' ? 

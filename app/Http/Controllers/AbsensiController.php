@@ -238,8 +238,11 @@ class AbsensiController extends Controller
             $data['dispenPending'] = !$data['absenHariIni'] && $this->jadwalMasukSementara($mahasiswa, $now) !== null;
 
             // Load Riwayat
+            // Riwayat sejak awal magang (dibatasi 400 baris); selfie hanya tampil bila yang membuka berhak melihat
             $data['riwayat'] = Absensi::where('mahasiswa_id', $mahasiswa->id)
-                ->orderBy('created_at', 'desc')->limit(10)->get();
+                ->orderBy('created_at', 'desc')->limit(400)->get();
+            $data['bolehLihatFoto'] = auth()->check() && $this->bolehLihatWajah(auth()->user(), $mahasiswa);
+            $data['wajahSaya'] = $data['bolehLihatFoto'] ? \App\Models\WajahTerdaftar::where('user_id', $mhsUser->id)->first() : null;
 
             return view('absensi.card', $data);
 
@@ -600,6 +603,15 @@ if (!$isCheckout) {
         session(['absen_wajah_arah.' . $mahasiswa->id => $arahBaru]);
 
         return response()->json($hasil + ['arah_baru' => $arahBaru], $hasil['ok'] ? 200 : 422);
+    }
+
+    /** Foto wajah terdaftar milik mahasiswa (dilihat dari kartu absen). Aturan akses sama dengan selfie absen. */
+    public function fotoWajahTerdaftar(\App\Models\WajahTerdaftar $wajah)
+    {
+        $mhs = Mahasiswa::where('user_id', $wajah->user_id)->latest('id')->first();
+        abort_unless($mhs && $this->bolehLihatWajah(auth()->user(), $mhs), 403);
+        abort_unless($wajah->foto_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($wajah->foto_path), 404);
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($wajah->foto_path, null, ['Cache-Control' => 'private, max-age=3600']);
     }
 
     /** Foto selfie absen. Boleh dilihat: admin, pemilik, karu ruangan terkait, kampus asal. */

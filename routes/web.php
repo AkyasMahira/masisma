@@ -114,6 +114,7 @@ Route::post('/absensi/{token}/toggle', [AbsensiController::class, 'toggle'])->na
 Route::post('/absensi/{token}/register-device', [AbsensiController::class, 'registerDevice'])->name('absensi.register_device');
 Route::post('/absensi/{token}/daftar-wajah', [AbsensiController::class, 'daftarWajah'])->name('absensi.daftar_wajah');
 Route::get('/absensi/foto-wajah/{absensi}', [AbsensiController::class, 'fotoWajah'])->middleware('auth')->name('absensi.foto_wajah');
+Route::get('/absensi/wajah-terdaftar/{wajah}', [AbsensiController::class, 'fotoWajahTerdaftar'])->middleware('auth')->name('absensi.foto_wajah_terdaftar');
 // Self-service backdate pulang DINONAKTIFKAN: lupa pulang wajib lewat Dispensasi Lupa Pulang (ACC Karu = 90%).
 // Route::post('/absensi/{token}/backdate-pulang', [AbsensiController::class, 'backdatePulang'])->name('absensi.backdate_pulang');
 
