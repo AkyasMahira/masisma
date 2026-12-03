@@ -78,6 +78,25 @@ class AbsenWajahAdminController extends Controller
         return back()->with('success', 'Pendaftaran wajah ' . $nama . ' dihapus. Ia bisa mendaftar ulang dari kartu absen.');
     }
 
+    /** Riwayat absen wajah seorang mahasiswa (dimuat ke modal saat kartu wajah diklik). */
+    public function riwayat(WajahTerdaftar $wajah)
+    {
+        $wajah->load('user:id,name,email');
+        $mhs = Mahasiswa::where('user_id', $wajah->user_id)->get(['id', 'nm_mahasiswa', 'status', 'tanggal_mulai', 'tanggal_berakhir']);
+        $absen = Absensi::whereIn('mahasiswa_id', $mhs->pluck('id'))
+            ->where(fn ($q) => $q->whereNotNull('status_wajah')->orWhereNotNull('foto_wajah'))
+            ->latest()->limit(60)
+            ->get(['id', 'mahasiswa_id', 'type', 'jam_masuk', 'jam_keluar', 'foto_wajah', 'skor_wajah', 'status_wajah', 'created_at']);
+
+        $ringkas = [
+            'cocok' => $absen->where('status_wajah', 'cocok')->count(),
+            'belum' => $absen->where('status_wajah', 'tidak_terverifikasi')->count(),
+            'tanpa' => $absen->where('status_wajah', 'tanpa_wajah')->count(),
+        ];
+
+        return view('admin.absen_wajah_riwayat', compact('wajah', 'mhs', 'absen', 'ringkas'));
+    }
+
     public function foto(WajahTerdaftar $wajah)
     {
         abort_unless($wajah->foto_path && Storage::disk('local')->exists($wajah->foto_path), 404);

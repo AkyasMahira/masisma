@@ -91,23 +91,31 @@
         @else
             <div class="aw-grid">
                 @foreach ($wajah as $w)
-                    <div class="aw-item">
+                    <button type="button" class="aw-item" data-riwayat="{{ route('admin.absen_wajah.riwayat', $w) }}" title="{{ optional($w->user)->email }} — klik untuk lihat riwayat">
                         @if ($w->foto_path)
                             <img src="{{ route('admin.absen_wajah.foto', $w) }}" alt="" loading="lazy">
                         @else
                             <div class="aw-kosong"><i class="bi bi-person"></i></div>
                         @endif
-                        <div class="aw-nama" title="{{ optional($w->user)->email }}">{{ optional($w->user)->name ?? '(akun terhapus)' }}</div>
+                        <div class="aw-nama">{{ optional($w->user)->name ?? '(akun terhapus)' }}</div>
                         <small>{{ $w->created_at->translatedFormat('d M Y H:i') }}</small>
-                        <form method="POST" action="{{ route('admin.absen_wajah.reset', $w) }}" onsubmit="return confirm('Hapus pendaftaran wajah {{ e(optional($w->user)->name) }}? Ia harus mendaftar ulang sebelum bisa absen.')">
-                            @csrf @method('DELETE')
-                            <button class="btn btn-sm btn-outline-danger w-100 mt-1"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
-                        </form>
-                    </div>
+                    </button>
                 @endforeach
             </div>
             <div class="mt-3">{{ $wajah->links() }}</div>
         @endif
+    </div>
+</div>
+
+<div class="modal fade" id="modalRiwayatWajah" tabindex="-1" aria-labelledby="judulRiwayatWajah" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content" style="border-radius:16px;">
+            <div class="modal-header py-2">
+                <h5 class="modal-title fs-6 fw-bold" id="judulRiwayatWajah" style="color:#7c1316;"><i class="bi bi-clock-history me-1"></i> Riwayat Absen Wajah</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body" id="isiRiwayatWajah"></div>
+        </div>
     </div>
 </div>
 @endsection
@@ -133,12 +141,31 @@
     .pe-panduan li { margin-bottom: 4px; }
     .form-check-input:checked { background-color: #7c1316; border-color: #7c1316; }
     .form-range::-webkit-slider-thumb { background: #7c1316; }
-    .aw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-    .aw-item { border: 1px solid #f1e4e4; border-radius: 12px; padding: 8px; text-align: center; min-width: 0; }
-    .aw-item img, .aw-kosong { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #f6f0f0; }
-    .aw-kosong { display: grid; place-items: center; font-size: 2rem; color: #c9b5b5; }
-    .aw-nama { font-weight: 600; font-size: .8rem; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .aw-item small { color: #999; font-size: .7rem; }
+    .aw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+    .aw-item { display: block; width: 100%; background: #fff; border: 1px solid #f1e4e4; border-radius: 14px; padding: 14px 8px 10px; text-align: center; min-width: 0; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+    .aw-item:hover, .aw-item:focus-visible { border-color: #d9a5a7; box-shadow: 0 6px 18px rgba(124, 19, 22, .10); transform: translateY(-2px); outline: none; }
+    .aw-item img, .aw-kosong { display: block; width: 76px; height: 76px; margin: 0 auto; object-fit: cover; border-radius: 50%; background: #f6f0f0; border: 3px solid #fcf0f1; }
+    .aw-kosong { display: grid; place-items: center; font-size: 1.8rem; color: #c9b5b5; }
+    .aw-nama { font-weight: 600; font-size: .76rem; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1f2937; }
+    .aw-item small { color: #999; font-size: .68rem; }
+    @media (max-width: 575.98px) {
+        .aw-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .aw-item { padding: 10px 4px 8px; }
+        .aw-item img, .aw-kosong { width: 60px; height: 60px; }
+    }
+    /* modal riwayat */
+    .awr-head { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .awr-ref { width: 72px; height: 72px; flex: 0 0 72px; border-radius: 50%; object-fit: cover; border: 3px solid #fcf0f1; }
+    .awr-ringkas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .awr-chip { font-size: .72rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+    .awr-chip.ok { background: #dcfce7; color: #15803d; }
+    .awr-chip.warn { background: #fef3c7; color: #b45309; }
+    .awr-chip.off { background: #f3f4f6; color: #6b7280; }
+    .awr-list { display: flex; flex-direction: column; gap: 6px; }
+    .awr-row { display: flex; gap: 10px; align-items: center; padding: 6px; border: 1px solid #f3eaea; border-radius: 10px; }
+    .awr-foto { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 10px; object-fit: cover; border: 2px solid #e5e7eb; display: grid; place-items: center; color: #9ca3af; background: #f9fafb; }
+    .awr-foto.ok { border-color: #22c55e; } .awr-foto.warn { border-color: #f59e0b; }
+    .min-w-0 { min-width: 0; }
 </style>
 @endpush
 
@@ -147,5 +174,19 @@
     document.getElementById('ambang').addEventListener('input', function () {
         document.getElementById('ambangNilai').textContent = parseFloat(this.value).toFixed(2);
     });
+    (function () {
+        var el = document.getElementById('modalRiwayatWajah'), isi = document.getElementById('isiRiwayatWajah'), modal = null;
+        document.querySelectorAll('.aw-item[data-riwayat]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                modal = modal || new bootstrap.Modal(el);
+                isi.innerHTML = '<div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm me-2"></div>Memuat riwayat…</div>';
+                modal.show();
+                fetch(btn.dataset.riwayat, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+                    .then(function (h) { isi.innerHTML = h; })
+                    .catch(function () { isi.innerHTML = '<div class="alert alert-danger small mb-0">Gagal memuat riwayat. Muat ulang halaman lalu coba lagi.</div>'; });
+            });
+        });
+    })();
 </script>
 @endpush

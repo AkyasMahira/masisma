@@ -254,9 +254,36 @@ class AbsenWajah
         $info = @getimagesizefromstring($bin);
         if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) return null;
         $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2]];
+        $kecil = self::kompres($bin);
+        if ($kecil !== null) { $bin = $kecil; $ext = 'jpg'; }
         $path = $folder . '/' . now()->format('Y/m') . '/' . Str::uuid() . '.' . $ext;
         Storage::disk('local')->put($path, $bin);
         return $path;
+    }
+
+    /** Sisi terpanjang & kualitas JPEG foto wajah yang disimpan (cukup untuk bukti, hemat disk). */
+    public const FOTO_MAKS = 400;
+    public const FOTO_KUALITAS = 72;
+
+    /**
+     * Perkecil & kompres foto (JPEG, sisi terpanjang <= $maks). Mengembalikan null bila GD tidak ada /
+     * gambar rusak / hasilnya tidak lebih kecil — pemanggil lalu memakai data asli.
+     */
+    public static function kompres(string $bin, int $maks = self::FOTO_MAKS, int $kualitas = self::FOTO_KUALITAS): ?string
+    {
+        if (!function_exists('imagecreatefromstring')) return null;
+        $src = @imagecreatefromstring($bin);
+        if (!$src) return null;
+        $w = imagesx($src); $h = imagesy($src);
+        $skala = min(1, $maks / max($w, $h));
+        $nw = max(1, (int) round($w * $skala)); $nh = max(1, (int) round($h * $skala));
+        $dst = imagecreatetruecolor($nw, $nh);
+        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        imageinterlace($dst, true);
+        ob_start(); imagejpeg($dst, null, $kualitas); $out = ob_get_clean();
+        imagedestroy($src); imagedestroy($dst);
+        return ($out && strlen($out) < strlen($bin)) ? $out : null;
     }
 
     /** Validasi kasar data URL / base64 gambar dari form. */

@@ -46,3 +46,29 @@ Artisan::command('wajah:bersihkan {--hari=180} {--pretend}', function () {
     }
     $this->info(($pura ? '[pretend] ' : '') . "Selfie absen dihapus: {$n}; template wajah dihapus: {$tpl->count()}");
 })->describe('Hapus data wajah yang sudah melewati masa simpan');
+
+// Kompres foto wajah lama (referensi + selfie absen) ke JPEG <= 400px. Foto baru sudah dikompres saat disimpan.
+Artisan::command('wajah:kompres {--pretend}', function () {
+    $disk = \Illuminate\Support\Facades\Storage::disk('local');
+    $pura = (bool) $this->option('pretend');
+    $sebelum = 0; $sesudah = 0; $n = 0;
+    $proses = function ($model, string $kolom) use ($disk, $pura, &$sebelum, &$sesudah, &$n) {
+        $p = $model->{$kolom};
+        if (!$p || !$disk->exists($p)) return;
+        $bin = $disk->get($p);
+        $kecil = \App\Support\AbsenWajah::kompres($bin);
+        if ($kecil === null || !@getimagesizefromstring($kecil)) return;
+        $sebelum += strlen($bin); $sesudah += strlen($kecil); $n++;
+        if ($pura) return;
+        $baru = preg_replace('/\.(png|webp|jpeg)$/i', '.jpg', $p);
+        $disk->put($baru, $kecil);
+        if ($baru !== $p) {
+            $model->{$kolom} = $baru;
+            $model->save();
+            $disk->delete($p);
+        }
+    };
+    \App\Models\WajahTerdaftar::whereNotNull('foto_path')->chunkById(200, fn ($rows) => $rows->each(fn ($w) => $proses($w, 'foto_path')));
+    \App\Models\Absensi::whereNotNull('foto_wajah')->chunkById(500, fn ($rows) => $rows->each(fn ($a) => $proses($a, 'foto_wajah')));
+    $this->info(($pura ? '[pretend] ' : '') . "Dikompres: {$n} foto, " . round($sebelum / 1024) . ' KB -> ' . round($sesudah / 1024) . ' KB');
+})->describe('Kompres foto wajah lama ke JPEG kecil');
