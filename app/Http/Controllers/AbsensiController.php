@@ -736,6 +736,7 @@ if (!$isCheckout) {
             . ' galat="' . mb_substr((string) $request->input('galat'), 0, 150) . '"'
             . ' mediaDevices=' . ($request->boolean('media') ? 1 : 0) . ' https=' . ($request->boolean('aman') ? 1 : 0)
             . ' sentuh=' . (int) $request->input('sentuh')
+            . ' ' . preg_replace('/[^a-zA-Z0-9= ]/', '', mb_substr((string) $request->input('diag'), 0, 120))
             . ' UA: ' . mb_substr((string) $request->userAgent(), 0, 200));
         return response()->noContent();
     }

@@ -1046,7 +1046,15 @@ function kwLapor(pesan) {
             pesan: String(pesan).slice(0, 300),
             galat: KW.galatKamera || null,
             media: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
-            aman: window.isSecureContext, sentuh: navigator.maxTouchPoints || 0
+            aman: window.isSecureContext, sentuh: navigator.maxTouchPoints || 0,
+            // Diagnosis: Lockdown Mode iOS mematikan WebAssembly; WebRTC/getUserMedia lama juga dicek
+            diag: [
+                'wasm=' + (typeof WebAssembly !== 'undefined' ? 1 : 0),
+                'rtc=' + (typeof RTCPeerConnection !== 'undefined' ? 1 : 0),
+                'gumLama=' + (navigator.getUserMedia || navigator.webkitGetUserMedia ? 1 : 0),
+                'iframe=' + (window.top !== window.self ? 1 : 0),
+                'standalone=' + (navigator.standalone ? 1 : 0),
+            ].join(' ')
         });
         fetch(@json(route('absensi.lapor_kamera', $mahasiswa->share_token)), {
             method: 'POST', keepalive: true,
