@@ -1276,7 +1276,8 @@ async function kwAmbil(judul, jumlahDepan) {
 </script>
 
 @include('partials.pesan_admin', [
-    'pesanAdmin' => \App\Support\PesanMahasiswa::belumDibaca($mahasiswa->id),
+    // Admin/karu yang membuka kartu ini tidak ikut melihat (dan tidak menandai dibaca)
+    'pesanAdmin' => (auth()->check() && auth()->user()->role !== 'user') ? null : \App\Support\PesanMahasiswa::belumDibaca($mahasiswa->id),
     'urlDibaca' => route('absensi.pesan_dibaca', $mahasiswa->share_token),
 ])
 </body>
