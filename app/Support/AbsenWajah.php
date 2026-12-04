@@ -75,6 +75,49 @@ class AbsenWajah
         file_put_contents(self::path(), json_encode($d, JSON_PRETTY_PRINT), LOCK_EX);
     }
 
+    // ------------------------------------------------------------------ pengecualian
+
+    /**
+     * Mahasiswa yang dikecualikan admin dari absen wajah (mis. kamera HP tidak bisa dipakai browser).
+     * File terpisah agar tidak tertimpa saat pengaturan disimpan. Kunci = user_id.
+     */
+    private static function pathPengecualian(): string
+    {
+        return storage_path('app/pengecualian_absen_wajah.json');
+    }
+
+    public static function pengecualian(): array
+    {
+        $f = self::pathPengecualian();
+        $d = is_file($f) ? json_decode((string) @file_get_contents($f), true) : null;
+        return is_array($d) ? $d : [];
+    }
+
+    public static function dikecualikan($userId): bool
+    {
+        return $userId && isset(self::pengecualian()[(string) $userId]);
+    }
+
+    public static function kecualikan(int $userId, string $alasan, $olehUserId): void
+    {
+        $d = self::pengecualian();
+        $d[(string) $userId] = ['alasan' => $alasan, 'oleh' => $olehUserId, 'at' => now()->toDateTimeString()];
+        file_put_contents(self::pathPengecualian(), json_encode($d, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
+    }
+
+    public static function hapusPengecualian(int $userId): void
+    {
+        $d = self::pengecualian();
+        unset($d[(string) $userId]);
+        file_put_contents(self::pathPengecualian(), json_encode($d, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
+    }
+
+    /** Absen wajah berlaku untuk user ini (aktif dan tidak dikecualikan). */
+    public static function berlakuUntuk($userId): bool
+    {
+        return self::aktif() && !self::dikecualikan($userId);
+    }
+
     // ------------------------------------------------------------------ layanan
 
     public static function sehat(): bool

@@ -45,6 +45,8 @@
                             <span class="text-success">Wajah cocok</span>@if ($a->skor_wajah !== null)<span class="text-muted"> &middot; skor {{ number_format((float) $a->skor_wajah, 2) }}</span>@endif
                         @elseif ($a->status_wajah === 'tidak_terverifikasi')
                             <span class="text-warning">Belum terverifikasi (layanan wajah mati)</span>
+                        @elseif ($a->status_wajah === 'dikecualikan')
+                            <span class="text-muted">Tanpa wajah (dikecualikan admin)</span>
                         @elseif ($a->status_wajah === 'tanpa_wajah')
                             <span class="text-muted">Absen tanpa selfie (masa transisi)</span>
                         @else

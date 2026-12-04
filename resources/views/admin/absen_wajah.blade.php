@@ -78,6 +78,47 @@
         </div>
     </div>
 
+    <div class="pe-card mb-3">
+        <h2><i class="bi bi-shield-slash me-1"></i> Pengecualian Absen Wajah <span class="awr-chip off">{{ $pengecualian->count() }}</span></h2>
+        <p class="small text-muted mb-3">Untuk mahasiswa yang kamera HP-nya tidak bisa dipakai browser. Mereka absen tanpa selfie dan tanpa daftar wajah; lokasi &amp; HP terdaftar tetap dicek. Absennya ditandai <i>dikecualikan admin</i>.</p>
+        <form method="POST" action="{{ route('admin.absen_wajah.kecualikan') }}" class="row g-2 align-items-end mb-3">
+            @csrf
+            <div class="col-md-5">
+                <label class="form-label small mb-1" for="kecualiMhs">Mahasiswa</label>
+                <select id="kecualiMhs" name="user_id" class="form-select" required>
+                    <option value="">Pilih mahasiswa aktif...</option>
+                    @php $sudahKecuali = $pengecualian->pluck('user_id')->all(); @endphp
+                    @foreach ($pilihanMhs as $m)
+                        @unless (in_array($m->user_id, $sudahKecuali))
+                            <option value="{{ $m->user_id }}">{{ $m->nm_mahasiswa }}</option>
+                        @endunless
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label small mb-1" for="kecualiAlasan">Alasan</label>
+                <input id="kecualiAlasan" name="alasan" class="form-control" maxlength="200" required placeholder="mis. kamera iPhone tidak bisa dibuka di browser">
+            </div>
+            <div class="col-md-2"><button class="btn pe-btn w-100" type="submit">Kecualikan</button></div>
+        </form>
+        @if ($pengecualian->isNotEmpty())
+            <div class="awr-list">
+                @foreach ($pengecualian as $k)
+                    <div class="awr-row justify-content-between">
+                        <div class="min-w-0">
+                            <div class="fw-semibold small">{{ $k->nama }}</div>
+                            <div class="small text-muted">{{ $k->alasan }} &middot; sejak {{ \Carbon\Carbon::parse($k->at)->translatedFormat('d M Y H:i') }}</div>
+                        </div>
+                        <form method="POST" action="{{ route('admin.absen_wajah.hapus_kecuali', $k->user_id) }}" data-pesan="Cabut pengecualian {{ $k->nama }}? Ia kembali wajib absen wajah." onsubmit="return confirm(this.dataset.pesan)">
+                            @csrf @method('DELETE')
+                            <button class="btn btn-sm btn-outline-danger text-nowrap"><i class="bi bi-x-lg"></i> Cabut</button>
+                        </form>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </div>
+
     <div class="pe-card">
         <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
             <h2 class="mb-0"><i class="bi bi-people me-1"></i> Wajah Terdaftar</h2>
@@ -121,6 +162,7 @@
 @endsection
 
 @push('styles')
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
 <style>
     .pe-wrap { width: 100%; margin: 8px 0 24px; }
     .pe-head { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
@@ -180,7 +222,9 @@
 @endpush
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
 <script>
+    new TomSelect('#kecualiMhs', { maxOptions: 400 });
     document.getElementById('ambang').addEventListener('input', function () {
         document.getElementById('ambangNilai').textContent = parseFloat(this.value).toFixed(2);
     });

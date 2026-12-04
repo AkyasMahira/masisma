@@ -544,6 +544,8 @@
                         <div class="h-wajah ok"><i class="bi bi-person-check"></i> Wajah cocok</div>
                     @elseif($log->status_wajah === 'tidak_terverifikasi')
                         <div class="h-wajah warn"><i class="bi bi-exclamation-triangle"></i> Wajah belum terverifikasi</div>
+                    @elseif($log->status_wajah === 'dikecualikan')
+                        <div class="h-wajah off"><i class="bi bi-shield-slash"></i> Tanpa wajah (dikecualikan admin)</div>
                     @elseif($log->status_wajah === 'tanpa_wajah')
                         <div class="h-wajah off"><i class="bi bi-camera-video-off"></i> Tanpa selfie</div>
                     @endif

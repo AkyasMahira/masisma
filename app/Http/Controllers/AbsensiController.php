@@ -149,7 +149,8 @@ class AbsensiController extends Controller
                 'shiftCalendar' => [],
                 'error_state' => null,
                 // Absen wajah (aktif bila dinyalakan admin)
-                'wajahAktif' => \App\Support\AbsenWajah::aktif(),
+                // Dikecualikan admin (kamera HP bermasalah) -> kartu absen berperilaku seperti absen wajah nonaktif
+                'wajahAktif' => \App\Support\AbsenWajah::berlakuUntuk($mhsUser->id),
                 'wajahTerdaftar' => \App\Models\WajahTerdaftar::where('user_id', $mhsUser->id)->exists(),
                 'arahToleh' => null,
                 'wajahWajib' => \App\Support\AbsenWajah::wajib(),
@@ -302,12 +303,16 @@ if (!$this->isInRsudArea($request->lat, $request->lng, self::RADIUS_ABSEN)) {
 
         // Verifikasi wajah (selfie + toleh) bila absen wajah diaktifkan admin
         $dataWajah = [];
-        $pakaiWajah = \App\Support\AbsenWajah::aktif()
+        $wajahBerlaku = \App\Support\AbsenWajah::berlakuUntuk($user->id);
+        $pakaiWajah = $wajahBerlaku
             && (\App\Support\AbsenWajah::wajib() || $request->filled('wajah_depan') || $request->filled('wajah_toleh'));
-        if (\App\Support\AbsenWajah::aktif() && !\App\Models\WajahTerdaftar::where('user_id', $user->id)->exists()) {
+        if ($wajahBerlaku && !\App\Models\WajahTerdaftar::where('user_id', $user->id)->exists()) {
             return back()->with('error', 'Daftarkan wajah Anda dulu sebelum absen.');
         }
-        if (\App\Support\AbsenWajah::aktif() && !$pakaiWajah) {
+        if (\App\Support\AbsenWajah::aktif() && !$wajahBerlaku) {
+            // Dikecualikan admin dari absen wajah
+            $dataWajah = ['status_wajah' => 'dikecualikan'];
+        } elseif ($wajahBerlaku && !$pakaiWajah) {
             // Masa transisi: mahasiswa memilih absen tanpa selfie
             $dataWajah = ['status_wajah' => 'tanpa_wajah'];
         }

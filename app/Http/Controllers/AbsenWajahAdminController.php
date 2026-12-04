@@ -42,6 +42,8 @@ class AbsenWajahAdminController extends Controller
             'jumlahSudah' => $sudah,
             'statHariIni' => $statHariIni,
             'diubahAt' => $d['diubah_at'] ?? null,
+            'pengecualian' => $this->daftarPengecualian(),
+            'pilihanMhs' => Mahasiswa::where('status', Mahasiswa::STATUS_ACTIVE)->whereNotNull('user_id')->orderBy('nm_mahasiswa')->get(['id', 'user_id', 'nm_mahasiswa']),
         ]);
     }
 
@@ -65,6 +67,33 @@ class AbsenWajahAdminController extends Controller
             return back()->with('success', 'Absen wajah AKTIF (masa transisi). Mahasiswa wajib daftar wajah; absen dengan selfie boleh dipilih sampai wajib mulai ' . \Carbon\Carbon::parse($wajibMulai)->translatedFormat('d F Y') . '.');
         }
         return back()->with('success', 'Absen wajah AKTIF dan WAJIB. Mahasiswa harus daftar wajah dan absen dengan selfie.');
+    }
+
+    private function daftarPengecualian()
+    {
+        $p = AbsenWajah::pengecualian();
+        $mhs = Mahasiswa::whereIn('user_id', array_map('intval', array_keys($p)))->latest('id')->get(['user_id', 'nm_mahasiswa'])->keyBy('user_id');
+        return collect($p)->map(fn ($v, $uid) => (object) ($v + ['user_id' => (int) $uid, 'nama' => optional($mhs->get((int) $uid))->nm_mahasiswa ?? 'User #' . $uid]))
+            ->sortByDesc('at')->values();
+    }
+
+    /** Kecualikan mahasiswa dari absen wajah (kamera HP tidak bisa dipakai browser, dll). */
+    public function kecualikan(Request $request)
+    {
+        $data = $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+            'alasan' => 'required|string|max:200',
+        ], ['user_id.required' => 'Pilih mahasiswa.', 'alasan.required' => 'Isi alasan pengecualian.']);
+        AbsenWajah::kecualikan((int) $data['user_id'], trim($data['alasan']), auth()->id());
+        Log::warning('Absen wajah: user #' . $data['user_id'] . ' DIKECUALIKAN oleh admin #' . auth()->id() . ': ' . $data['alasan']);
+        return back()->with('success', 'Mahasiswa dikecualikan dari absen wajah. Ia bisa absen tanpa selfie (lokasi & HP terdaftar tetap dicek).');
+    }
+
+    public function hapusKecuali(int $user)
+    {
+        AbsenWajah::hapusPengecualian($user);
+        Log::info('Absen wajah: pengecualian user #' . $user . ' dicabut oleh admin #' . auth()->id());
+        return back()->with('success', 'Pengecualian dicabut. Mahasiswa kembali wajib absen wajah.');
     }
 
     /** Hapus pendaftaran wajah (mis. salah orang / wajah berubah) -> mahasiswa daftar ulang dari kartu absen. */

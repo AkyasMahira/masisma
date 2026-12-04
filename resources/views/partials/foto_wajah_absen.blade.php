@@ -6,6 +6,8 @@
     </a>
 @elseif ($a->status_wajah === 'cocok')
     <i class="bi bi-person-check text-success" title="Wajah cocok"></i>
+@elseif ($a->status_wajah === 'dikecualikan')
+    <i class="bi bi-shield-slash text-secondary" title="Dikecualikan dari absen wajah oleh admin"></i>
 @elseif ($a->status_wajah === 'tanpa_wajah')
     <i class="bi bi-camera-video-off text-muted" title="Absen tanpa selfie (masa transisi)"></i>
 @else
