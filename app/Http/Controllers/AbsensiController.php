@@ -718,6 +718,23 @@ if (!$isCheckout) {
         return response()->json(['ok' => true, 'pesan' => 'Perangkat berhasil dipindah ke browser ini.']);
     }
 
+    /** Catatan error kamera dari kartu absen (tanpa foto), untuk diagnosis "kamera tidak bisa dibuka". */
+    public function laporKamera(Request $request, $token)
+    {
+        $mahasiswa = Mahasiswa::where('share_token', $token)->first();
+        if (!$mahasiswa) return response()->noContent();
+        $kunci = 'lapor-kamera:' . $mahasiswa->id;
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($kunci, 20)) return response()->noContent();
+        \Illuminate\Support\Facades\RateLimiter::hit($kunci, 3600);
+        \Illuminate\Support\Facades\Log::info('Absen wajah kamera gagal: mahasiswa #' . $mahasiswa->id
+            . ' pesan="' . mb_substr((string) $request->input('pesan'), 0, 200) . '"'
+            . ' galat="' . mb_substr((string) $request->input('galat'), 0, 150) . '"'
+            . ' mediaDevices=' . ($request->boolean('media') ? 1 : 0) . ' https=' . ($request->boolean('aman') ? 1 : 0)
+            . ' sentuh=' . (int) $request->input('sentuh')
+            . ' UA: ' . mb_substr((string) $request->userAgent(), 0, 200));
+        return response()->noContent();
+    }
+
     // --- HELPER TIME LOGIC ---
     // private function getShiftTimes($shift, $refDate, $roomId) {
     //     // $refDate harus Carbon object

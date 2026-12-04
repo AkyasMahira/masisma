@@ -1037,6 +1037,23 @@ async function kwHitungMundur(detik) {
     KW.hitung.textContent = '';
 }
 
+/** Kirim catatan error kamera ke server (tanpa foto) supaya admin tahu penyebab di HP mahasiswa. */
+function kwLapor(pesan) {
+    try {
+        const data = JSON.stringify({
+            pesan: String(pesan).slice(0, 300),
+            galat: KW.galatKamera || null,
+            media: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+            aman: window.isSecureContext, sentuh: navigator.maxTouchPoints || 0
+        });
+        fetch(@json(route('absensi.lapor_kamera', $mahasiswa->share_token)), {
+            method: 'POST', keepalive: true,
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+            body: data
+        }).catch(() => {});
+    } catch (e) {}
+}
+
 /** Pesan bila browser tidak memberi akses kamera: arahkan ke browser yang tepat sesuai HP. */
 function kwPesanTanpaKamera() {
     const ua = navigator.userAgent || '';
@@ -1059,6 +1076,7 @@ function kwPesanTanpaKamera() {
 /** Ambil foto: jumlahDepan foto lurus + 1 foto menoleh. */
 async function kwAmbil(judul, jumlahDepan) {
     KW.batal = false;
+    KW.galatKamera = null;
     document.getElementById('kw-judul').textContent = judul;
     KW.petunjuk.textContent = 'Menyiapkan kamera...';
     KW.bingkai.className = 'kw-bingkai';
@@ -1073,6 +1091,7 @@ async function kwAmbil(judul, jumlahDepan) {
         KW.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
     } catch (e) {
         kwTutup();
+        KW.galatKamera = e.name + ': ' + (e.message || '');
         throw new Error(e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Izinkan kamera di setelan browser lalu coba lagi.' : 'Kamera tidak bisa dibuka (' + e.name + ').');
     }
     KW.video.srcObject = KW.stream;
@@ -1152,7 +1171,7 @@ async function kwAmbil(judul, jumlahDepan) {
             document.getElementById('loader').style.display = 'flex';
             form.submit();
         } catch (err) {
-            if (err.message !== 'batal') Swal.fire({ icon: 'error', title: 'Kamera', text: err.message, confirmButtonColor: '#7c1316' });
+            if (err.message !== 'batal') { kwLapor(err.message); Swal.fire({ icon: 'error', title: 'Kamera', text: err.message, confirmButtonColor: '#7c1316' }); }
         }
     });
 })();
@@ -1166,7 +1185,7 @@ async function kwAmbil(judul, jumlahDepan) {
         try {
             foto = await kwAmbil('Verifikasi Wajah', 1);
         } catch (err) {
-            if (err.message !== 'batal') Swal.fire({ icon: 'error', title: 'Kamera', text: err.message, confirmButtonColor: '#7c1316' });
+            if (err.message !== 'batal') { kwLapor(err.message); Swal.fire({ icon: 'error', title: 'Kamera', text: err.message, confirmButtonColor: '#7c1316' }); }
             return;
         }
         Swal.fire({ title: 'Mencocokkan wajah...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
@@ -1200,7 +1219,7 @@ async function kwAmbil(judul, jumlahDepan) {
         try {
             foto = await kwAmbil('Pendaftaran Wajah', 2);
         } catch (err) {
-            if (err.message !== 'batal') Swal.fire({ icon: 'error', title: 'Kamera', text: err.message, confirmButtonColor: '#7c1316' });
+            if (err.message !== 'batal') { kwLapor(err.message); Swal.fire({ icon: 'error', title: 'Kamera', text: err.message, confirmButtonColor: '#7c1316' }); }
             return;
         }
         Swal.fire({ title: 'Mendaftarkan wajah...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
