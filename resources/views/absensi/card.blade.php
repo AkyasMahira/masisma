@@ -1275,5 +1275,9 @@ async function kwAmbil(judul, jumlahDepan) {
 @endif
 </script>
 
+@include('partials.pesan_admin', [
+    'pesanAdmin' => \App\Support\PesanMahasiswa::belumDibaca($mahasiswa->id),
+    'urlDibaca' => route('absensi.pesan_dibaca', $mahasiswa->share_token),
+])
 </body>
 </html>

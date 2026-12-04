@@ -278,6 +278,12 @@
     </script>
 
     @include('partials.sweetalert')
+    @if (auth()->check() && auth()->user()->role === 'user')
+        @include('partials.pesan_admin', [
+            'pesanAdmin' => \App\Support\PesanMahasiswa::belumDibaca(\App\Models\Mahasiswa::where('user_id', auth()->id())->pluck('id')->all()),
+            'urlDibaca' => route('pesan_admin.dibaca'),
+        ])
+    @endif
     @include('partials.asisten_chat')
     @stack('scripts')
     @yield('scripts')

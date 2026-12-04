@@ -735,6 +735,14 @@ if (!$isCheckout) {
         return response()->noContent();
     }
 
+    /** Mahasiswa menandai pesan admin sudah dibaca (dari kartu absen, tanpa login). */
+    public function pesanDibaca($token)
+    {
+        $mahasiswa = Mahasiswa::where('share_token', $token)->firstOrFail();
+        \App\Support\PesanMahasiswa::tandaiDibaca($mahasiswa->id);
+        return response()->json(['ok' => true]);
+    }
+
     // --- HELPER TIME LOGIC ---
     // private function getShiftTimes($shift, $refDate, $roomId) {
     //     // $refDate harus Carbon object

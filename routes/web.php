@@ -115,6 +115,11 @@ Route::post('/absensi/{token}/register-device', [AbsensiController::class, 'regi
 Route::post('/absensi/{token}/daftar-wajah', [AbsensiController::class, 'daftarWajah'])->name('absensi.daftar_wajah');
 Route::post('/absensi/{token}/pindah-perangkat', [AbsensiController::class, 'pindahPerangkat'])->name('absensi.pindah_perangkat');
 Route::post('/absensi/{token}/lapor-kamera', [AbsensiController::class, 'laporKamera'])->name('absensi.lapor_kamera');
+Route::post('/absensi/{token}/pesan-dibaca', [AbsensiController::class, 'pesanDibaca'])->name('absensi.pesan_dibaca');
+Route::post('/pesan-admin/dibaca', function () {
+    foreach (\App\Models\Mahasiswa::where('user_id', auth()->id())->pluck('id') as $id) \App\Support\PesanMahasiswa::tandaiDibaca((int) $id);
+    return response()->json(['ok' => true]);
+})->middleware('auth')->name('pesan_admin.dibaca');
 Route::get('/absensi/foto-wajah/{absensi}', [AbsensiController::class, 'fotoWajah'])->middleware('auth')->name('absensi.foto_wajah');
 Route::get('/absensi/wajah-terdaftar/{wajah}', [AbsensiController::class, 'fotoWajahTerdaftar'])->middleware('auth')->name('absensi.foto_wajah_terdaftar');
 // Self-service backdate pulang DINONAKTIFKAN: lupa pulang wajib lewat Dispensasi Lupa Pulang (ACC Karu = 90%).
