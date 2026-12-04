@@ -613,6 +613,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/absen-wajah', [\App\Http\Controllers\AbsenWajahAdminController::class, 'index'])->name('admin.absen_wajah');
     Route::put('/admin/absen-wajah', [\App\Http\Controllers\AbsenWajahAdminController::class, 'update'])->name('admin.absen_wajah.update');
     Route::delete('/admin/absen-wajah/{wajah}', [\App\Http\Controllers\AbsenWajahAdminController::class, 'reset'])->name('admin.absen_wajah.reset');
+    Route::get('/admin/pesan-mahasiswa', [\App\Http\Controllers\PesanMahasiswaAdminController::class, 'index'])->name('admin.pesan_mahasiswa.index');
+    Route::post('/admin/pesan-mahasiswa', [\App\Http\Controllers\PesanMahasiswaAdminController::class, 'store'])->name('admin.pesan_mahasiswa.store');
+    Route::post('/admin/pesan-mahasiswa/{mahasiswa}/ulang', [\App\Http\Controllers\PesanMahasiswaAdminController::class, 'tampilkanLagi'])->whereNumber('mahasiswa')->name('admin.pesan_mahasiswa.ulang');
+    Route::delete('/admin/pesan-mahasiswa/{mahasiswa}', [\App\Http\Controllers\PesanMahasiswaAdminController::class, 'destroy'])->whereNumber('mahasiswa')->name('admin.pesan_mahasiswa.destroy');
     Route::get('/admin/absen-wajah/{wajah}/riwayat', [\App\Http\Controllers\AbsenWajahAdminController::class, 'riwayat'])->name('admin.absen_wajah.riwayat');
     Route::get('/admin/absen-wajah/{wajah}/foto',[\App\Http\Controllers\AbsenWajahAdminController::class, 'foto'])->name('admin.absen_wajah.foto');
     Route::get('/admin/pengaturan-chatbot', [\App\Http\Controllers\AsistenChatController::class, 'pengaturan'])->name('admin.pengaturan_chatbot');

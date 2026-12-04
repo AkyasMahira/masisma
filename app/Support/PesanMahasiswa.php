@@ -40,6 +40,36 @@ class PesanMahasiswa
         self::simpanSemua($d);
     }
 
+    /** Kirim pesan yang sama ke banyak mahasiswa sekaligus (satu kali tulis file). Pesan lama mereka diganti. */
+    public static function kirimBanyak(array $mahasiswaIds, string $judul, string $isi, $olehUserId = null): int
+    {
+        $d = self::semua();
+        $n = 0;
+        foreach (array_unique(array_map('intval', $mahasiswaIds)) as $id) {
+            if ($id <= 0) continue;
+            $d[(string) $id] = ['judul' => $judul, 'isi' => $isi, 'dibuat_at' => now()->toDateTimeString(), 'oleh' => $olehUserId, 'dibaca_at' => null];
+            $n++;
+        }
+        self::simpanSemua($d);
+        return $n;
+    }
+
+    public static function hapus(int $mahasiswaId): void
+    {
+        $d = self::semua();
+        unset($d[(string) $mahasiswaId]);
+        self::simpanSemua($d);
+    }
+
+    /** Tampilkan lagi pesan yang sudah dibaca (status kembali "belum dibaca"). */
+    public static function tampilkanLagi(int $mahasiswaId): void
+    {
+        $d = self::semua();
+        if (!isset($d[(string) $mahasiswaId])) return;
+        $d[(string) $mahasiswaId]['dibaca_at'] = null;
+        self::simpanSemua($d);
+    }
+
     /** Pesan yang belum dibaca untuk salah satu mahasiswa_id ini, atau null. */
     public static function belumDibaca($mahasiswaIds): ?array
     {

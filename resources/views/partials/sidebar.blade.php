@@ -118,7 +118,7 @@
                     $isPendidikanActive = request()->is('mahasiswa*') || request()->is('ruangan*') ||
                                           request()->is('room_sequences*') || request()->is('room_schedules*') ||
                                           request()->is('absensi*') || request()->is('admin.dispensasi*') ||
-                                          request()->is('admin/master-prodi*') || request()->is('admin/evaluasi-institusi*') || request()->is('admin/absensi-manual*') || request()->is('admin/absen-wajah*') ||
+                                          request()->is('admin/master-prodi*') || request()->is('admin/evaluasi-institusi*') || request()->is('admin/absensi-manual*') || request()->is('admin/absen-wajah*') || request()->is('admin/pesan-mahasiswa*') ||
                                           $evJenis === 'pendidikan' ||
                                           request()->is('admin/laporan-penilaian*') || request()->is('rekap-rolling*');
                 @endphp
@@ -137,6 +137,7 @@
                         <a class="nav-link {{ request()->is('absensi*') ? 'active' : '' }}" href="{{ route('absensi.index') }}"><span class="sidebar-text">Riwayat Absensi</span></a>
                         <a class="nav-link {{ request()->is('admin/absensi-manual*') ? 'active' : '' }}" href="{{ route('admin.absen_manual.index') }}"><span class="sidebar-text">Absensi Manual</span></a>
                         <a class="nav-link {{ request()->is('admin/absen-wajah*') ? 'active' : '' }}" href="{{ route('admin.absen_wajah') }}"><span class="sidebar-text">Absen Wajah</span></a>
+                        <a class="nav-link {{ request()->is('admin/pesan-mahasiswa*') ? 'active' : '' }}" href="{{ route('admin.pesan_mahasiswa.index') }}"><span class="sidebar-text">Pesan ke Mahasiswa</span></a>
                         <a class="nav-link {{ request()->is('admin/laporan-penilaian*') ? 'active' : '' }}" href="{{ route('admin.laporan_penilaian') }}"><span class="sidebar-text">Laporan Penilaian</span></a>
                         <a class="nav-link {{ request()->is('admin/setup-penilaian*') ? 'active' : '' }}" href="{{ route('admin.setup_penilaian') }}"><span class="sidebar-text">Setup Penilaian</span></a>
                         <a class="nav-link {{ request()->is('admin/evaluasi-institusi*') ? 'active' : '' }}" href="{{ route('admin.evaluasi_institusi') }}"><span class="sidebar-text">Evaluasi Institusi</span></a>
