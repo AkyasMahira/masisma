@@ -661,6 +661,63 @@ if (!$isCheckout) {
         return response()->json(['status'=>'success']);
     }
 
+    /**
+     * Pindahkan kunci perangkat ke browser/HP yang sedang dipakai, dibuktikan dengan verifikasi wajah
+     * (selfie cocok dengan wajah terdaftar + gerakan menoleh). Pengganti reset manual oleh admin untuk
+     * kasus umum "Perangkat Salah" karena link dibuka di browser lain / browser dalam aplikasi.
+     * Dibatasi: 5 percobaan per 10 menit, 1 kali berhasil per 24 jam per akun.
+     */
+    public function pindahPerangkat(Request $request, $token)
+    {
+        $request->validate([
+            'device_id' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+            'depan' => 'required|string',
+        ]);
+        $mahasiswa = Mahasiswa::with('user')->where('share_token', $token)->firstOrFail();
+        $user = $mahasiswa->user;
+        if (!$user) return response()->json(['ok' => false, 'pesan' => 'Akun tidak ditemukan.'], 404);
+        if (!\App\Support\AbsenWajah::aktif()) {
+            return response()->json(['ok' => false, 'pesan' => 'Absen wajah belum aktif. Hubungi admin Diklat untuk reset perangkat.'], 400);
+        }
+        if (!\App\Models\WajahTerdaftar::where('user_id', $user->id)->exists()) {
+            return response()->json(['ok' => false, 'pesan' => 'Wajah akun ini belum terdaftar, jadi perangkat hanya bisa direset oleh admin Diklat.'], 403);
+        }
+        if ($user->device_id === $request->device_id) return response()->json(['ok' => true]);
+
+        $kunciCoba = 'pindah-perangkat-coba:' . $mahasiswa->id;
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($kunciCoba, 5)) {
+            return response()->json(['ok' => false, 'pesan' => 'Terlalu banyak percobaan. Tunggu ' . ceil(\Illuminate\Support\Facades\RateLimiter::availableIn($kunciCoba) / 60) . ' menit lalu coba lagi.'], 429);
+        }
+        $kunciSelesai = 'pindah-perangkat-ok:' . $user->id;
+        if (\Illuminate\Support\Facades\Cache::has($kunciSelesai)) {
+            return response()->json(['ok' => false, 'pesan' => 'Perangkat akun ini baru saja dipindah (maksimal 1 kali per 24 jam). Pakai browser yang terakhir dipakai, atau hubungi admin Diklat.'], 429);
+        }
+        \Illuminate\Support\Facades\RateLimiter::hit($kunciCoba, 600);
+
+        $arah = session()->pull('absen_wajah_arah.' . $mahasiswa->id);
+        $arahBaru = \App\Support\AbsenWajah::arahAcak();
+        session(['absen_wajah_arah.' . $mahasiswa->id => $arahBaru]);
+        if (!$arah) return response()->json(['ok' => false, 'pesan' => 'Sesi kamera kedaluwarsa. Muat ulang halaman.', 'arah_baru' => $arahBaru], 419);
+
+        $toleh = \App\Support\AbsenWajah::daftarFotoToleh($request->input('toleh'));
+        if (!\App\Support\AbsenWajah::base64Valid($request->input('depan')) || !$toleh) {
+            return response()->json(['ok' => false, 'pesan' => 'Foto tidak valid. Ulangi.', 'arah_baru' => $arahBaru], 422);
+        }
+        $cek = \App\Support\AbsenWajah::verifikasi($user, $request->input('depan'), $toleh, $arah);
+        if (!$cek['ok']) return response()->json(['ok' => false, 'pesan' => $cek['pesan'], 'arah_baru' => $arahBaru], 422);
+        if (($cek['status'] ?? null) !== 'cocok') {
+            return response()->json(['ok' => false, 'pesan' => 'Layanan pencocok wajah sedang tidak aktif, perangkat belum bisa dipindah. Hubungi admin Diklat.', 'arah_baru' => $arahBaru], 503);
+        }
+
+        $lama = $user->device_id;
+        $user->update(['device_id' => $request->device_id]);
+        \Illuminate\Support\Facades\Cache::put($kunciSelesai, true, now()->addDay());
+        \Illuminate\Support\Facades\Log::warning('Kunci perangkat dipindah lewat verifikasi wajah: user #' . $user->id . ' skor ' . $cek['skor']
+            . ' dari ' . ($lama ?: '-') . ' ke ' . $request->device_id . ' UA: ' . mb_substr((string) $request->userAgent(), 0, 160));
+
+        return response()->json(['ok' => true, 'pesan' => 'Perangkat berhasil dipindah ke browser ini.']);
+    }
+
     // --- HELPER TIME LOGIC ---
     // private function getShiftTimes($shift, $refDate, $roomId) {
     //     // $refDate harus Carbon object

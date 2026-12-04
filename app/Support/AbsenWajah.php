@@ -102,6 +102,10 @@ class AbsenWajah
         $j = $res->json();
         if (!is_array($j)) return ['ok' => false, 'kode' => 'layanan_mati', 'pesan' => 'Layanan wajah tidak merespons dengan benar.'];
         if ($res->status() === 401) return ['ok' => false, 'kode' => 'layanan_mati', 'pesan' => 'Token layanan wajah salah.'];
+        if (!($j['ok'] ?? false)) {
+            // Catat alasan foto ditolak (tanpa isi gambar) untuk evaluasi ambang & petunjuk di layar
+            Log::info('Absen wajah foto ditolak: ' . ($j['kode'] ?? '?') . (isset($j['ketajaman']) ? ' ketajaman=' . $j['ketajaman'] : ''));
+        }
         return $j;
     }
 

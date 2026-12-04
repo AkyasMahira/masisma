@@ -217,6 +217,11 @@
         .h-sub { font-size: 0.75rem; color: var(--text-sub); }
         .h-time { font-weight: 700; font-size: 0.85rem; color: var(--text-main); }
         .h-info { flex: 1; min-width: 0; }
+        .pp-info { background: #fff; border: 1px solid #f3e1e2; border-radius: 14px; padding: 12px 14px; font-size: .8rem; color: #374151; }
+        .pp-info ul { padding-left: 18px; margin: 6px 0; }
+        .pp-info li { margin-bottom: 3px; }
+        .pp-salin { display: block; width: 100%; margin-top: 8px; border: 1px dashed #c9a2a4; background: #fff7f7; color: #7c1316; border-radius: 10px; padding: 8px; font-weight: 600; font-size: .8rem; }
+        .pp-catatan { font-size: .72rem; color: var(--text-sub); text-align: center; }
         .h-klik { cursor: pointer; border-radius: 12px; transition: background .15s; }
         .h-klik:active, .h-klik:hover { background: #fdf4f4; }
         .h-klik .h-time::after { content: "\F285"; font-family: bootstrap-icons; font-weight: 400; color: #c9b5b5; margin-left: 6px; font-size: .75rem; }
@@ -346,9 +351,27 @@
             </div>
 
             {{-- 2. Device Mismatch --}}
-            <div id="device-mismatch-ui" class="alert-box alert-red" style="display: none;">
-                <i class="bi bi-shield-x fs-1"></i>
-                <div><strong>Perangkat Salah!</strong><br>Gunakan perangkat yang pertama kali didaftarkan.</div>
+            <div id="device-mismatch-ui" style="display: none; flex-direction: column; gap: 10px;">
+                <div class="alert-box alert-red" style="margin:0;">
+                    <i class="bi bi-shield-x fs-1"></i>
+                    <div><strong>Perangkat / Browser Berbeda</strong><br>Akun ini terkunci di HP atau browser lain.</div>
+                </div>
+                <div class="pp-info">
+                    <b>Penyebab paling sering:</b>
+                    <ul>
+                        <li>Link dibuka dari aplikasi lain (WhatsApp, Google, Instagram) — browser di dalam aplikasi dianggap HP lain.</li>
+                        <li>Memakai browser berbeda dari saat pertama daftar (mis. dulu Chrome, sekarang Safari).</li>
+                        <li>Mode penyamaran/incognito, atau data browser dihapus.</li>
+                    </ul>
+                    Coba buka link ini di browser yang dulu dipakai.
+                    <button type="button" class="pp-salin" onclick="navigator.clipboard && navigator.clipboard.writeText(location.href).then(() => Swal.fire({icon:'success', title:'Link disalin', text:'Tempel di address bar Chrome/Safari.', confirmButtonColor:'#7c1316'}))"><i class="bi bi-link-45deg"></i> Salin link kartu absen</button>
+                </div>
+                @if($wajahAktif && $wajahTerdaftar)
+                    <button type="button" id="btn-pindah-perangkat" class="wd-btn"><i class="bi bi-person-bounding-box"></i> Pakai browser ini (verifikasi wajah)</button>
+                    <div class="pp-catatan">Wajahmu dicocokkan dengan wajah terdaftar, lalu kunci akun dipindah ke browser ini. Maksimal 1 kali per 24 jam.</div>
+                @else
+                    <div class="pp-catatan">Bila HP memang ganti, hubungi admin Diklat untuk reset perangkat.</div>
+                @endif
             </div>
 
             {{-- 2b. Daftar Wajah (absen wajah aktif & belum punya template) --}}
@@ -685,11 +708,8 @@ function setGreeting() {
 // --- Device ID ---
 function isInAppBrowser() {
     const ua = navigator.userAgent || navigator.vendor || window.opera;
-    return (ua.indexOf("WhatsApp") > -1) || 
-           (ua.indexOf("Line") > -1) || 
-           (ua.indexOf("Instagram") > -1) || 
-           (ua.indexOf("FBAN") > -1) || 
-           (ua.indexOf("FBAV") > -1);
+    // Browser di dalam aplikasi (WhatsApp, Instagram, Facebook, Line, Telegram, TikTok, aplikasi Google, WebView Android)
+    return /WhatsApp|Line\/|Instagram|FBAN|FBAV|FB_IAB|Telegram|TikTok|musical_ly|Snapchat|GSA\/|; wv\)/i.test(ua);
 }
 
 function setCookie(name, value, days) {
@@ -738,7 +758,7 @@ document.addEventListener("DOMContentLoaded", function() {
     if (isInAppBrowser()) {
         Swal.fire({
             title: 'Buka di Browser Asli!',
-            text: 'Untuk menghindari error "Perangkat Salah", mohon klik ikon 3 titik di pojok kanan atas dan pilih "Buka di Chrome/Safari".',
+            text: 'Link ini terbuka di dalam aplikasi (WhatsApp/Google/Instagram/dll). Supaya tidak muncul "Perangkat Salah", ketuk ikon ⋮ / ••• lalu pilih "Buka di Chrome" (Android) atau "Buka di Safari" (iPhone).',
             icon: 'warning',
             confirmButtonColor: '#7c1316', 
             confirmButtonText: 'Mengerti'
@@ -987,6 +1007,23 @@ function kwFoto() {
     return c.toDataURL('image/jpeg', 0.85);
 }
 
+/** Ketajaman kasar bagian tengah foto terakhir di kanvas (variansi Laplacian, sama seperti server). */
+function kwKetajaman() {
+    try {
+        const c = KW.kanvas, ctx = c.getContext('2d');
+        const s = Math.min(c.width, c.height) >> 1, x0 = (c.width - s) >> 1, y0 = (c.height - s) >> 1;
+        const d = ctx.getImageData(x0, y0, s, s).data;
+        const g = new Float32Array(s * s);
+        for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        let jml = 0, jml2 = 0, n = 0;
+        for (let y = 1; y < s - 1; y++) for (let x = 1; x < s - 1; x++) {
+            const k = y * s + x, l = g[k - 1] + g[k + 1] + g[k - s] + g[k + s] - 4 * g[k];
+            jml += l; jml2 += l * l; n++;
+        }
+        return n ? jml2 / n - (jml / n) ** 2 : 0;
+    } catch (e) { return 0; }
+}
+
 function kwLangkah(n) {
     ['kw-l1', 'kw-l2', 'kw-l3'].forEach((id, i) => document.getElementById(id).classList.toggle('on', i < n));
 }
@@ -1045,11 +1082,19 @@ async function kwAmbil(judul, jumlahDepan) {
     const depan = [];
     KW.petunjuk.innerHTML = 'Lihat <b>lurus</b> ke kamera, wajah di tengah lingkaran';
     await kwHitungMundur(3);
+    // Tiap foto depan: ambil 3 kandidat beruntun, pakai yang paling tajam (kurangi gagal "foto kurang tajam")
     for (let i = 0; i < jumlahDepan; i++) {
-        depan.push(kwFoto());
+        let terbaik = null;
+        for (let k = 0; k < 3; k++) {
+            if (k) await tunda(180);
+            const url = kwFoto();
+            const nilai = kwKetajaman();
+            if (!terbaik || nilai > terbaik.nilai) terbaik = { url, nilai };
+        }
+        depan.push(terbaik.url);
         KW.bingkai.classList.add('kw-ok');
         kwLangkah(i + 1);
-        if (i < jumlahDepan - 1) await tunda(600);
+        if (i < jumlahDepan - 1) await tunda(500);
     }
 
     KW.bingkai.className = 'kw-bingkai kw-gerak';
@@ -1108,6 +1153,38 @@ async function kwAmbil(judul, jumlahDepan) {
             form.submit();
         } catch (err) {
             if (err.message !== 'batal') Swal.fire({ icon: 'error', title: 'Kamera', text: err.message, confirmButtonColor: '#7c1316' });
+        }
+    });
+})();
+
+// Pindah kunci perangkat ke browser ini dengan verifikasi wajah
+(function () {
+    const btn = document.getElementById('btn-pindah-perangkat');
+    if (!btn) return;
+    btn.addEventListener('click', async function () {
+        let foto;
+        try {
+            foto = await kwAmbil('Verifikasi Wajah', 1);
+        } catch (err) {
+            if (err.message !== 'batal') Swal.fire({ icon: 'error', title: 'Kamera', text: err.message, confirmButtonColor: '#7c1316' });
+            return;
+        }
+        Swal.fire({ title: 'Mencocokkan wajah...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        try {
+            const res = await fetch(@json(route('absensi.pindah_perangkat', $mahasiswa->share_token)), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+                body: JSON.stringify({ device_id: clientDeviceId, depan: foto.depan[0], toleh: foto.toleh })
+            });
+            const j = await res.json().catch(() => ({}));
+            if (j.arah_baru) KW.arah = j.arah_baru;
+            if (res.ok && j.ok) {
+                Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Akun sekarang terkunci di browser ini. Selalu buka kartu absen dari browser ini ya.', confirmButtonColor: '#7c1316' }).then(() => location.reload());
+            } else {
+                Swal.fire({ icon: 'error', title: 'Belum berhasil', text: j.pesan || (j.errors ? Object.values(j.errors).flat()[0] : 'Coba lagi.'), confirmButtonColor: '#7c1316', confirmButtonText: 'Coba lagi' });
+            }
+        } catch (e) {
+            Swal.fire({ icon: 'error', title: 'Gagal', text: 'Koneksi terputus. Coba lagi.', confirmButtonColor: '#7c1316' });
         }
     });
 })();

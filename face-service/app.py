@@ -31,7 +31,7 @@ TOKEN = os.environ.get("FACE_TOKEN", "")
 MAKS_BYTE = 3 * 1024 * 1024       # gambar maks 3 MB
 LEBAR_KERJA = 640                 # gambar diperkecil ke lebar ini sebelum deteksi
 MIN_LEBAR_WAJAH = 90              # px pada LEBAR_KERJA (wajah terlalu jauh -> tolak)
-MIN_KETAJAMAN = 25.0              # variansi Laplacian area wajah (di bawah ini dianggap buram)
+MIN_KETAJAMAN = 15.0              # variansi Laplacian area wajah (di bawah ini dianggap buram); foto lolos median ±190
 
 _lokal = threading.local()        # model OpenCV tidak thread-safe -> satu instance per thread
 
@@ -85,7 +85,9 @@ def proses(b64):
     abu = cv2.cvtColor(img[y0:y1, x0:x1], cv2.COLOR_BGR2GRAY)
     tajam = float(cv2.Laplacian(abu, cv2.CV_64F).var()) if abu.size else 0.0
     if tajam < MIN_KETAJAMAN:
-        return gagal("buram", "Foto buram. Tahan HP dengan stabil lalu coba lagi.")
+        hasil = gagal("buram", "Foto kurang tajam. Lap lensa kamera depan, cari tempat lebih terang, dan tahan HP tetap diam saat difoto.")
+        hasil["ketajaman"] = round(tajam, 1)
+        return hasil
 
     sejajar = rec.alignCrop(img, utama)
     fitur = rec.feature(sejajar).flatten().astype(float)
