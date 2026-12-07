@@ -45,31 +45,141 @@
             <h6 class="mb-0 fw-bold"><i class="bi bi-calendar-check me-1"></i> Riwayat Booking Ruangan</h6>
             <a href="{{ route('instansi.booking.create') }}" class="btn-maroon btn-sm"><i class="bi bi-plus-lg"></i> Ajukan Baru</a>
         </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Ruangan</th><th class="text-center">Kuota</th><th>Periode</th><th class="text-center">Status</th><th class="text-center">Anak Magang</th><th>Catatan</th></tr></thead>
-                <tbody>
-                    @forelse($bookings as $b)
-                    <tr>
-                        <td class="fw-semibold">{{ optional($b->ruangan)->nm_ruangan ?? '-' }}</td>
-                        <td class="text-center">{{ $b->jumlah_peserta }}</td>
-                        <td class="small">{{ optional($b->tanggal_mulai)->format('d/m/Y') }} - {{ optional($b->tanggal_selesai)->format('d/m/Y') }}</td>
-                        <td class="text-center"><span class="pill b-{{ $b->status }}">{{ ['pending'=>'Menunggu','approved'=>'Disetujui','rejected'=>'Ditolak'][$b->status] ?? $b->status }}</span></td>
-                        <td class="text-center">
-                            <a href="{{ route('instansi.booking.peserta.index', $b->id) }}" class="btn btn-sm btn-outline-dark rounded-pill">
-                                <i class="bi bi-people me-1"></i>{{ $b->pesertas->count() }}/{{ $b->jumlah_peserta }} · Kelola
-                            </a>
-                        </td>
-                        <td class="small text-muted">{{ $b->catatan_admin ?: '-' }}</td>
-                    </tr>
-                    @empty
-                    <tr><td colspan="6" class="text-center text-muted py-5"><i class="bi bi-inbox fs-3 d-block mb-2"></i>Belum ada booking. Klik "Booking Ruangan" untuk mengajukan.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="p-3">
+            @forelse($kelompok as $k)
+                @php
+                    $g = $k['grup'];
+                    $dirinci = $k['items']->where('status', '!=', 'rejected')->sum('jumlah_peserta');
+                    $belum = $g ? max(0, (int) $g->total_peserta - $dirinci) : 0;
+                @endphp
+                <div class="bk-grup mb-3">
+                    <div class="bk-grup-h">
+                        <div>
+                            @if($g)
+                                <b><i class="bi bi-collection me-1"></i>Booking {{ $g->tanggal_mulai->format('d/m/Y') }} – {{ $g->tanggal_selesai->format('d/m/Y') }}</b>
+                                <span class="small text-muted ms-1">· total {{ $g->total_peserta }} orang · {{ $k['items']->count() }} rincian</span>
+                                @if($belum)<span class="pill ms-1" style="background:#eef2f7;color:#475569;">{{ $belum }} belum dirinci</span>@endif
+                            @else
+                                <b><i class="bi bi-calendar-check me-1"></i>Booking {{ optional($k['items']->first()->tanggal_mulai)->format('d/m/Y') }} – {{ optional($k['items']->first()->tanggal_selesai)->format('d/m/Y') }}</b>
+                            @endif
+                        </div>
+                        @if($g && $belum)
+                            <a href="{{ route('instansi.booking.create', ['grup' => $g->id]) }}" class="btn btn-sm btn-outline-dark rounded-pill"><i class="bi bi-plus-lg me-1"></i>Tambah rincian</a>
+                        @endif
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead><tr><th>Prodi</th><th>Ruangan minggu pertama</th><th class="text-center">Jumlah</th><th>Tanggal</th><th class="text-center">Status</th><th class="text-center">Anak Magang</th><th>Catatan</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach($k['items'] as $b)
+                                <tr>
+                                    <td class="fw-semibold small">{{ trim(($b->jenjang ? $b->jenjang . ' ' : '') . ($b->prodi ?: '')) ?: '-' }}</td>
+                                    <td class="small">{{ optional($b->ruangan)->nm_ruangan ?? '-' }}</td>
+                                    <td class="text-center">{{ $b->jumlah_peserta }}</td>
+                                    <td class="small text-nowrap">{{ optional($b->tanggal_mulai)->format('d/m/Y') }} - {{ optional($b->tanggal_selesai)->format('d/m/Y') }}</td>
+                                    <td class="text-center">
+                                        <span class="pill b-{{ $b->status }}">{{ ['pending'=>'Menunggu','approved'=>'Disetujui','rejected'=>'Ditolak'][$b->status] ?? $b->status }}</span>
+                                        @if($b->adaPerubahanMenunggu())<div><span class="pill mt-1" style="background:#e0f2fe;color:#075985;">Perubahan diajukan</span></div>@endif
+                                    </td>
+                                    <td class="text-center">
+                                        <a href="{{ route('instansi.booking.peserta.index', $b->id) }}" class="btn btn-sm btn-outline-dark rounded-pill">
+                                            <i class="bi bi-people me-1"></i>{{ $b->pesertas->count() }}/{{ $b->jumlah_peserta }} · Kelola
+                                        </a>
+                                    </td>
+                                    <td class="small text-muted">
+                                        {{ $b->catatan_admin ?: '-' }}
+                                        @if($b->adaPerubahanMenunggu())
+                                            @php $pj = $b->perubahan_json; @endphp
+                                            <div class="mt-1" style="color:#075985;">Diajukan: {{ $pj['jumlah_peserta'] }} org · {{ \Carbon\Carbon::parse($pj['tanggal_mulai'])->format('d/m') }}–{{ \Carbon\Carbon::parse($pj['tanggal_selesai'])->format('d/m/Y') }} · {{ optional($ruangans->firstWhere('id', $pj['ruangan_id']))->nm_ruangan }}</div>
+                                        @elseif($b->perubahan_status === 'ditolak')
+                                            <div class="mt-1 text-danger">Perubahan ditolak: {{ $b->perubahan_catatan }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="text-end">
+                                        @if($b->status !== 'rejected')
+                                            @if($b->adaPerubahanMenunggu())
+                                                <form action="{{ route('instansi.booking.ubah.batal', $b->id) }}" method="POST" onsubmit="return confirm('Batalkan pengajuan perubahan?');">@csrf<button class="btn btn-sm btn-light border">Batal ubah</button></form>
+                                            @else
+                                                <button type="button" class="btn btn-sm btn-light border btn-ubah"
+                                                    data-url="{{ route('instansi.booking.ubah', $b->id) }}"
+                                                    data-status="{{ $b->status }}"
+                                                    data-ruangan="{{ $b->ruangan_id }}" data-jumlah="{{ $b->jumlah_peserta }}"
+                                                    data-mulai="{{ optional($b->tanggal_mulai)->format('Y-m-d') }}" data-selesai="{{ optional($b->tanggal_selesai)->format('Y-m-d') }}"
+                                                    data-terisi="{{ $b->jumlahTerisi() }}"
+                                                    data-gmulai="{{ $g ? $g->tanggal_mulai->format('Y-m-d') : '' }}" data-gselesai="{{ $g ? $g->tanggal_selesai->format('Y-m-d') : '' }}"
+                                                    data-label="{{ trim(($b->prodi ?: 'Rincian') . ' · ' . (optional($b->ruangan)->nm_ruangan ?? '')) }}"><i class="bi bi-pencil"></i> Ubah</button>
+                                            @endif
+                                        @endif
+                                    </td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @empty
+                <div class="text-center text-muted py-5"><i class="bi bi-inbox fs-3 d-block mb-2"></i>Belum ada booking. Klik "Booking Ruangan" untuk mengajukan.</div>
+            @endforelse
         </div>
     </div>
 </div>
+
+{{-- MODAL UBAH RINCIAN --}}
+<div class="modal fade" id="modalUbah" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" class="modal-content border-0" style="border-radius:16px;overflow:hidden;" id="formUbah">
+            @csrf
+            <div class="modal-header text-white" style="background:linear-gradient(135deg,#7c1316,#5f0f12);">
+                <div><h6 class="modal-title fw-bold mb-0"><i class="bi bi-pencil-square me-1"></i>Ubah Rincian Booking</h6><div class="small opacity-75" id="ub-label"></div></div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert py-2 small" id="ub-info" style="background:#f0f9ff;color:#075985;border:none;"></div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Ruangan minggu pertama</label>
+                    <select name="ruangan_id" id="ub-ruangan" class="form-select" required>
+                        @foreach($ruangans as $r)<option value="{{ $r->id }}">{{ $r->nm_ruangan }} · kapasitas {{ (int) $r->kuota_ruangan }}</option>@endforeach
+                    </select>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-4"><label class="form-label small fw-semibold">Jumlah</label><input type="number" name="jumlah_peserta" id="ub-jumlah" class="form-control" min="1" required></div>
+                    <div class="col-4"><label class="form-label small fw-semibold">Mulai</label><input type="date" name="tanggal_mulai" id="ub-mulai" class="form-control" required></div>
+                    <div class="col-4"><label class="form-label small fw-semibold">Selesai</label><input type="date" name="tanggal_selesai" id="ub-selesai" class="form-control" required></div>
+                </div>
+                <div class="small text-muted mb-2" id="ub-min"></div>
+                <label class="form-label small fw-semibold">Alasan perubahan</label>
+                <textarea name="alasan" class="form-control" rows="2" placeholder="mis. rolling kampus berubah, tambah 2 mahasiswa"></textarea>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
+                <button class="btn-maroon" id="ub-kirim">Kirim</button>
+            </div>
+        </form>
+    </div>
+</div>
+<style>
+    .bk-grup { border:1px solid #eef2f7; border-radius:14px; overflow:hidden; }
+    .bk-grup-h { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 14px; background:#fcf7f7; border-bottom:1px solid #f3e6e7; }
+    .bk-grup-h b { color:#7c1316; }
+</style>
+<script>
+document.addEventListener('click', function (e) {
+    var b = e.target.closest('.btn-ubah'); if (!b) return;
+    var d = b.dataset, $ = function (id) { return document.getElementById(id); };
+    $('formUbah').action = d.url;
+    $('ub-label').textContent = d.label;
+    $('ub-ruangan').value = d.ruangan; $('ub-jumlah').value = d.jumlah; $('ub-jumlah').min = Math.max(1, +d.terisi || 0);
+    $('ub-mulai').value = d.mulai; $('ub-selesai').value = d.selesai;
+    if (d.gmulai) { $('ub-mulai').min = $('ub-selesai').min = d.gmulai; $('ub-mulai').max = $('ub-selesai').max = d.gselesai; }
+    $('ub-min').textContent = (+d.terisi ? 'Sudah ' + d.terisi + ' peserta terdaftar — jumlah minimal ' + d.terisi + '. ' : '')
+        + (d.gmulai ? 'Tanggal di dalam periode booking.' : '');
+    $('ub-info').innerHTML = d.status === 'approved'
+        ? '<i class="bi bi-info-circle me-1"></i>Rincian ini sudah <b>disetujui</b>. Perubahan dikirim sebagai <b>pengajuan</b> ke admin; selama menunggu, rincian lama tetap berlaku. Saat dicek, jatah lama rincian ini dilepas dulu lalu kuota ruangan dihitung ulang.'
+        : '<i class="bi bi-info-circle me-1"></i>Rincian ini masih <b>menunggu</b> persetujuan, jadi perubahan langsung disimpan.';
+    $('ub-kirim').innerHTML = d.status === 'approved' ? '<i class="bi bi-send me-1"></i>Ajukan Perubahan' : '<i class="bi bi-save me-1"></i>Simpan';
+    bootstrap.Modal.getOrCreateInstance($('modalUbah')).show();
+});
+</script>
 @php $pgPop = \App\Support\PengingatMou::untuk($mou); @endphp
 @if($pgPop && in_array($pgPop['level'], ['habis', 'segera', 'dekat']))
 <div class="modal fade" id="modalPengingatMou" tabindex="-1" aria-hidden="true">

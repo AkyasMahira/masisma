@@ -12,7 +12,7 @@ class BookingRuangan extends Model
         'mou_id', 'ruangan_id', 'user_id', 'jenjang', 'prodi', 'semester',
         'jumlah_peserta', 'tanggal_mulai', 'tanggal_selesai', 'ruangan_selesai', 'keterangan',
         'status', 'catatan_admin', 'batas_pengisian', 'kompetensi_dimiliki_json',
-        'poin_penilaian_json',
+        'poin_penilaian_json', 'grup_id', 'perubahan_json', 'perubahan_status', 'perubahan_catatan',
     ];
 
     protected $casts = [
@@ -22,6 +22,7 @@ class BookingRuangan extends Model
         'batas_pengisian' => 'date',
         'kompetensi_dimiliki_json' => 'array',
         'poin_penilaian_json' => 'array',
+        'perubahan_json' => 'array',
     ];
 
     /** Booking instansi: ruangan dipesan untuk minggu pertama saja (7 hari, tidak melewati akhir periode). */
@@ -73,6 +74,24 @@ class BookingRuangan extends Model
     {
         if (!$this->batas_pengisian) return true;
         return \Carbon\Carbon::parse($this->batas_pengisian)->endOfDay()->gte(\Carbon\Carbon::now());
+    }
+
+    /** Jumlah peserta yang sudah memakai jatah rincian ini (peserta ditolak tidak dihitung). */
+    public function jumlahTerisi(): int
+    {
+        return (int) $this->pesertas()->where(function ($q) {
+            $q->whereNull('status')->orWhere('status', '!=', 'rejected');
+        })->count();
+    }
+
+    public function adaPerubahanMenunggu(): bool
+    {
+        return $this->perubahan_status === 'menunggu' && is_array($this->perubahan_json);
+    }
+
+    public function grup()
+    {
+        return $this->belongsTo(BookingGrup::class, 'grup_id');
     }
 
     public function mou()

@@ -33,10 +33,16 @@ class InstansiController extends Controller
         $user = $this->instansi();
         $mou = $user->mou;
 
-        $bookings = BookingRuangan::with('ruangan', 'pesertas')
+        $bookings = BookingRuangan::with('ruangan', 'pesertas', 'grup')
             ->where('mou_id', $mou->id)
             ->orderBy('created_at', 'desc')
             ->get();
+
+        // Kelompokkan per induk booking (booking lama tanpa induk = 1 kelompok sendiri)
+        $kelompok = $bookings->groupBy(fn ($b) => $b->grup_id ? 'g' . $b->grup_id : 'b' . $b->id)
+            ->map(fn ($items) => ['grup' => $items->first()->grup, 'items' => $items->sortBy('tanggal_mulai')->values()])
+            ->values();
+        $ruangans = Ruangan::orderBy('nm_ruangan')->get(['id', 'nm_ruangan', 'kuota_ruangan']);
 
         $stat = [
             'pending'  => $bookings->where('status', 'pending')->count(),
@@ -45,15 +51,21 @@ class InstansiController extends Controller
             'peserta'  => $bookings->where('status', 'approved')->sum('jumlah_peserta'),
         ];
 
-        return view('instansi.dashboard', compact('mou', 'bookings', 'stat'));
+        return view('instansi.dashboard', compact('mou', 'bookings', 'stat', 'kelompok', 'ruangans'));
     }
 
-    public function bookingCreate()
+    public function bookingCreate(Request $request)
     {
         $user = $this->instansi();
+        // ?grup=ID -> tambah rincian ke booking (induk) yang sudah ada
+        $grup = null;
+        if ($request->filled('grup')) {
+            $grup = \App\Models\BookingGrup::where('mou_id', $user->mou->id)->findOrFail((int) $request->grup);
+        }
         return view('instansi.booking_create', $this->bookingFormData($user->mou->id) + [
             'isAdmin'   => false,
             'mou'       => $user->mou,
+            'grup'      => $grup,
             'action'    => route('instansi.booking.store'),
             'cancelUrl' => route('instansi.dashboard'),
         ]);
@@ -127,57 +139,244 @@ class InstansiController extends Controller
     public function bookingStore(Request $request)
     {
         $user = $this->instansi();
+        $hasil = $this->simpanBooking($request, (int) $user->mou->id, false, 'pending', null);
+        if (is_string($hasil)) {
+            return back()->withInput()->with('error', $hasil);
+        }
+        return redirect()->route('instansi.dashboard')->with('success',
+            'Permintaan booking terkirim (' . $hasil['rincian'] . ' rincian, ' . $hasil['orang'] . ' orang). Menunggu persetujuan admin diklat.');
+    }
 
-        $data = $request->validate([
-            'ruangan_id'     => 'required|exists:ruangans,id',
-            'jenjang'        => 'nullable|string|max:20',
-            'prodi'          => 'nullable|string|max:255',
-            'semester'       => 'nullable|string|max:20',
-            'jumlah_peserta' => 'required|integer|min:1',
-            'tanggal_mulai'  => 'required|date',
-            'tanggal_selesai'=> 'required|date|after_or_equal:tanggal_mulai',
-            'keterangan'     => 'nullable|string',
+    /**
+     * Simpan booking multi-prodi: induk (periode besar + total orang) + beberapa rincian
+     * (prodi, jumlah, tanggal di dalam periode induk, ruangan minggu pertama).
+     * Dipakai portal instansi & admin. grup_id terisi = tambah rincian ke induk yang sudah ada.
+     * Return string = pesan error, array = ringkasan hasil.
+     */
+    private function simpanBooking(Request $request, int $mouId, bool $isAdmin, string $status, $batas)
+    {
+        $request->validate([
+            'grup_id'          => 'nullable|integer',
+            'total_peserta'    => 'required_without:grup_id|nullable|integer|min:1|max:1000',
+            'tanggal_mulai'    => 'required_without:grup_id|nullable|date',
+            'tanggal_selesai'  => 'required_without:grup_id|nullable|date|after_or_equal:tanggal_mulai',
+            'keterangan'       => 'nullable|string',
             'kompetensi_dimiliki'   => 'nullable|array',
             'kompetensi_dimiliki.*' => 'nullable|string|max:255',
-            'poin_nama'       => 'nullable|array|max:40',
-            'poin_nama.*'     => 'nullable|string|max:150',
-            'poin_kategori'   => 'nullable|array',
-            'poin_kategori.*' => 'nullable|string|max:80',
+            'poin_nama'        => 'nullable|array|max:40',
+            'poin_nama.*'      => 'nullable|string|max:150',
+            'poin_kategori'    => 'nullable|array',
+            'poin_kategori.*'  => 'nullable|string|max:80',
+            'rincian'                   => 'required|array|min:1|max:' . \App\Models\BookingGrup::MAKS_RINCIAN,
+            'rincian.*.ruangan_id'      => 'required|exists:ruangans,id',
+            'rincian.*.jenjang'         => 'nullable|string|max:20',
+            'rincian.*.prodi'           => 'nullable|string|max:255',
+            'rincian.*.semester'        => 'nullable|string|max:20',
+            'rincian.*.jumlah_peserta'  => 'required|integer|min:1',
+            'rincian.*.tanggal_mulai'   => 'required|date',
+            'rincian.*.tanggal_selesai' => 'required|date',
         ], [
-            'ruangan_id.required' => 'Pilih ruangan tujuan.',
+            'rincian.required'                   => 'Isi minimal satu rincian (prodi, jumlah, tanggal, ruangan).',
+            'rincian.*.ruangan_id.required'      => 'Setiap rincian wajib memilih ruangan minggu pertama.',
+            'rincian.*.jumlah_peserta.required'  => 'Setiap rincian wajib diisi jumlah orangnya.',
+            'rincian.*.tanggal_mulai.required'   => 'Setiap rincian wajib diisi tanggal mulai.',
+            'rincian.*.tanggal_selesai.required' => 'Setiap rincian wajib diisi tanggal selesai.',
+            'tanggal_selesai.after_or_equal'     => 'Tanggal selesai booking harus setelah atau sama dengan tanggal mulai.',
+            'total_peserta.required_without'     => 'Isi total mahasiswa yang dibooking.',
+        ]);
+
+        // Induk: baru atau yang sudah ada
+        $grup = null;
+        if ($request->filled('grup_id')) {
+            $grup = \App\Models\BookingGrup::find((int) $request->grup_id);
+            if (!$grup || (int) $grup->mou_id !== $mouId) return 'Booking induk tidak ditemukan.';
+            $gMulai = $grup->tanggal_mulai->toDateString();
+            $gSelesai = $grup->tanggal_selesai->toDateString();
+            $total = (int) $grup->total_peserta;
+            $sudahDirinci = $grup->jumlahDirinci();
+        } else {
+            $gMulai = Carbon::parse($request->tanggal_mulai)->toDateString();
+            $gSelesai = Carbon::parse($request->tanggal_selesai)->toDateString();
+            $total = (int) $request->total_peserta;
+            $sudahDirinci = 0;
+        }
+
+        $ruangans = Ruangan::whereIn('id', collect($request->rincian)->pluck('ruangan_id'))->get()->keyBy('id');
+        $baris = [];
+        $jumlahBaru = 0;
+        $dipakaiForm = []; // rincian sebelumnya di form ini (ruangan sama & beririsan ikut mengurangi kuota)
+        foreach (array_values($request->rincian) as $i => $r) {
+            $no = $i + 1;
+            $mulai = Carbon::parse($r['tanggal_mulai'])->toDateString();
+            $selesai = Carbon::parse($r['tanggal_selesai'])->toDateString();
+            if ($selesai < $mulai) return "Rincian #{$no}: tanggal selesai sebelum tanggal mulai.";
+            if ($mulai < $gMulai || $selesai > $gSelesai) {
+                return "Rincian #{$no}: tanggal harus di dalam periode booking (" . Carbon::parse($gMulai)->format('d/m/Y') . ' – ' . Carbon::parse($gSelesai)->format('d/m/Y') . ').';
+            }
+            $jml = (int) $r['jumlah_peserta'];
+            $jumlahBaru += $jml;
+            $ruangan = $ruangans[(int) $r['ruangan_id']];
+            // Instansi memesan ruangan untuk MINGGU PERTAMA rincian; admin boleh seluruh periode rincian
+            $akhirR = $isAdmin ? $selesai : BookingRuangan::akhirMingguPertama($mulai, $selesai);
+
+            if (!$isAdmin || $status === 'approved') {
+                $sisa = $this->sisaKuota($ruangan, $mulai, $akhirR);
+                foreach ($dipakaiForm as $d) {
+                    if ($d['r'] === $ruangan->id && $d['s'] <= $akhirR && $d['e'] >= $mulai) $sisa -= $d['n'];
+                }
+                $sisa = max(0, $sisa);
+                if ($jml > $sisa) {
+                    return "Rincian #{$no} ({$ruangan->nm_ruangan}, " . Carbon::parse($mulai)->format('d/m') . ' – ' . Carbon::parse($akhirR)->format('d/m/Y') . "): sisa kuota hanya {$sisa} orang, diminta {$jml}."
+                        . ($sisa == 0 ? ' Ruangan PENUH — pilih ruangan atau tanggal lain.' : '');
+                }
+            }
+            $dipakaiForm[] = ['r' => $ruangan->id, 's' => $mulai, 'e' => $akhirR, 'n' => $jml];
+
+            $baris[] = [
+                'ruangan_id'      => $ruangan->id,
+                'jenjang'         => $r['jenjang'] ?? null,
+                'prodi'           => $r['prodi'] ?? null,
+                'semester'        => $r['semester'] ?? null,
+                'jumlah_peserta'  => $jml,
+                'tanggal_mulai'   => $mulai,
+                'tanggal_selesai' => $selesai,
+                'ruangan_selesai' => $isAdmin ? null : $akhirR,
+            ];
+        }
+
+        if ($sudahDirinci + $jumlahBaru > $total) {
+            return 'Jumlah semua rincian (' . ($sudahDirinci + $jumlahBaru) . ' orang) melebihi total booking (' . $total . ' orang).'
+                . ($sudahDirinci ? " Yang sudah dirinci sebelumnya: {$sudahDirinci} orang." : '');
+        }
+
+        $kompetensi = $request->filled('kompetensi_dimiliki') ? array_values(array_filter($request->kompetensi_dimiliki)) : [];
+        $poin = BookingRuangan::bersihkanPoin((array) $request->input('poin_nama', []), (array) $request->input('poin_kategori', [])) ?: null;
+
+        DB::transaction(function () use (&$grup, $baris, $mouId, $total, $gMulai, $gSelesai, $request, $kompetensi, $poin, $status, $batas, $isAdmin) {
+            if (!$grup) {
+                $grup = \App\Models\BookingGrup::create([
+                    'mou_id'          => $mouId,
+                    'user_id'         => auth()->id(),
+                    'total_peserta'   => $total,
+                    'tanggal_mulai'   => $gMulai,
+                    'tanggal_selesai' => $gSelesai,
+                    'keterangan'      => $request->keterangan,
+                ]);
+            } else {
+                // Rincian tambahan ikut kompetensi & poin penilaian induk bila form tidak mengisi
+                $contoh = $grup->rincians()->orderBy('id')->first();
+                if ($contoh) {
+                    if (!$kompetensi) $kompetensi = $contoh->kompetensi_dimiliki_json ?: [];
+                    if (!$poin) $poin = $contoh->poin_penilaian_json ?: null;
+                }
+            }
+            foreach ($baris as $b) {
+                BookingRuangan::create($b + [
+                    'grup_id'         => $grup->id,
+                    'mou_id'          => $mouId,
+                    'user_id'         => auth()->id(),
+                    'kompetensi_dimiliki_json' => $kompetensi,
+                    'poin_penilaian_json' => $poin,
+                    'keterangan'      => $request->keterangan,
+                    'status'          => $status,
+                    'batas_pengisian' => $batas,
+                    'catatan_admin'   => $isAdmin ? 'Dibuat oleh admin.' : null,
+                ]);
+            }
+        });
+
+        return ['grup' => $grup, 'rincian' => count($baris), 'orang' => $jumlahBaru];
+    }
+
+    /**
+     * Kampus mengubah rincian booking.
+     * - Masih MENUNGGU: perubahan langsung dipakai (kuota dicek lagi saat ACC).
+     * - Sudah DISETUJUI: disimpan sebagai pengajuan perubahan, menunggu ACC admin;
+     *   selama itu rincian lama tetap berlaku. Jatah lama rincian ini tidak ikut dihitung
+     *   saat cek sisa kuota (seolah dilepas dulu lalu dipesan ulang).
+     * Jumlah tidak boleh di bawah peserta yang sudah terdaftar di rincian ini.
+     */
+    public function bookingAjukanPerubahan(Request $request, $bookingId)
+    {
+        $booking = $this->ownBooking($bookingId);
+        if ($booking->status === 'rejected') return back()->with('error', 'Booking yang ditolak tidak bisa diubah. Ajukan booking baru.');
+
+        $data = $request->validate([
+            'ruangan_id'      => 'required|exists:ruangans,id',
+            'jumlah_peserta'  => 'required|integer|min:1',
+            'tanggal_mulai'   => 'required|date',
+            'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
+            'alasan'          => 'nullable|string|max:500',
+        ], [
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus setelah atau sama dengan tanggal mulai.',
         ]);
 
-        $ruangan = Ruangan::findOrFail($data['ruangan_id']);
-        // Instansi hanya memesan ruangan untuk MINGGU PERTAMA; rolling berikutnya diatur admin / karu / mahasiswa
-        $ruanganSelesai = BookingRuangan::akhirMingguPertama($data['tanggal_mulai'], $data['tanggal_selesai']);
-        $sisa = $this->sisaKuota($ruangan, $data['tanggal_mulai'], $ruanganSelesai);
+        $cek = $this->cekPerubahan($booking, $data, false);
+        if (is_string($cek)) return back()->with('error', $cek);
 
-        // Notifikasi PENUH: tolak jika permintaan melebihi sisa kuota
-        if ($data['jumlah_peserta'] > $sisa) {
-            return back()->withInput()->with('error',
-                "Ruangan {$ruangan->nm_ruangan} tidak cukup kuota untuk minggu pertama periode tersebut. Sisa kuota: {$sisa} orang. " .
-                ($sisa == 0 ? 'Ruangan PENUH — silakan pilih ruangan lain atau periode lain.' : ''));
+        if ($booking->status === 'pending') {
+            $booking->update($cek['data']);
+            if ($cek['totalBaru'] && $booking->grup) $booking->grup->update(['total_peserta' => $cek['totalBaru']]);
+            return back()->with('success', 'Rincian booking diperbarui (masih menunggu persetujuan admin).');
         }
 
-        BookingRuangan::create([
-            'mou_id'          => $user->mou->id,
-            'user_id'         => $user->id,
-            'ruangan_id'      => $ruangan->id,
-            'jenjang'         => $data['jenjang'] ?? null,
-            'prodi'           => $data['prodi'] ?? null,
-            'semester'        => $data['semester'] ?? null,
-            'kompetensi_dimiliki_json' => $request->filled('kompetensi_dimiliki') ? array_values(array_filter($request->kompetensi_dimiliki)) : [],
-            'poin_penilaian_json' => BookingRuangan::bersihkanPoin((array) $request->input('poin_nama', []), (array) $request->input('poin_kategori', [])) ?: null,
-            'jumlah_peserta'  => $data['jumlah_peserta'],
-            'tanggal_mulai'   => $data['tanggal_mulai'],
-            'tanggal_selesai' => $data['tanggal_selesai'],
-            'ruangan_selesai' => $ruanganSelesai,
-            'keterangan'      => $data['keterangan'] ?? null,
-            'status'          => 'pending',
+        $booking->update([
+            'perubahan_json'    => $cek['data'] + ['alasan' => $data['alasan'] ?? null, 'diajukan' => now()->toDateTimeString(), 'total_baru' => $cek['totalBaru']],
+            'perubahan_status'  => 'menunggu',
+            'perubahan_catatan' => null,
         ]);
+        return back()->with('success', 'Pengajuan perubahan terkirim. Rincian lama tetap berlaku sampai admin menyetujui.');
+    }
 
-        return redirect()->route('instansi.dashboard')->with('success', 'Permintaan booking ruangan terkirim. Menunggu persetujuan admin diklat.');
+    public function bookingBatalPerubahan($bookingId)
+    {
+        $booking = $this->ownBooking($bookingId);
+        if ($booking->adaPerubahanMenunggu()) {
+            $booking->update(['perubahan_json' => null, 'perubahan_status' => null, 'perubahan_catatan' => null]);
+        }
+        return back()->with('success', 'Pengajuan perubahan dibatalkan.');
+    }
+
+    /**
+     * Validasi perubahan rincian: jumlah >= peserta terdaftar, tanggal di dalam periode induk
+     * (boleh melebar bila $bolehLebar), kuota ruangan cukup tanpa menghitung jatah lama rincian ini.
+     * Return string error atau ['data' => kolom baru, 'totalBaru' => int|null].
+     */
+    private function cekPerubahan(BookingRuangan $booking, array $data, bool $bolehLebar)
+    {
+        $jml = (int) $data['jumlah_peserta'];
+        $terisi = $booking->jumlahTerisi();
+        if ($jml < $terisi) {
+            return "Jumlah tidak bisa {$jml}: sudah ada {$terisi} peserta terdaftar di rincian ini. Hapus/tolak peserta dulu bila memang ingin dikurangi.";
+        }
+        $mulai = Carbon::parse($data['tanggal_mulai'])->toDateString();
+        $selesai = Carbon::parse($data['tanggal_selesai'])->toDateString();
+
+        $grup = $booking->grup;
+        $totalBaru = null;
+        if ($grup) {
+            if (!$bolehLebar && ($mulai < $grup->tanggal_mulai->toDateString() || $selesai > $grup->tanggal_selesai->toDateString())) {
+                return 'Tanggal harus di dalam periode booking (' . $grup->tanggal_mulai->format('d/m/Y') . ' – ' . $grup->tanggal_selesai->format('d/m/Y') . ').';
+            }
+            $jumlahSemua = $grup->jumlahDirinci($booking->id) + $jml;
+            if ($jumlahSemua > (int) $grup->total_peserta) $totalBaru = $jumlahSemua;   // total booking ikut naik
+        }
+
+        // Instansi (punya ruangan_selesai): ruangan dipesan minggu pertama saja
+        $akhirR = $booking->ruangan_selesai ? BookingRuangan::akhirMingguPertama($mulai, $selesai) : $selesai;
+        $ruangan = Ruangan::find($data['ruangan_id']);
+        $sisa = $this->sisaKuota($ruangan, $mulai, $akhirR, $booking->id);
+        if ($jml > $sisa) {
+            return "Sisa kuota {$ruangan->nm_ruangan} (" . Carbon::parse($mulai)->format('d/m') . ' – ' . Carbon::parse($akhirR)->format('d/m/Y') . ") hanya {$sisa} orang, diminta {$jml}. Jatah lama rincian ini sudah tidak dihitung.";
+        }
+
+        return ['data' => [
+            'ruangan_id'      => (int) $ruangan->id,
+            'jumlah_peserta'  => $jml,
+            'tanggal_mulai'   => $mulai,
+            'tanggal_selesai' => $selesai,
+            'ruangan_selesai' => $booking->ruangan_selesai ? $akhirR : null,
+        ], 'totalBaru' => $totalBaru];
     }
 
     /* ======================= ABSENSI HARIAN ======================= */
@@ -615,9 +814,10 @@ class InstansiController extends Controller
         $fStart   = $request->get('start');
         $fEnd     = $request->get('end');
 
-        $query = BookingRuangan::with(['mou', 'ruangan', 'pesertas'])
+        $query = BookingRuangan::with(['mou', 'ruangan', 'pesertas', 'grup'])
             ->withCount('pesertas')
             ->select('booking_ruangans.*');
+        if ($request->get('perubahan') === '1') $query->where('perubahan_status', 'menunggu');
 
         if ($request->filled('status') && in_array($request->status, ['pending', 'approved', 'rejected'], true)) {
             $query->where('status', $request->status);
@@ -656,13 +856,19 @@ class InstansiController extends Controller
 
         $bookings = $query->paginate(15)->withQueryString();
         $jmlPending = BookingRuangan::where('status', 'pending')->count();
+        $jmlPerubahan = BookingRuangan::where('perubahan_status', 'menunggu')->count();
         $mhsMap = $this->mahasiswaPerBooking($bookings->getCollection());
+        // Per induk: jumlah rincian & yang masih menunggu (untuk tombol "Setujui semua rincian")
+        $grupIds = $bookings->getCollection()->pluck('grup_id')->filter()->unique();
+        $infoGrup = $grupIds->isEmpty() ? collect() : BookingRuangan::whereIn('grup_id', $grupIds)
+            ->selectRaw("grup_id, COUNT(*) AS n, SUM(status = 'pending') AS pending, SUM(CASE WHEN status != 'rejected' THEN jumlah_peserta ELSE 0 END) AS dirinci")
+            ->groupBy('grup_id')->get()->keyBy('grup_id');
 
         $ruanganOptions = Ruangan::orderBy('nm_ruangan')->pluck('nm_ruangan', 'id');
         $jenjangOptions = BookingRuangan::whereNotNull('jenjang')->where('jenjang', '!=', '')
             ->distinct()->orderBy('jenjang')->pluck('jenjang');
 
-        return view('admin.booking.index', compact('bookings', 'jmlPending', 'ruanganOptions', 'jenjangOptions', 'sort', 'dir', 'mhsMap'));
+        return view('admin.booking.index', compact('bookings', 'jmlPending', 'jmlPerubahan', 'infoGrup', 'ruanganOptions', 'jenjangOptions', 'sort', 'dir', 'mhsMap'));
     }
 
     public function adminApprove(Request $request, $id)
@@ -698,68 +904,87 @@ class InstansiController extends Controller
         return view('instansi.booking_create', $this->bookingFormData(null) + [
             'isAdmin'    => true,
             'mou'        => null,
+            'grup'       => null,
             'mouOptions' => $mouOptions,
             'action'     => route('admin.booking.store'),
             'cancelUrl'  => route('admin.booking.index'),
         ]);
     }
 
-    /** Admin: simpan booking baru (boleh langsung disetujui, dengan cek kuota). */
+    /** Admin: simpan booking baru multi-rincian (boleh langsung disetujui, dengan cek kuota). */
     public function adminStoreBooking(Request $request)
     {
-        $data = $request->validate([
-            'mou_id'         => 'required|exists:mous,id',
-            'ruangan_id'     => 'required|exists:ruangans,id',
-            'jenjang'        => 'nullable|string|max:20',
-            'prodi'          => 'nullable|string|max:255',
-            'semester'       => 'nullable|string|max:20',
-            'jumlah_peserta' => 'required|integer|min:1',
-            'tanggal_mulai'  => 'required|date',
-            'tanggal_selesai'=> 'required|date|after_or_equal:tanggal_mulai',
-            'keterangan'     => 'nullable|string',
-            'status'         => 'required|in:pending,approved',
-            'batas_pengisian'=> 'nullable|date',
-            'kompetensi_dimiliki'   => 'nullable|array',
-            'kompetensi_dimiliki.*' => 'nullable|string|max:255',
-            'poin_nama'       => 'nullable|array|max:40',
-            'poin_nama.*'     => 'nullable|string|max:150',
-            'poin_kategori'   => 'nullable|array',
-            'poin_kategori.*' => 'nullable|string|max:80',
-        ], [
-            'mou_id.required'     => 'Pilih instansi.',
-            'ruangan_id.required' => 'Pilih ruangan tujuan.',
-            'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus setelah atau sama dengan tanggal mulai.',
-        ]);
+        $request->validate([
+            'mou_id'          => 'required|exists:mous,id',
+            'status'          => 'required|in:pending,approved',
+            'batas_pengisian' => 'nullable|date',
+        ], ['mou_id.required' => 'Pilih instansi.']);
 
-        $ruangan = Ruangan::findOrFail($data['ruangan_id']);
-        if ($data['status'] === 'approved') {
-            $sisa = $this->sisaKuota($ruangan, $data['tanggal_mulai'], $data['tanggal_selesai']);
-            if ($data['jumlah_peserta'] > $sisa) {
-                return back()->withInput()->with('error',
-                    "Sisa kuota {$ruangan->nm_ruangan} untuk periode itu hanya {$sisa} orang. Kurangi jumlah, ganti periode/ruangan, atau simpan sebagai Menunggu.");
-            }
+        $hasil = $this->simpanBooking($request, (int) $request->mou_id, true, $request->status, $request->batas_pengisian ?: null);
+        if (is_string($hasil)) {
+            return back()->withInput()->with('error', $hasil);
         }
 
-        BookingRuangan::create([
-            'mou_id'          => $data['mou_id'],
-            'user_id'         => auth()->id(),
-            'ruangan_id'      => $ruangan->id,
-            'jenjang'         => $data['jenjang'] ?? null,
-            'prodi'           => $data['prodi'] ?? null,
-            'semester'        => $data['semester'] ?? null,
-            'kompetensi_dimiliki_json' => $request->filled('kompetensi_dimiliki') ? array_values(array_filter($request->kompetensi_dimiliki)) : [],
-            'poin_penilaian_json' => BookingRuangan::bersihkanPoin((array) $request->input('poin_nama', []), (array) $request->input('poin_kategori', [])) ?: null,
-            'jumlah_peserta'  => $data['jumlah_peserta'],
-            'tanggal_mulai'   => $data['tanggal_mulai'],
-            'tanggal_selesai' => $data['tanggal_selesai'],
-            'keterangan'      => $data['keterangan'] ?? null,
-            'status'          => $data['status'],
-            'batas_pengisian' => $data['batas_pengisian'] ?? null,
-            'catatan_admin'   => 'Dibuat oleh admin.',
-        ]);
-
         return redirect()->route('admin.booking.index')->with('success',
-            'Booking ditambahkan' . ($data['status'] === 'approved' ? ' dan langsung disetujui.' : ' (status menunggu).'));
+            'Booking ditambahkan (' . $hasil['rincian'] . ' rincian, ' . $hasil['orang'] . ' orang)' . ($request->status === 'approved' ? ' dan langsung disetujui.' : ' (status menunggu).'));
+    }
+
+    /** Admin: setujui semua rincian yang masih menunggu dalam satu induk booking (kuota dicek berurutan). */
+    public function adminApproveGrup(Request $request, $grupId)
+    {
+        $request->validate(['batas_pengisian' => 'nullable|date']);
+        $grup = \App\Models\BookingGrup::findOrFail($grupId);
+
+        try {
+            $hasil = DB::transaction(function () use ($grup, $request) {
+                $pending = $grup->rincians()->with('ruangan')->where('status', 'pending')->orderBy('tanggal_mulai')->lockForUpdate()->get();
+                foreach ($pending as $b) {
+                    $sisa = $this->sisaKuota($b->ruangan, $b->tanggal_mulai, $b->akhir_ruangan, $b->id);
+                    if ($b->jumlah_peserta > $sisa) {
+                        throw new \RuntimeException("Rincian {$b->prodi} ({$b->ruangan->nm_ruangan}, " . $b->tanggal_mulai->format('d/m') . ' – ' . $b->akhir_ruangan->format('d/m/Y')
+                            . "): sisa kuota tinggal {$sisa}, diminta {$b->jumlah_peserta}. Tidak ada rincian yang disetujui — sesuaikan dulu rincian itu.");
+                    }
+                    $b->update(['status' => 'approved', 'catatan_admin' => 'Disetujui.', 'batas_pengisian' => $request->batas_pengisian ?: $b->batas_pengisian]);
+                }
+                return $pending->count();
+            });
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        return back()->with('success', $hasil ? "{$hasil} rincian booking disetujui." : 'Tidak ada rincian yang menunggu.');
+    }
+
+    /** Admin: setujui pengajuan perubahan rincian dari kampus (cek kuota & peserta dihitung ulang saat ini). */
+    public function adminSetujuiPerubahan($id)
+    {
+        $booking = BookingRuangan::with('grup')->findOrFail($id);
+        if (!$booking->adaPerubahanMenunggu()) return back()->with('error', 'Tidak ada pengajuan perubahan untuk booking ini.');
+        $p = $booking->perubahan_json;
+
+        $cek = $this->cekPerubahan($booking, $p, true);
+        if (is_string($cek)) return back()->with('error', 'Perubahan belum bisa disetujui: ' . $cek);
+
+        DB::transaction(function () use ($booking, $cek) {
+            $booking->update($cek['data'] + ['perubahan_json' => null, 'perubahan_status' => 'disetujui', 'perubahan_catatan' => 'Perubahan disetujui ' . now()->format('d/m/Y H:i') . '.']);
+            if ($booking->grup) {
+                $g = $booking->grup;
+                $upd = [];
+                if ($cek['totalBaru']) $upd['total_peserta'] = $cek['totalBaru'];
+                if ($cek['data']['tanggal_mulai'] < $g->tanggal_mulai->toDateString()) $upd['tanggal_mulai'] = $cek['data']['tanggal_mulai'];
+                if ($cek['data']['tanggal_selesai'] > $g->tanggal_selesai->toDateString()) $upd['tanggal_selesai'] = $cek['data']['tanggal_selesai'];
+                if ($upd) $g->update($upd);
+            }
+        });
+
+        return back()->with('success', 'Perubahan booking disetujui. Periode & rolling mahasiswa yang sudah terdaftar tidak diubah otomatis — sesuaikan di jadwal ruangan bila perlu.');
+    }
+
+    public function adminTolakPerubahan(Request $request, $id)
+    {
+        $request->validate(['catatan' => 'required|string|max:500'], ['catatan.required' => 'Alasan penolakan wajib diisi.']);
+        $booking = BookingRuangan::findOrFail($id);
+        $booking->update(['perubahan_json' => null, 'perubahan_status' => 'ditolak', 'perubahan_catatan' => $request->catatan]);
+        return back()->with('success', 'Pengajuan perubahan ditolak. Booking tetap seperti semula.');
     }
 
     public function adminEditBooking($id)
@@ -788,6 +1013,10 @@ class InstansiController extends Controller
             'poin_kategori.*' => 'nullable|string|max:80',
         ]);
         unset($data['poin_nama'], $data['poin_kategori']);
+        $terisi = $booking->jumlahTerisi();
+        if ((int) $data['jumlah_peserta'] < $terisi) {
+            return back()->withInput()->with('error', "Jumlah tidak bisa di bawah peserta yang sudah terdaftar ({$terisi} orang).");
+        }
         $data['poin_penilaian_json'] = BookingRuangan::bersihkanPoin((array) $request->input('poin_nama', []), (array) $request->input('poin_kategori', [])) ?: null;
 
         // Booking instansi (punya ruangan_selesai = akhir minggu pertama): hitung ulang bila tanggal berubah
@@ -838,7 +1067,12 @@ class InstansiController extends Controller
     public function adminDestroyBooking($id)
     {
         $booking = BookingRuangan::findOrFail($id);
+        $grupId = $booking->grup_id;
         $booking->delete(); // cascade: peserta ikut terhapus
+        // Induk tanpa rincian lagi ikut dihapus
+        if ($grupId && !BookingRuangan::where('grup_id', $grupId)->exists()) {
+            \App\Models\BookingGrup::whereKey($grupId)->delete();
+        }
         return redirect()->route('admin.booking.index')->with('success', 'Booking dihapus.');
     }
 

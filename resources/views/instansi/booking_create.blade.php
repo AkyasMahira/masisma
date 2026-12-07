@@ -132,67 +132,56 @@
                 </div>
                 @endif
 
+                @php
+                    $rowsOld = array_values((array) old('rincian', []));
+                    if (!count($rowsOld)) $rowsOld = [[]];
+                    $gTotal = $grup ? (int) $grup->total_peserta : null;
+                    $gSudah = $grup ? $grup->jumlahDirinci() : 0;
+                @endphp
                 <div class="step">
-                    <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Ruangan &amp; Program</b><small>Ruangan tujuan dan program studi peserta</small></div></div>
-                    <div class="mb-3">
-                        <label class="form-label">Ruangan Tujuan <span class="text-danger">*</span></label>
-                        <select name="ruangan_id" id="f-ruangan" class="form-select" required>
-                            <option value="">— Pilih ruangan —</option>
-                            @foreach($ruangans as $r)
-                                <option value="{{ $r->id }}" {{ (string) old('ruangan_id') === (string) $r->id ? 'selected' : '' }}>{{ $r->nm_ruangan }} · kapasitas {{ (int) $r->kuota_ruangan }}</option>
-                            @endforeach
-                        </select>
-                        <div class="hint"><i class="bi bi-info-circle me-1"></i>Sisa kuota untuk periode yang dipilih tampil di panel <b>Cek Kuota</b>.</div>
-                    </div>
-                    <div class="row g-3">
-                        <div class="col-md-3">
-                            <label class="form-label">Jenjang</label>
-                            <select name="jenjang" class="form-select">
-                                <option value="">—</option>
-                                @foreach($jenjangList as $j)
-                                    <option value="{{ $j }}" {{ old('jenjang') === $j ? 'selected' : '' }}>{{ $j }}</option>
-                                @endforeach
-                            </select>
+                    <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Periode &amp; Total Mahasiswa</b><small>Booking besar kampus — nanti dirinci per prodi / tanggal</small></div></div>
+                    @if($grup)
+                        <input type="hidden" name="grup_id" value="{{ $grup->id }}">
+                        <input type="hidden" id="g-mulai" value="{{ $grup->tanggal_mulai->format('Y-m-d') }}">
+                        <input type="hidden" id="g-selesai" value="{{ $grup->tanggal_selesai->format('Y-m-d') }}">
+                        <input type="hidden" id="g-total" value="{{ $gTotal }}">
+                        <div class="rc-induk">
+                            <div><span class="text-muted small d-block">Periode booking</span><b>{{ $grup->tanggal_mulai->format('d/m/Y') }} – {{ $grup->tanggal_selesai->format('d/m/Y') }}</b></div>
+                            <div><span class="text-muted small d-block">Total</span><b>{{ $gTotal }} orang</b></div>
+                            <div><span class="text-muted small d-block">Sudah dirinci</span><b>{{ $gSudah }} orang</b></div>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Program Studi</label>
-                            <select name="prodi" class="form-select">
-                                <option value="">— Pilih prodi —</option>
-                                @foreach($listProdi as $grup => $items)
-                                    <optgroup label="{{ $grup }}">
-                                        @foreach($items as $p)
-                                            <option value="{{ $p }}" {{ old('prodi') === $p ? 'selected' : '' }}>{{ $p }}</option>
-                                        @endforeach
-                                    </optgroup>
-                                @endforeach
-                            </select>
+                        <div class="hint"><i class="bi bi-info-circle me-1"></i>Menambah rincian ke booking yang sudah ada. Sisa yang bisa dirinci: <b>{{ max(0, $gTotal - $gSudah) }} orang</b>.</div>
+                    @else
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Total Mahasiswa <span class="text-danger">*</span></label>
+                                <input type="number" name="total_peserta" id="g-total" class="form-control" min="1" value="{{ old('total_peserta', 1) }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Periode Mulai <span class="text-danger">*</span></label>
+                                <input type="date" name="tanggal_mulai" id="g-mulai" class="form-control" value="{{ old('tanggal_mulai') }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Periode Selesai <span class="text-danger">*</span></label>
+                                <input type="date" name="tanggal_selesai" id="g-selesai" class="form-control" value="{{ old('tanggal_selesai') }}" required>
+                            </div>
                         </div>
-                        <div class="col-md-3">
-                            <label class="form-label">Semester</label>
-                            <input type="text" name="semester" class="form-control" value="{{ old('semester') }}" placeholder="mis. 5">
-                        </div>
-                    </div>
+                        <span class="dur-chip" id="durChip" style="display:none;"><i class="bi bi-hourglass-split"></i><span></span></span>
+                        <div class="hint mt-2"><i class="bi bi-info-circle me-1"></i>Contoh: kampus magang 1–30 Jan, 20 mahasiswa. Di bawah dirinci: D3 Keperawatan 10 orang 1–10 Jan, S1 Keperawatan 7 orang 11–17 Jan, dst. Total rincian boleh kurang dulu, sisanya bisa dirinci belakangan.</div>
+                    @endif
                 </div>
 
                 <div class="step">
-                    <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Jumlah &amp; Periode</b><small>Berapa orang dan kapan</small></div></div>
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <label class="form-label">Jumlah Peserta <span class="text-danger">*</span></label>
-                            <input type="number" name="jumlah_peserta" id="f-jumlah" class="form-control" min="1" value="{{ old('jumlah_peserta', 1) }}" required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">{{ $isAdmin ? 'Tanggal Mulai' : 'Mulai Magang' }} <span class="text-danger">*</span></label>
-                            <input type="date" name="tanggal_mulai" id="f-mulai" class="form-control" value="{{ old('tanggal_mulai') }}" required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">{{ $isAdmin ? 'Tanggal Selesai' : 'Selesai Magang' }} <span class="text-danger">*</span></label>
-                            <input type="date" name="tanggal_selesai" id="f-selesai" class="form-control" value="{{ old('tanggal_selesai') }}" required>
-                        </div>
+                    <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Rincian per Prodi</b><small>Prodi, jumlah orang, tanggal, dan ruangan minggu pertama</small></div></div>
+                    <div id="rcWrap">
+                        @foreach($rowsOld as $ri => $ro)
+                            @include('instansi._rincian_row', ['ri' => $ri, 'ro' => (array) $ro])
+                        @endforeach
                     </div>
-                    <span class="dur-chip" id="durChip" style="display:none;"><i class="bi bi-hourglass-split"></i><span></span></span>
+                    <button type="button" class="btn-add" id="rcAdd"><i class="bi bi-plus-lg me-1"></i>Tambah rincian</button>
+                    <div class="rc-sum mt-2" id="rcSum" data-sudah="{{ $gSudah }}"></div>
                     @unless($isAdmin)
-                        <div class="hint mt-2" id="hintMingguPertama"><i class="bi bi-info-circle me-1"></i>Ruangan yang dipilih dipesan untuk <b>minggu pertama</b> saja<span id="mpRange"></span>. Rolling ruangan minggu berikutnya diatur oleh admin, kepala ruangan, atau mahasiswa sendiri.</div>
+                        <div class="hint mt-2"><i class="bi bi-info-circle me-1"></i>Ruangan tiap rincian dipesan untuk <b>minggu pertama</b> rincian itu saja. Rolling ruangan berikutnya diatur admin, kepala ruangan, atau mahasiswa sendiri — tidak mengubah booking.</div>
                     @endunless
                 </div>
 
@@ -277,6 +266,23 @@
         </div>
     </div>
 </div>
+
+<template id="rcTpl">@include('instansi._rincian_row', ['ri' => '__I__', 'ro' => []])</template>
+<style>
+    .rc-induk { display:flex; gap:24px; flex-wrap:wrap; background:#fcf7f7; border:1px solid #f3e6e7; border-radius:12px; padding:10px 14px; }
+    .rc-induk b { color:#1f2937; }
+    .rc-row { border:1.5px solid #eef2f7; border-radius:14px; padding:10px 12px 12px; margin-bottom:10px; background:#fff; transition:.12s; }
+    .rc-row.aktif { border-color:#e3b3b8; box-shadow:0 0 0 3px #fbe4e6; }
+    .rc-top { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+    .rc-no { font-weight:800; color:var(--maroon); font-size:.82rem; }
+    .rc-badge { font-size:.68rem; font-weight:700; border-radius:20px; padding:2px 9px; }
+    .rc-badge:empty { display:none; }
+    .rc-badge.ok { background:#dcfce7; color:#15803d; } .rc-badge.warn { background:#fef3c7; color:#b45309; } .rc-badge.bad { background:#fee2e2; color:#b91c1c; }
+    .rc-del { margin-left:auto; border:1px solid #e5e7eb; background:#fff; color:#94a3b8; border-radius:9px; width:30px; height:30px; }
+    .rc-del:hover { color:#dc2626; border-color:#fca5a5; }
+    .rc-sum { font-size:.8rem; font-weight:600; }
+    .rc-sum .ok { color:#15803d; } .rc-sum .warn { color:#b45309; } .rc-sum .bad { color:#b91c1c; }
+</style>
 
 <div class="modal fade" id="modalOccup" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
@@ -384,7 +390,16 @@
         var OCC = @json($occ);
         var EVENTS = @json($events);
         var $ = function (id) { return document.getElementById(id); };
-        var fR = $('f-ruangan'), fJ = $('f-jumlah'), fM = $('f-mulai'), fS = $('f-selesai');
+        // Rincian aktif (yang sedang diedit) -> panel Cek Kuota & kalender mengikuti baris ini
+        var rcWrap = $('rcWrap'), aktif = rcWrap.querySelector('.rc-row');
+        var fR, fJ, fM, fS;
+        function pasang(row) {
+            aktif = row;
+            fR = row.querySelector('.rc-ruangan'); fJ = row.querySelector('.rc-jumlah');
+            fM = row.querySelector('.rc-mulai');   fS = row.querySelector('.rc-selesai');
+            rcWrap.querySelectorAll('.rc-row').forEach(function (r) { r.classList.toggle('aktif', r === row); });
+        }
+        pasang(aktif);
 
         function esc(s) { var d = document.createElement('div'); d.innerText = s == null ? '' : String(s); return d.innerHTML; }
         function parse(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
@@ -408,13 +423,62 @@
 
         function statusDipilih() { var r = document.querySelector('input[name="status"]:checked'); return r ? r.value : 'pending'; }
 
-        function updateQuota() {
-            var rid = fR.value, s = fM.value, e = fS.value, j = +fJ.value || 0, box = $('quotaBody');
+        // Rincian sebelumnya di form ini (ruangan sama & tanggal beririsan) ikut mengurangi kuota — sama dengan server
+        function pakaiForm(row, rid, s, e) {
+            var n = 0;
+            for (var r = rcWrap.firstElementChild; r && r !== row; r = r.nextElementSibling) {
+                var rr = r.querySelector('.rc-ruangan').value, rs = r.querySelector('.rc-mulai').value, re = r.querySelector('.rc-selesai').value;
+                if (!rr || !rs || !re || +rr !== +rid) continue;
+                var rE = akhirRuangan(rs, re);
+                if (rs <= e && rE >= s) n += +r.querySelector('.rc-jumlah').value || 0;
+            }
+            return n;
+        }
+        function hitungBaris(row) {
+            var rid = row.querySelector('.rc-ruangan').value, s = row.querySelector('.rc-mulai').value, e = row.querySelector('.rc-selesai').value;
+            if (!rid || !s || !e || e < s) return null;
+            var eR = akhirRuangan(s, e), h = hitung(rid, s, eR), f = pakaiForm(row, rid, s, eR);
+            h.used += f; h.form = f; h.sisa = Math.max(0, h.kap - h.used); h.eR = eR;
+            return h;
+        }
+
+        // Ringkasan total & lencana per rincian
+        function ringkas() {
+            var gM = $('g-mulai').value, gS = $('g-selesai').value, total = +$('g-total').value || 0;
+            var sudah = +$('rcSum').dataset.sudah || 0, jml = 0, no = 0;
             var chip = $('durChip');
-            if (s && e && e >= s) {
-                var hari = Math.round((parse(e) - parse(s)) / 864e5) + 1;
-                chip.style.display = ''; chip.querySelector('span').innerText = hari + ' hari · ' + Math.ceil(hari / 7) + ' minggu';
-            } else { chip.style.display = 'none'; }
+            if (chip) {
+                if (gM && gS && gS >= gM) {
+                    var hari = Math.round((parse(gS) - parse(gM)) / 864e5) + 1;
+                    chip.style.display = ''; chip.querySelector('span').innerText = hari + ' hari · ' + Math.ceil(hari / 7) + ' minggu';
+                } else { chip.style.display = 'none'; }
+            }
+            rcWrap.querySelectorAll('.rc-row').forEach(function (row) {
+                no++;
+                row.querySelector('.rc-no').textContent = 'Rincian #' + no;
+                var j = +row.querySelector('.rc-jumlah').value || 0; jml += j;
+                ['.rc-mulai', '.rc-selesai'].forEach(function (c) { var i = row.querySelector(c); i.min = gM || ''; i.max = gS || ''; });
+                var s = row.querySelector('.rc-mulai').value, e = row.querySelector('.rc-selesai').value;
+                var b = row.querySelector('.rc-badge'), h = hitungBaris(row);
+                if (s && e && gM && gS && (s < gM || e > gS)) { b.className = 'rc-badge bad'; b.textContent = 'di luar periode booking'; }
+                else if (s && e && e < s) { b.className = 'rc-badge bad'; b.textContent = 'tanggal terbalik'; }
+                else if (!h) { b.className = 'rc-badge'; b.textContent = ''; }
+                else if (h.kap <= 0) { b.className = 'rc-badge warn'; b.textContent = 'kapasitas ruangan belum diatur'; }
+                else if (j > h.sisa) { b.className = 'rc-badge bad'; b.textContent = 'sisa kuota ' + h.sisa + ' — kurang'; }
+                else { b.className = 'rc-badge ok'; b.textContent = 'kuota cukup (sisa ' + h.sisa + ')'; }
+            });
+            var semua = sudah + jml, box = $('rcSum');
+            var txt = '<b>' + semua + '</b> dari <b>' + total + '</b> orang sudah dirinci' + (sudah ? ' (' + sudah + ' di rincian sebelumnya)' : '');
+            if (total && semua > total) box.innerHTML = '<span class="bad"><i class="bi bi-exclamation-octagon me-1"></i>' + txt + ' — melebihi total booking.</span>';
+            else if (total && semua < total) box.innerHTML = '<span class="warn"><i class="bi bi-info-circle me-1"></i>' + txt + ' · <b>' + (total - semua) + ' belum dirinci</b> (boleh dirinci belakangan).</span>';
+            else box.innerHTML = '<span class="ok"><i class="bi bi-check-circle me-1"></i>' + txt + '.</span>';
+            var del = rcWrap.querySelectorAll('.rc-del');
+            del.forEach(function (d) { d.style.visibility = del.length > 1 ? '' : 'hidden'; });
+        }
+
+        function updateQuota() {
+            ringkas();
+            var rid = fR.value, s = fM.value, e = fS.value, j = +fJ.value || 0, box = $('quotaBody');
 
             if (!rid || !s || !e) {
                 box.innerHTML = '<div class="quota-empty"><i class="bi bi-door-open d-block fs-4 mb-1"></i>Pilih ruangan dan tanggal untuk melihat sisa kuota.</div>';
@@ -424,9 +488,7 @@
                 box.innerHTML = '<div class="q-msg q-bad"><i class="bi bi-x-circle"></i>Tanggal selesai harus setelah tanggal mulai.</div>';
                 return;
             }
-            var eR = akhirRuangan(s, e);
-            if ($('mpRange')) $('mpRange').innerHTML = ' (<b>' + fmt(s) + ' – ' + fmt(eR) + '</b>)';
-            var h = hitung(rid, s, eR), kap = h.kap || 0;
+            var h = hitungBaris(aktif), eR = h.eR, kap = h.kap || 0;
             var pUsed = kap ? Math.min(100, h.used / kap * 100) : 100;
             var pNew = kap ? Math.min(100 - pUsed, j / kap * 100) : 0;
             var over = j > h.sisa;
@@ -441,8 +503,9 @@
             if (!IS_ADMIN && (over || h.sisa <= 0)) {
                 msg += '<div class="q-msg q-warn"><i class="bi bi-info-circle"></i>Permintaan yang melebihi sisa kuota akan ditolak sistem.</div>';
             }
-            box.innerHTML = '<div class="q-room">' + esc(ROOMS[rid] ? ROOMS[rid].nama : '-') + '</div>'
-                + '<div class="q-per">' + fmt(s) + ' – ' + fmt(e) + '</div>'
+            box.innerHTML = '<div class="small fw-bold" style="color:var(--maroon)">' + esc(aktif.querySelector('.rc-no').textContent) + '</div>'
+                + '<div class="q-room">' + esc(ROOMS[rid] ? ROOMS[rid].nama : '-') + '</div>'
+                + '<div class="q-per">Ruangan dipakai ' + fmt(s) + ' – ' + fmt(eR) + (h.form ? ' · termasuk ' + h.form + ' org dari rincian lain di form ini' : '') + '</div>'
                 + '<div class="q-grid">'
                 + '<div class="q-box"><div class="v">' + kap + '</div><div class="l">Kapasitas</div></div>'
                 + '<div class="q-box"><div class="v">' + h.used + '</div><div class="l">Terpakai</div></div>'
@@ -635,14 +698,59 @@
             if (jump && fM.value) cal.gotoDate(fM.value);
         }
 
-        fR.addEventListener('change', function () { updateQuota(); refreshCal(false); });
-        fJ.addEventListener('input', updateQuota);
-        fM.addEventListener('change', function () {
-            if (fS.value && fS.value < fM.value) fS.value = '';
-            fS.min = fM.value;
-            updateQuota(); refreshCal(true);
+        // Delegasi event: rincian bisa ditambah/dihapus
+        var nextI = rcWrap.querySelectorAll('.rc-row').length;
+        rcWrap.addEventListener('focusin', function (ev) {
+            var row = ev.target.closest('.rc-row');
+            if (row && row !== aktif) { pasang(row); updateQuota(); refreshCal(!!fM.value); }
         });
-        fS.addEventListener('change', function () { updateQuota(); refreshCal(false); });
+        rcWrap.addEventListener('input', function (ev) { if (ev.target.classList.contains('rc-jumlah')) updateQuota(); });
+        rcWrap.addEventListener('change', function (ev) {
+            var row = ev.target.closest('.rc-row'); if (!row) return;
+            if (row !== aktif) pasang(row);
+            if (ev.target.classList.contains('rc-mulai')) {
+                if (fS.value && fS.value < fM.value) fS.value = '';
+                fS.min = fM.value;
+                updateQuota(); refreshCal(true); return;
+            }
+            updateQuota(); refreshCal(false);
+        });
+        rcWrap.addEventListener('click', function (ev) {
+            var d = ev.target.closest('.rc-del'); if (!d) return;
+            var row = d.closest('.rc-row');
+            if (rcWrap.querySelectorAll('.rc-row').length <= 1) return;
+            var lain = row.previousElementSibling || row.nextElementSibling;
+            row.remove();
+            if (row === aktif) pasang(lain);
+            updateQuota(); refreshCal(false);
+        });
+        $('rcAdd').addEventListener('click', function () {
+            if (rcWrap.querySelectorAll('.rc-row').length >= {{ \App\Models\BookingGrup::MAKS_RINCIAN }}) { alert('Maksimal {{ \App\Models\BookingGrup::MAKS_RINCIAN }} rincian.'); return; }
+            var w = document.createElement('div');
+            w.innerHTML = $('rcTpl').innerHTML.replace(/__I__/g, String(nextI++)).trim();
+            var row = w.firstElementChild;
+            rcWrap.appendChild(row);
+            // Default: tanggal ikut periode booking, jumlah = sisa belum dirinci
+            row.querySelector('.rc-mulai').value = $('g-mulai').value || '';
+            row.querySelector('.rc-selesai').value = $('g-selesai').value || '';
+            var total = +$('g-total').value || 0, sudah = +$('rcSum').dataset.sudah || 0;
+            rcWrap.querySelectorAll('.rc-jumlah').forEach(function (x) { if (x !== row.querySelector('.rc-jumlah')) sudah += +x.value || 0; });
+            row.querySelector('.rc-jumlah').value = Math.max(1, total - sudah);
+            pasang(row); updateQuota(); refreshCal(true);
+            row.querySelector('.rc-prodi').focus();
+        });
+        ['g-mulai', 'g-selesai', 'g-total'].forEach(function (id) {
+            var el = $(id); if (!el || el.type === 'hidden') return;
+            el.addEventListener(id === 'g-total' ? 'input' : 'change', function () {
+                // Rincian pertama yang tanggalnya masih kosong ikut periode booking
+                if (id !== 'g-total') rcWrap.querySelectorAll('.rc-row').forEach(function (r) {
+                    var m = r.querySelector('.rc-mulai'), sl = r.querySelector('.rc-selesai');
+                    if (id === 'g-mulai' && !m.value) m.value = el.value;
+                    if (id === 'g-selesai' && !sl.value) sl.value = el.value;
+                });
+                updateQuota(); refreshCal(id === 'g-mulai');
+            });
+        });
         document.querySelectorAll('input[name="status"]').forEach(function (r) { r.addEventListener('change', updateQuota); });
 
         if (fM.value) fS.min = fM.value;

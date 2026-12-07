@@ -147,7 +147,7 @@ class MahasiswaController extends Controller
         // Mahasiswa mendaftar sesuai booking instansinya: hanya booking disetujui yang kuotanya masih ada
         $pakaiBooking = auth()->user()->role !== 'admin';
         $bookingTersedia = $pakaiBooking
-            ? \App\Models\BookingRuangan::with('ruangan')->withCount('pesertas')
+            ? \App\Models\BookingRuangan::with('ruangan', 'grup')->withCount('pesertas')
                 ->where('status', 'approved')->whereDate('tanggal_selesai', '>=', now()->toDateString())
                 ->orderBy('tanggal_mulai')->get()
                 ->filter(fn ($b) => $b->pesertas_count < (int) $b->jumlah_peserta)->values()

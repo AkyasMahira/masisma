@@ -44,6 +44,7 @@
     .bl-ppl small.ok { color:#15803d; }
     .pill { padding:3px 11px; border-radius:20px; font-size:.7rem; font-weight:700; display:inline-block; white-space:nowrap; }
     .b-pending { background:#fef3c7; color:#b45309; } .b-approved { background:#dcfce7; color:#15803d; } .b-rejected { background:#fee2e2; color:#b91c1c; }
+    .gr-tag { color:#7c1316; font-weight:700; }
     .imp { display:inline-block; background:#fcf0f1; color:#7c1316; font-size:.56rem; font-weight:800; padding:1px 5px; border-radius:4px; vertical-align:middle; margin-left:5px; }
     .bl-aksi { display:flex; gap:5px; justify-content:flex-end; align-items:center; }
     .btn-acc { background:#16a34a; color:#fff; border:none; border-radius:9px; font-weight:700; font-size:.78rem; width:32px; height:32px; }
@@ -91,6 +92,7 @@
         </div>
         <div class="d-flex align-items-center gap-2">
             <span class="wait-pill"><i class="bi bi-hourglass-split me-1"></i>{{ $jmlPending }} menunggu</span>
+            @if($jmlPerubahan)<a href="{{ route('admin.booking.index', ['perubahan' => 1]) }}" class="wait-pill text-decoration-none" style="background:#e0f2fe;color:#075985;"><i class="bi bi-pencil-square me-1"></i>{{ $jmlPerubahan }} pengajuan perubahan</a>@endif
             <a href="{{ route('admin.booking.kalender') }}" class="btn-light-h" style="background:rgba(255,255,255,.16);color:#fff;box-shadow:none;"><i class="bi bi-calendar3-week me-1"></i> Kalender</a>
             <a href="{{ route('admin.booking.create') }}" class="btn-light-h"><i class="bi bi-plus-lg me-1"></i> Tambah Booking</a>
         </div>
@@ -203,7 +205,13 @@
                     <span class="bl-bar" style="background:{{ $rclr }};"></span>
                     <div style="min-width:0;">
                         <div class="bl-ins">{{ $namaInstansi }}@if($isImpor)<span class="imp" title="Dari impor mapping manual">IMPOR</span>@endif</div>
-                        <div class="bl-sub">{{ $pr ?: '-' }}</div>
+                        <div class="bl-sub">{{ $pr ?: '-' }}
+                            @if($b->grup)
+                                @php $ig = $infoGrup[$b->grup_id] ?? null; @endphp
+                                · <span class="gr-tag" title="Satu booking kampus berisi beberapa rincian prodi">Booking #{{ $b->grup_id }} · {{ $ig->n ?? 1 }} rincian · {{ (int) ($ig->dirinci ?? 0) }}/{{ $b->grup->total_peserta }} org · {{ $b->grup->tanggal_mulai->format('d/m') }}–{{ $b->grup->tanggal_selesai->format('d/m/y') }}</span>
+                            @endif
+                        </div>
+                        @if($b->adaPerubahanMenunggu())<span class="pill mt-1" style="background:#e0f2fe;color:#075985;"><i class="bi bi-pencil-square me-1"></i>Perubahan diajukan kampus</span>@endif
                     </div>
                     <div class="bl-c-room" style="min-width:0;">
                         <span class="bl-room"><i style="background:{{ $palette[($b->ruangan_id ?? 0) % count($palette)] }};"></i>{{ $namaRuangan }}</span>
@@ -219,9 +227,14 @@
                     <div class="bl-c-st text-lg-center"><span class="pill b-{{ $b->status }}">{{ ['pending'=>'Menunggu','approved'=>'Disetujui','rejected'=>'Ditolak'][$b->status] ?? $b->status }}</span></div>
                     <div class="bl-aksi">
                         @if($b->status === 'pending')
-                            <form action="{{ route('admin.booking.approve', $b->id) }}" method="POST" onsubmit="return confirm('Setujui booking ini?');">
-                                @csrf<button class="btn-acc" title="Setujui"><i class="bi bi-check-lg"></i></button>
+                            <form action="{{ route('admin.booking.approve', $b->id) }}" method="POST" onsubmit="return confirm('Setujui rincian ini?');">
+                                @csrf<button class="btn-acc" title="Setujui rincian ini"><i class="bi bi-check-lg"></i></button>
                             </form>
+                            @if($b->grup_id && (int) (($infoGrup[$b->grup_id]->pending ?? 0)) > 1)
+                                <form action="{{ route('admin.booking.grup.approve', $b->grup_id) }}" method="POST" onsubmit="return confirm('Setujui semua {{ (int) $infoGrup[$b->grup_id]->pending }} rincian yang menunggu di booking #{{ $b->grup_id }}? Kuota tiap rincian dicek.');">
+                                    @csrf<button class="btn-acc" style="width:auto;padding:0 8px;" title="Setujui semua rincian booking ini"><i class="bi bi-check-all"></i> {{ (int) $infoGrup[$b->grup_id]->pending }}</button>
+                                </form>
+                            @endif
                         @endif
                         <button class="ic-btn" data-bs-toggle="collapse" data-bs-target="#dw-{{ $b->id }}" aria-expanded="false" title="Detail & aksi"><i class="bi bi-chevron-down chev"></i></button>
                     </div>
@@ -257,6 +270,24 @@
                                         @if($b->status==='rejected' && $b->catatan_admin)<div class="mt-1 text-danger" style="font-size:.78rem;"><i class="bi bi-x-circle me-1"></i>{{ $b->catatan_admin }}</div>@endif
                                     </div>
 
+                                    @if($b->adaPerubahanMenunggu())
+                                        @php $pj = $b->perubahan_json; $rBaru = \App\Models\Ruangan::find($pj['ruangan_id'] ?? 0); @endphp
+                                        <div class="mb-2 p-2" style="background:#f0f9ff;border-radius:10px;font-size:.8rem;">
+                                            <div class="fw-bold mb-1" style="color:#075985;"><i class="bi bi-pencil-square me-1"></i>Pengajuan perubahan dari kampus</div>
+                                            <div>Sekarang: <b>{{ $b->jumlah_peserta }} org</b> · {{ $namaRuangan }} · {{ $m->format('d/m') }}–{{ $s->format('d/m/Y') }}</div>
+                                            <div>Diajukan: <b>{{ $pj['jumlah_peserta'] }} org</b> · {{ optional($rBaru)->nm_ruangan }} · {{ \Carbon\Carbon::parse($pj['tanggal_mulai'])->format('d/m') }}–{{ \Carbon\Carbon::parse($pj['tanggal_selesai'])->format('d/m/Y') }}</div>
+                                            @if(!empty($pj['total_baru']))<div class="text-muted">Total booking ikut naik menjadi {{ $pj['total_baru'] }} orang.</div>@endif
+                                            @if(!empty($pj['alasan']))<div class="text-muted">Alasan: {{ $pj['alasan'] }}</div>@endif
+                                            <div class="text-muted">Saat disetujui, jatah lama rincian ini dilepas lalu kuota dicek ulang. Peserta terdaftar: {{ $terisi }}.</div>
+                                            <div class="d-flex gap-2 mt-2 flex-wrap">
+                                                <form action="{{ route('admin.booking.perubahan.setujui', $b->id) }}" method="POST">@csrf<button class="btn btn-sm btn-success fw-semibold"><i class="bi bi-check-lg me-1"></i>Setujui perubahan</button></form>
+                                                <form action="{{ route('admin.booking.perubahan.tolak', $b->id) }}" method="POST" class="d-flex gap-1">@csrf
+                                                    <input type="text" name="catatan" class="form-control form-control-sm" placeholder="Alasan tolak..." required>
+                                                    <button class="btn btn-sm btn-outline-danger">Tolak</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    @endif
                                     @if($b->status === 'pending')
                                         <form action="{{ route('admin.booking.approve', $b->id) }}" method="POST" class="mb-2">
                                             @csrf

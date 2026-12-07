@@ -388,6 +388,7 @@
                                         <span class="badge rounded-pill {{ $sisaBk <= 2 ? 'bg-warning text-dark' : 'bg-success' }}">sisa {{ $sisaBk }}</span>
                                     </span>
                                     <span class="d-block small mt-2"><i class="bi bi-calendar-range me-1 text-maroon"></i>{{ $bk->tanggal_mulai->translatedFormat('d M Y') }} – {{ $bk->tanggal_selesai->translatedFormat('d M Y') }}</span>
+                                    @if($bk->grup)<span class="d-block small text-muted mt-1"><i class="bi bi-collection me-1"></i>Rincian dari booking kampus {{ $bk->grup->tanggal_mulai->translatedFormat('d M') }} – {{ $bk->grup->tanggal_selesai->translatedFormat('d M Y') }}</span>@endif
                                 </label>
                             </div>
                         @endforeach

@@ -558,6 +558,11 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::post('/{id}/approve', [\App\Http\Controllers\InstansiController::class, 'adminApprove'])->name('approve');
         Route::post('/{id}/reject', [\App\Http\Controllers\InstansiController::class, 'adminReject'])->name('reject');
         Route::post('/{id}/batas', [\App\Http\Controllers\InstansiController::class, 'adminSetBatas'])->name('batas');
+        // Booking multi-prodi: setujui semua rincian satu induk sekaligus
+        Route::post('/grup/{grupId}/approve', [\App\Http\Controllers\InstansiController::class, 'adminApproveGrup'])->name('grup.approve');
+        // Pengajuan perubahan dari kampus atas rincian yang sudah disetujui
+        Route::post('/{id}/perubahan/setujui', [\App\Http\Controllers\InstansiController::class, 'adminSetujuiPerubahan'])->name('perubahan.setujui');
+        Route::post('/{id}/perubahan/tolak', [\App\Http\Controllers\InstansiController::class, 'adminTolakPerubahan'])->name('perubahan.tolak');
         // ACC/tolak peserta magang -> jadi akun mahasiswa
         Route::post('/peserta/{id}/approve', [\App\Http\Controllers\InstansiController::class, 'pesertaApprove'])->name('peserta.approve');
         Route::post('/peserta/{id}/reject', [\App\Http\Controllers\InstansiController::class, 'pesertaReject'])->name('peserta.reject');
@@ -682,6 +687,8 @@ Route::middleware(['auth'])->prefix('instansi')->name('instansi.')->group(functi
     Route::get('/mahasiswa/{mahasiswaId}/sertifikat-orientasi', [\App\Http\Controllers\InstansiController::class, 'sertifikatOrientasi'])->name('sertifikat.orientasi');
     Route::get('/booking/create', [\App\Http\Controllers\InstansiController::class, 'bookingCreate'])->name('booking.create');
     Route::post('/booking', [\App\Http\Controllers\InstansiController::class, 'bookingStore'])->name('booking.store');
+    Route::post('/booking/{bookingId}/ubah', [\App\Http\Controllers\InstansiController::class, 'bookingAjukanPerubahan'])->name('booking.ubah');
+    Route::post('/booking/{bookingId}/ubah/batal', [\App\Http\Controllers\InstansiController::class, 'bookingBatalPerubahan'])->name('booking.ubah.batal');
 
     // Daftar anak magang (peserta) per booking
     Route::get('/booking/{bookingId}/peserta', [\App\Http\Controllers\InstansiController::class, 'pesertaIndex'])->name('booking.peserta.index');
