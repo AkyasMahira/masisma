@@ -54,6 +54,9 @@
                 <button class="ins-btn">Cari</button>
                 @if(request('q'))<a href="{{ route('instansi.rekap', ['view'=>$view]) }}" class="btn btn-light border rounded-3" style="height:38px;">Reset</a>@endif
             </form>
+            <a href="{{ route('instansi.rekap.unduh_penilaian', array_filter(['q' => request('q')])) }}" class="ins-btn d-inline-flex align-items-center text-decoration-none" style="background:#15803d;">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Unduh Penilaian{{ request('q') ? ' (hasil cari)' : '' }}
+            </a>
         </div>
     </div>
 

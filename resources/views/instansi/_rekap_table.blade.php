@@ -51,6 +51,7 @@
                         @if($lulus)
                             <a href="{{ route('instansi.sertifikat.orientasi', $m->id) }}" target="_blank" class="ins-act a2"><i class="bi bi-patch-check"></i> Orientasi</a>
                         @endif
+                        <a href="{{ route('instansi.rekap.unduh_penilaian', ['mahasiswa' => $m->id]) }}" class="ins-act a3" title="Unduh penilaian mahasiswa ini"><i class="bi bi-download"></i> Nilai</a>
                         <button type="button" class="ins-act a3" data-bs-toggle="collapse" data-bs-target="#det-{{ $m->id }}" aria-expanded="false"><i class="bi bi-chevron-down"></i> Detail</button>
                     </div>
                 </td>

@@ -375,6 +375,86 @@ class InstansiController extends Controller
     }
 
     /**
+     * Unduh penilaian seluruh mahasiswa instansi (CSV, bisa dibuka di Excel). Satu baris per mahasiswa per ruangan:
+     * nilai ruangan + nilai tiap indikator (kolom gabungan semua indikator) + catatan karu, nilai akhir,
+     * kehadiran, dan orientasi. Ikut filter pencarian (q) dan opsional satu mahasiswa (?mahasiswa=id).
+     */
+    public function unduhPenilaian(Request $request)
+    {
+        $user = $this->instansi();
+        $mou = $user->mou;
+        $query = Mahasiswa::where('mou_id', $mou->id)
+            ->with(['roomSequences.ruangan', 'ruangan', 'absensis', 'shiftSchedules', 'dispensasis'])
+            ->orderBy('nm_mahasiswa');
+        if ($request->filled('q')) {
+            $q = $request->q;
+            $query->where(fn ($w) => $w->where('nm_mahasiswa', 'like', "%$q%")->orWhere('prodi', 'like', "%$q%"));
+        }
+        if ($request->filled('mahasiswa')) $query->whereKey((int) $request->mahasiswa);
+        $list = $query->get();
+        abort_if($list->isEmpty(), 404, 'Tidak ada data mahasiswa.');
+
+        $ori = $this->petaOrientasi($list->pluck('id'), $list->pluck('user_id', 'id'));
+        $namaRuangan = Ruangan::pluck('nm_ruangan', 'id');
+        $today = now()->startOfDay();
+
+        $baris = [];
+        $kolomInd = [];
+        foreach ($list as $m) {
+            $nr = is_array($m->nilai_ruangan_json) ? $m->nilai_ruangan_json : [];
+            $ev = $m->nilai_evaluasi;
+            if (is_string($ev)) $ev = json_decode($ev, true);
+            $ev = is_array($ev) ? $ev : [];
+            $rids = collect(array_keys($nr))->merge(array_keys($ev))->merge($m->roomSequences->pluck('ruangan_id'))
+                ->filter(fn ($r) => is_numeric($r))->unique()->values();
+            $o = $ori->get($m->id);
+            $umum = [
+                'nama' => $m->nm_mahasiswa, 'prodi' => $m->prodi,
+                'periode' => optional($m->tanggal_mulai)->format('d/m/Y') . ' - ' . optional($m->tanggal_berakhir)->format('d/m/Y'),
+                'status' => ($m->status === 'nonaktif' || ($m->tanggal_berakhir && Carbon::parse($m->tanggal_berakhir)->startOfDay()->lt($today))) ? 'Selesai' : 'Berjalan',
+                'akhir' => $m->nilai_karu_final ? round((float) $m->nilai_karu_final, 2) : '',
+                'hadir' => round($m->absensi_percentage) . '%',
+                'orientasi' => $o ? ($o->status === 'lulus_orientasi' ? 'Lulus' : 'Proses') : 'Belum',
+                'pre' => $o->pre_test_score ?? '', 'post' => $o->post_test_score ?? '',
+            ];
+            if ($rids->isEmpty()) { $baris[] = $umum + ['ruangan' => '', 'nilai' => '', 'ind' => [], 'catatan' => '']; continue; }
+            foreach ($rids as $rid) {
+                $er = is_array($ev[$rid] ?? null) ? $ev[$rid] : [];
+                $ind = [];
+                foreach ($er as $k => $v) {
+                    if ($k === 'catatan' || !is_scalar($v) || $v === '') continue;
+                    $ind[$k] = $v;
+                    $kolomInd[$k] = true;
+                }
+                $baris[] = $umum + [
+                    'ruangan' => $namaRuangan[$rid] ?? ('Ruangan #' . $rid),
+                    'nilai' => isset($nr[$rid]) && is_numeric($nr[$rid]) ? $nr[$rid] : '',
+                    'ind' => $ind,
+                    'catatan' => is_string($er['catatan'] ?? null) ? $er['catatan'] : '',
+                ];
+            }
+        }
+        $kolomInd = array_map('strval', array_keys($kolomInd));
+
+        $nama = \App\Support\NamaFile::aman('Penilaian-Mahasiswa-' . ($mou->nama_instansi ?: 'Instansi') . '-' . now()->format('Ymd') . '.csv');
+        return response()->streamDownload(function () use ($baris, $kolomInd) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, array_merge(['No', 'Nama', 'Prodi', 'Periode', 'Status', 'Ruangan', 'Nilai Ruangan'], $kolomInd,
+                ['Catatan Karu', 'Nilai Akhir', 'Kehadiran', 'Orientasi', 'Pre-test', 'Post-test']), ',', '"', '');
+            $no = 0; $sebelum = null;
+            foreach ($baris as $b) {
+                if ($b['nama'] . '|' . $b['periode'] !== $sebelum) { $no++; $sebelum = $b['nama'] . '|' . $b['periode']; }
+                $line = [$no, $b['nama'], $b['prodi'], $b['periode'], $b['status'], $b['ruangan'], $b['nilai']];
+                foreach ($kolomInd as $k) $line[] = $b['ind'][$k] ?? '';
+                array_push($line, $b['catatan'], $b['akhir'], $b['hadir'], $b['orientasi'], $b['pre'], $b['post']);
+                fputcsv($out, $line, ',', '"', '');
+            }
+            fclose($out);
+        }, $nama, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
      * Hasil orientasi per mahasiswa. Hasil lama hanya menyimpan user_id (mahasiswa_id kosong), dan
      * mahasiswa yang magang lebih dari sekali punya beberapa data mahasiswa untuk satu akun —
      * jadi bila tidak ada hasil untuk mahasiswa_id itu, pakai hasil terbaik milik akun yang sama.
