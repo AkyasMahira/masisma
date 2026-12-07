@@ -292,6 +292,14 @@ class InstansiController extends Controller
 
     /* ======================= REKAP & LAPORAN ======================= */
 
+    public function mou()
+    {
+        $user = $this->instansi();
+        $mou = $user->mou;
+        $dokumen = \App\Support\PengingatMou::dokumen($mou);
+        return view('instansi.mou', compact('mou', 'dokumen'));
+    }
+
     public function rekap(Request $request)
     {
         $user = $this->instansi();
@@ -306,15 +314,15 @@ class InstansiController extends Controller
         };
 
         // ---- STATISTIK (ringan: tanpa relasi, satu query) ----
-        $light = Mahasiswa::where('mou_id', $mou->id)->get(['id', 'status', 'tanggal_berakhir', 'nilai_ruangan_json']);
+        $light = Mahasiswa::where('mou_id', $mou->id)->get(['id', 'user_id', 'status', 'tanggal_berakhir', 'nilai_ruangan_json']);
         $allIds = $light->pluck('id');
         $nilaiRata = $light->map(function ($m) {
             $nr = is_array($m->nilai_ruangan_json) ? $m->nilai_ruangan_json : [];
             $nr = array_filter($nr, 'is_numeric');
             return count($nr) ? array_sum($nr) / count($nr) : null;
         })->filter();
-        $lulusOrientasi = $allIds->count()
-            ? OrientasiResult::whereIn('mahasiswa_id', $allIds)->where('status', 'lulus_orientasi')->count() : 0;
+        $oriSemua = $this->petaOrientasi($allIds, $light->pluck('user_id', 'id'));
+        $lulusOrientasi = $oriSemua->filter(fn ($r) => $r->status === 'lulus_orientasi')->count();
         $stat = [
             'total'    => $light->count(),
             'selesai'  => $light->filter(fn($m) => $selesaiFn($m->status, $m->tanggal_berakhir))->count(),
@@ -337,13 +345,14 @@ class InstansiController extends Controller
         $perPage = ($view === 'semua') ? 20 : 1000;
         $pg = $query->paginate($perPage)->withQueryString();
 
-        $pageIds = collect($pg->items())->pluck('id');
-        $oriMap = $pageIds->count()
-            ? OrientasiResult::whereIn('mahasiswa_id', $pageIds)->get()->keyBy('mahasiswa_id') : collect();
+        $oriMap = $oriSemua;
+        $materiMap = $this->petaMateri($pg->getCollection());
+        $materials = \App\Models\Material::orderBy('order')->get(['id', 'title', 'order']);
 
-        $pg->getCollection()->transform(function ($m) use ($selesaiFn, $oriMap) {
+        $pg->getCollection()->transform(function ($m) use ($selesaiFn, $oriMap, $materiMap) {
             $m->is_selesai = $selesaiFn($m->status, $m->tanggal_berakhir);
             $m->orientasi = $oriMap->get($m->id);
+            $m->materi_selesai = $materiMap->get($m->id, collect());
             $m->nilai_akhir = (float) ($m->nilai_karu_final ?? 0);
             $m->stat = $m->statistik; // absensi: hadir_fisik, dispensasi, alpha, target
             $m->persen_hadir = round($m->absensi_percentage);
@@ -362,7 +371,54 @@ class InstansiController extends Controller
             })->sortKeys();
         }
 
-        return view('instansi.rekap', compact('mou', 'pg', 'stat', 'view', 'grouped'));
+        return view('instansi.rekap', compact('mou', 'pg', 'stat', 'view', 'grouped', 'materials'));
+    }
+
+    /**
+     * Hasil orientasi per mahasiswa. Hasil lama hanya menyimpan user_id (mahasiswa_id kosong), dan
+     * mahasiswa yang magang lebih dari sekali punya beberapa data mahasiswa untuk satu akun —
+     * jadi bila tidak ada hasil untuk mahasiswa_id itu, pakai hasil terbaik milik akun yang sama.
+     */
+    private function petaOrientasi($mahasiswaIds, $userIdPerMahasiswa)
+    {
+        $mahasiswaIds = collect($mahasiswaIds)->values();
+        if ($mahasiswaIds->isEmpty()) return collect();
+        $userIds = collect($userIdPerMahasiswa)->filter()->unique()->values();
+        $hasil = OrientasiResult::where(function ($q) use ($mahasiswaIds, $userIds) {
+            $q->whereIn('mahasiswa_id', $mahasiswaIds);
+            if ($userIds->isNotEmpty()) $q->orWhereIn('user_id', $userIds);
+        })->get();
+        $byM = $hasil->whereNotNull('mahasiswa_id')->keyBy('mahasiswa_id');
+        $peringkat = fn ($r) => [$r->status === 'lulus_orientasi' ? 1 : 0, (string) $r->updated_at];
+        $byU = $hasil->whereNotNull('user_id')->groupBy('user_id')
+            ->map(fn ($g) => $g->sortByDesc(fn ($r) => implode('|', $peringkat($r)))->first());
+        $peta = collect();
+        foreach ($mahasiswaIds as $mid) {
+            $r = $byM->get($mid);
+            if (!$r) { $uid = $userIdPerMahasiswa[$mid] ?? null; $r = $uid ? $byU->get($uid) : null; }
+            if ($r) $peta[$mid] = $r;
+        }
+        return $peta;
+    }
+
+    /** ID materi orientasi yang sudah diselesaikan per mahasiswa (fallback ke progres akun yang sama). */
+    private function petaMateri($mahasiswas)
+    {
+        $mahasiswas = collect($mahasiswas);
+        if ($mahasiswas->isEmpty()) return collect();
+        $ids = $mahasiswas->pluck('id');
+        $uids = $mahasiswas->pluck('user_id')->filter()->unique();
+        $prog = \App\Models\MaterialProgress::where('is_completed', true)
+            ->where(function ($q) use ($ids, $uids) {
+                $q->whereIn('mahasiswa_id', $ids);
+                if ($uids->isNotEmpty()) $q->orWhereIn('user_id', $uids);
+            })->get(['mahasiswa_id', 'user_id', 'material_id']);
+        $byM = $prog->whereNotNull('mahasiswa_id')->groupBy('mahasiswa_id');
+        $byU = $prog->groupBy('user_id');
+        return $mahasiswas->mapWithKeys(function ($m) use ($byM, $byU) {
+            $g = $byM->get($m->id) ?: ($m->user_id ? $byU->get($m->user_id) : null);
+            return [$m->id => collect($g)->pluck('material_id')->unique()->values()];
+        });
     }
 
     public function sertifikatOrientasi($mahasiswaId)
@@ -370,7 +426,7 @@ class InstansiController extends Controller
         $user = $this->instansi();
         $m = Mahasiswa::where('id', $mahasiswaId)->where('mou_id', $user->mou->id)->firstOrFail();
 
-        $result = OrientasiResult::where('mahasiswa_id', $m->id)->first();
+        $result = $this->petaOrientasi([$m->id], [$m->id => $m->user_id])->get($m->id);
         if (!$result || $result->status !== 'lulus_orientasi') {
             return back()->with('error', 'Mahasiswa ini belum lulus orientasi, sertifikat belum tersedia.');
         }

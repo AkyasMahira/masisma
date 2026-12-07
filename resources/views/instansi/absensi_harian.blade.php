@@ -50,6 +50,8 @@
         <a href="{{ route('instansi.rekap') }}" class="btn btn-light fw-semibold rounded-pill"><i class="bi bi-clipboard2-data me-1"></i> Rekap & Laporan</a>
     </div>
 
+    @include('instansi._pengingat_mou')
+
     {{-- Filter --}}
     <div class="card-soft mb-3">
         <form method="GET" class="p-3 row g-2 align-items-end">

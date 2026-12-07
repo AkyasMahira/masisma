@@ -365,6 +365,15 @@
                     <i class="bi bi-buildings"></i>
                     <span class="sidebar-text">Dashboard</span>
                 </a>
+                @php $pengingatMouSb = \App\Support\PengingatMou::untuk(auth()->user()->mou); @endphp
+                <a class="nav-link animate-item {{ request()->is('instansi/mou') ? 'active' : '' }}" href="{{ route('instansi.mou') }}">
+                    <i class="bi bi-file-earmark-text"></i>
+                    <span class="sidebar-text">MoU / PKS
+                        @if($pengingatMouSb && $pengingatMouSb['level'] !== 'aman')
+                            <span class="badge rounded-pill ms-1 {{ $pengingatMouSb['level'] === 'habis' ? 'bg-danger' : 'bg-warning text-dark' }}" style="font-size:.62rem;">{{ $pengingatMouSb['level'] === 'habis' ? 'Habis' : $pengingatMouSb['sisa'] . ' hr' }}</span>
+                        @endif
+                    </span>
+                </a>
                 <a class="nav-link animate-item {{ request()->is('instansi/booking*') ? 'active' : '' }}" href="{{ route('instansi.booking.create') }}">
                     <i class="bi bi-calendar-plus"></i>
                     <span class="sidebar-text">Booking Ruangan</span>
@@ -379,13 +388,13 @@
                 </a>
             @endif
 
-            {{-- Evaluasi Pelatihan (publik): tersedia untuk semua akun --}}
-            @auth
+            {{-- Evaluasi Pelatihan (publik): tidak ditampilkan untuk mahasiswa, CI (ruangan), dan instansi --}}
+            @if (auth()->check() && !in_array(auth()->user()->role, ['user', 'ruangan', 'instansi']))
                 <a class="nav-link animate-item {{ request()->is('evaluasi*') ? 'active' : '' }}" href="{{ route('evaluasi.public.form') }}" target="_blank">
                     <i class="bi bi-clipboard2-check"></i>
                     <span class="sidebar-text">Evaluasi Pelatihan</span>
                 </a>
-            @endauth
+            @endif
         </nav>
     </div>
 

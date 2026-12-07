@@ -370,6 +370,69 @@
                         <i class="bi bi-calendar-range-fill"></i><h5>Periode Magang</h5><div class="section-line"></div>
                     </div>
 
+                    @if($pakaiBooking ?? false)
+                    {{-- Pendaftaran wajib sesuai booking instansi: periode & ruangan mengikuti booking --}}
+                    <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1"></i>Pilih <b>booking ruangan</b> yang sudah diajukan kampus Anda dan disetujui RSUD. Periode magang, prodi, dan ruangan pertama mengikuti booking. Bila booking Anda tidak muncul, hubungi admin kampus Anda.</p>
+                    @error('booking_id')<div class="alert alert-danger py-2 small">{{ $message }}</div>@enderror
+                    <div id="booking-list" class="row g-3">
+                        @foreach($bookingTersedia as $bk)
+                            @php $sisaBk = (int) $bk->jumlah_peserta - (int) $bk->pesertas_count; @endphp
+                            <div class="col-md-6 booking-item" data-mou="{{ $bk->mou_id }}" data-prodi="{{ mb_strtoupper(trim((string) $bk->prodi)) }}">
+                                <label class="booking-card w-100">
+                                    <input type="radio" name="booking_id" value="{{ $bk->id }}" {{ (string) old('booking_id') === (string) $bk->id ? 'checked' : '' }} required>
+                                    <span class="d-flex justify-content-between align-items-start gap-2">
+                                        <span>
+                                            <span class="d-block fw-bold text-dark"><i class="bi bi-door-open text-maroon me-1"></i>{{ optional($bk->ruangan)->nm_ruangan ?? 'Ruangan' }}</span>
+                                            <span class="d-block small text-muted">{{ $bk->jenjang ? $bk->jenjang . ' ' : '' }}{{ $bk->prodi ?: 'Semua prodi' }}</span>
+                                        </span>
+                                        <span class="badge rounded-pill {{ $sisaBk <= 2 ? 'bg-warning text-dark' : 'bg-success' }}">sisa {{ $sisaBk }}</span>
+                                    </span>
+                                    <span class="d-block small mt-2"><i class="bi bi-calendar-range me-1 text-maroon"></i>{{ $bk->tanggal_mulai->translatedFormat('d M Y') }} – {{ $bk->tanggal_selesai->translatedFormat('d M Y') }}</span>
+                                </label>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div id="booking-kosong" class="alert alert-warning mt-2 {{ $bookingTersedia->isEmpty() ? '' : 'd-none' }}">
+                        <i class="bi bi-exclamation-triangle me-1"></i> Belum ada booking dengan kuota tersisa untuk instansi yang dipilih. Pendaftaran belum dapat dilanjutkan — minta kampus Anda mengajukan booking ruangan di Sindikat terlebih dahulu.
+                    </div>
+                    <div class="form-check form-switch d-flex align-items-center ps-0 mt-3">
+                        <input class="form-check-input ms-0 me-3" type="checkbox" name="weekend_aktif" value="1" id="weekend_aktif" {{ old('weekend_aktif') ? 'checked' : '' }} style="width: 3em; height: 1.5em; cursor: pointer;">
+                        <div>
+                            <label class="fw-bold mb-0 text-dark" for="weekend_aktif" style="cursor: pointer;">Hitung Sabtu & Minggu?</label>
+                            <div class="small text-muted">Centang jika jadwal magang Anda termasuk akhir pekan.</div>
+                        </div>
+                    </div>
+                    <style>
+                        .booking-card { display:block; border:1.5px solid #eadfe0; border-radius:14px; padding:14px 16px; cursor:pointer; background:#fff; transition:.15s; position:relative; }
+                        .booking-card:hover { border-color:var(--primary-maroon); }
+                        .booking-card input { position:absolute; opacity:0; pointer-events:none; }
+                        .booking-card:has(input:checked) { border-color:var(--primary-maroon); background:#fff5f5; box-shadow:0 0 0 3px rgba(124,19,22,.12); }
+                        .booking-item.cocok-prodi .booking-card { border-style:solid; }
+                    </style>
+                    <script>
+                        document.addEventListener('DOMContentLoaded', function () {
+                            var sel = document.getElementById('univ-select');
+                            var kosong = document.getElementById('booking-kosong');
+                            var tombol = document.querySelector('button[type=submit].btn-save');
+                            function saring() {
+                                var mou = sel ? sel.value : '';
+                                var ada = 0;
+                                document.querySelectorAll('.booking-item').forEach(function (el) {
+                                    var tampil = mou !== '' && el.dataset.mou === mou;
+                                    el.classList.toggle('d-none', !tampil);
+                                    var r = el.querySelector('input');
+                                    r.disabled = !tampil;
+                                    if (!tampil) r.checked = false;
+                                    if (tampil) ada++;
+                                });
+                                kosong.classList.toggle('d-none', ada > 0);
+                                if (tombol) tombol.disabled = ada === 0;
+                            }
+                            if (sel) sel.addEventListener('change', saring);
+                            saring();
+                        });
+                    </script>
+                    @else
                     <div class="p-3 p-md-4 rounded-4" style="background: #fffcfc; border: 1px dashed var(--primary-maroon);">
                         <div class="row g-4">
                             <div class="col-md-6">
@@ -398,6 +461,7 @@
                         </div>
                     </div>
 
+                    @endif
                 </div>
 
                 {{-- FOOTER --}}

@@ -95,3 +95,10 @@ Artisan::command('penilaian:ikut-diklat {--pretend}', function () {
     }
     $this->info(($pura ? '[pretend] ' : '') . "Ruangan dialihkan ke standar Tim Diklat: {$n}");
 })->describe('Ruangan dengan indikator = standar Tim Diklat dialihkan memakai standar');
+
+Artisan::command('booking:tautkan-aktif {--pretend}', function () {
+    $pura = (bool) $this->option('pretend');
+    $h = \App\Support\PesertaBooking::tautkanAktif(!$pura);
+    $this->info(($pura ? '[pretend] ' : '') . 'Mahasiswa aktif ditautkan ke kuota booking: ' . count($h['ditautkan']));
+    foreach ($h['dilewati'] as $alasan => $n) $this->line("  dilewati ({$alasan}): {$n}");
+})->describe('Masukkan mahasiswa yang sudah aktif ke kuota booking instansi yang sedang berjalan');

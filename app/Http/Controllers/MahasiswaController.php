@@ -144,7 +144,15 @@ class MahasiswaController extends Controller
     {
         $ruangans = Ruangan::all();
         $mous = Mou::orderBy('nama_instansi', 'asc')->get(); // Ambil data MOU (kolom baru)
-        return view('mahasiswa.create', compact('ruangans', 'mous'));
+        // Mahasiswa mendaftar sesuai booking instansinya: hanya booking disetujui yang kuotanya masih ada
+        $pakaiBooking = auth()->user()->role !== 'admin';
+        $bookingTersedia = $pakaiBooking
+            ? \App\Models\BookingRuangan::with('ruangan')->withCount('pesertas')
+                ->where('status', 'approved')->whereDate('tanggal_selesai', '>=', now()->toDateString())
+                ->orderBy('tanggal_mulai')->get()
+                ->filter(fn ($b) => $b->pesertas_count < (int) $b->jumlah_peserta)->values()
+            : collect();
+        return view('mahasiswa.create', compact('ruangans', 'mous', 'pakaiBooking', 'bookingTersedia'));
     }
 
     public function store(Request $request)
@@ -696,8 +704,9 @@ private function storeSingleMahasiswa(Request $request)
         'email'            => 'nullable|email|unique:users,email', 
         'prodi'            => 'nullable|string|max:255',
         'mou_id'           => 'required|exists:mous,id',
-        'tanggal_mulai'    => 'required|date',
-        'tanggal_berakhir' => 'required|date|after_or_equal:tanggal_mulai',
+        'booking_id'       => ($user && $user->role !== 'admin') ? 'required|integer' : 'nullable',
+        'tanggal_mulai'    => ($user && $user->role !== 'admin') ? 'nullable' : 'required|date',
+        'tanggal_berakhir' => ($user && $user->role !== 'admin') ? 'nullable' : 'required|date|after_or_equal:tanggal_mulai',
         'weekend_aktif'    => 'nullable|boolean',
         'tipe_mahasiswa'   => 'required|in:magang,pkl',
         'no_hp'            => 'nullable|string|max:20',
@@ -706,6 +715,27 @@ private function storeSingleMahasiswa(Request $request)
         'kompetensi'       => 'nullable|array',
         'kompetensi.*'     => 'nullable|string|max:255',
     ], $this->getValidationMessages());
+
+    // --- PENDAFTARAN SESUAI BOOKING (mahasiswa) ---
+    // Periode, prodi, ruangan pertama & poin penilaian mengikuti booking instansi yang dipilih.
+    $bookingDipilih = null;
+    if ($user && $user->role !== 'admin') {
+        $bookingDipilih = \App\Models\BookingRuangan::where('id', $data['booking_id'])
+            ->where('mou_id', $data['mou_id'])->where('status', 'approved')
+            ->whereDate('tanggal_selesai', '>=', now()->toDateString())->first();
+        if (!$bookingDipilih) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'booking_id' => 'Booking tidak ditemukan untuk instansi Anda atau sudah berakhir. Pilih booking yang tersedia.',
+            ]);
+        }
+        $data['tanggal_mulai'] = $bookingDipilih->tanggal_mulai->toDateString();
+        $data['tanggal_berakhir'] = $bookingDipilih->tanggal_selesai->toDateString();
+        if (trim((string) $bookingDipilih->prodi) !== '') $data['prodi'] = $bookingDipilih->prodi;
+        $data['ruangan_id'] = null; // kuota dipegang booking; penempatan dibuat dari booking di bawah
+        $data['kompetensi_dimiliki_json'] = $bookingDipilih->kompetensi_dimiliki_json ?: [];
+        $data['poin_penilaian_json'] = $bookingDipilih->poin_penilaian_json ?: null;
+    }
+    unset($data['booking_id']);
 
     // --- LOGIKA KOMPETENSI ---
     if ($request->has('kompetensi')) {
@@ -750,7 +780,16 @@ private function storeSingleMahasiswa(Request $request)
     unset($data['email']);
 
     try {
-    DB::transaction(function () use (&$data, $mahasiswaLamaDinonaktifkan) {
+    DB::transaction(function () use (&$data, $mahasiswaLamaDinonaktifkan, $bookingDipilih) {
+    // Kunci booking & cek kuota peserta (cegah dua mahasiswa merebut slot terakhir bersamaan)
+    if ($bookingDipilih) {
+        $bk = \App\Models\BookingRuangan::whereKey($bookingDipilih->id)->lockForUpdate()->first();
+        if (!$bk || $bk->pesertas()->count() >= (int) $bk->jumlah_peserta) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'booking_id' => 'Kuota booking yang dipilih sudah penuh. Pilih booking lain atau hubungi kampus Anda.',
+            ]);
+        }
+    }
     // Nonaktifkan periode lama di dalam transaksi (rollback bila kuota penuh / gagal simpan)
     if ($mahasiswaLamaDinonaktifkan) {
         $mahasiswaLamaDinonaktifkan->update(['status' => 'nonaktif']);
@@ -790,7 +829,19 @@ private function storeSingleMahasiswa(Request $request)
     }
 
     // --- CREATE DATA MAHASISWA ---
-    Mahasiswa::create($data);
+    $mhsBaru = Mahasiswa::create($data);
+
+    if ($bookingDipilih) {
+        if ($bookingDipilih->ruangan_id) {
+            RoomSequence::create([
+                'mahasiswa_id' => $mhsBaru->id,
+                'ruangan_id'   => $bookingDipilih->ruangan_id,
+                'start_date'   => $bookingDipilih->tanggal_mulai,
+                'end_date'     => $bookingDipilih->akhir_ruangan,
+            ]);
+        }
+        \App\Support\PesertaBooking::tautkan($mhsBaru->fresh('user'), $bookingDipilih, 'Mendaftar sendiri sesuai booking.');
+    }
     });
     } catch (\Throwable $e) {
         // Gagal simpan (mis. kuota penuh): batalkan akun & foto yang sudah terlanjur dibuat

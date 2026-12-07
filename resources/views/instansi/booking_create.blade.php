@@ -109,6 +109,7 @@
         <a href="{{ $cancelUrl }}" class="btn-light-h"><i class="bi bi-arrow-left me-1"></i> Kembali</a>
     </div>
 
+    @if(!$isAdmin && auth()->user()->mou)@include('instansi._pengingat_mou', ['mou' => auth()->user()->mou])@endif
     @if(session('error'))<div class="alert alert-danger border-0 shadow-sm" style="border-radius:12px;"><i class="bi bi-exclamation-triangle me-1"></i>{{ session('error') }}</div>@endif
     @if($errors->any())<div class="alert alert-danger border-0 shadow-sm" style="border-radius:12px;"><ul class="mb-0 ps-3">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
 

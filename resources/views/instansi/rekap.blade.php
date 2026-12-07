@@ -3,86 +3,86 @@
 @section('title', 'Rekap & Laporan Peserta')
 
 @section('content')
-<style>
-    :root { --maroon:#7c1316; --maroon-light:#a3191d; --maroon-subtle:#fcf0f1; --radius:14px; --shadow:0 4px 20px rgba(0,0,0,.05); }
-    .hero { background: linear-gradient(135deg,#7c1316,#5f0f12); color:#fff; border-radius:20px; padding:24px 28px; margin-bottom:1.25rem; box-shadow:0 14px 34px rgba(124,19,22,.28); position:relative; overflow:hidden; }
-    .hero::after { content:''; position:absolute; right:-40px; top:-40px; width:170px; height:170px; background:rgba(255,255,255,.07); border-radius:50%; pointer-events:none; }
-    .hero h4 { font-weight:800; margin:0 0 4px; }
-    .stat { background:#fff; border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; text-align:center; height:100%; }
-    .stat .n { font-size:1.7rem; font-weight:800; line-height:1; }
-    .stat .l { color:#64748b; font-size:.72rem; font-weight:600; text-transform:uppercase; margin-top:4px; }
-    .card-soft { background:#fff; border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
-    .table thead th { background:var(--maroon-subtle); color:var(--maroon); font-size:.74rem; text-transform:uppercase; }
-    .pill { padding:3px 10px; border-radius:20px; font-size:.72rem; font-weight:700; }
-    .st-selesai { background:#dcfce7; color:#15803d; } .st-jalan { background:#fef3c7; color:#b45309; }
-    .nilai-badge { font-weight:800; font-size:1rem; }
-    .btn-sertif { font-size:.72rem; font-weight:600; border-radius:7px; padding:4px 9px; text-decoration:none; display:inline-flex; align-items:center; gap:4px; border:none; cursor:pointer; }
-    .b-magang { background:#fde8e8; color:#7c1316; } .b-magang:hover { background:#7c1316; color:#fff; }
-    .b-orient { background:#fcf0f1; color:#7c1316; } .b-orient:hover { background:#7c1316; color:#fff; }
-    .b-detail { background:#f1f5f9; color:#475569; } .b-detail:hover { background:#475569; color:#fff; }
-    .view-tabs .vt { border:1.5px solid #e2e8f0; background:#fff; color:#64748b; border-radius:50px; padding:6px 16px; font-weight:600; font-size:.82rem; text-decoration:none; }
-    .view-tabs .vt.active { background:var(--maroon); color:#fff; border-color:var(--maroon); }
-    .grp-head { background:var(--maroon-subtle); color:var(--maroon); font-weight:700; padding:10px 16px; border-radius:10px; display:flex; justify-content:space-between; align-items:center; }
-</style>
+@include('instansi._gaya')
 
-<div class="container-fluid py-3">
-    <div class="hero d-flex flex-wrap justify-content-between align-items-center gap-2">
+<div class="container-fluid py-3 ins-page">
+    <div class="ins-hero">
         <div>
-            <h4><i class="bi bi-clipboard2-data me-2"></i>Rekap & Laporan Peserta</h4>
-            <div style="opacity:.9;font-size:.9rem;">{{ $mou->nama_instansi ?: $mou->nama_universitas }}</div>
+            <div class="ins-eyebrow"><i class="bi bi-clipboard2-data me-1"></i> Laporan</div>
+            <h4>Rekap & Laporan Peserta</h4>
+            <div class="ins-sub">{{ $mou->nama_instansi ?: $mou->nama_universitas }}</div>
         </div>
         <a href="{{ route('instansi.dashboard') }}" class="btn btn-light fw-semibold rounded-pill"><i class="bi bi-arrow-left me-1"></i> Dashboard</a>
     </div>
 
-    @if(session('error'))<div class="alert alert-danger alert-dismissible fade show">{{ session('error') }}<button class="btn-close" data-bs-dismiss="alert"></button></div>@endif
+    @include('instansi._pengingat_mou')
+    @if(session('error'))<div class="alert alert-danger alert-dismissible fade show rounded-4">{{ session('error') }}<button class="btn-close" data-bs-dismiss="alert"></button></div>@endif
 
-    {{-- Dashboard statistik --}}
+    {{-- Statistik --}}
+    @php
+        $kartu = [
+            ['Total Peserta',   $stat['total'],           'bi-people-fill',        '#fcf0f1', '#7c1316'],
+            ['Selesai',         $stat['selesai'],         'bi-check2-circle',      '#dcfce7', '#15803d'],
+            ['Berjalan',        $stat['berjalan'],        'bi-hourglass-split',    '#fef3c7', '#b45309'],
+            ['Lulus Orientasi', $stat['lulus_orientasi'], 'bi-patch-check-fill',   '#e0f2fe', '#0369a1'],
+            ['Rata-rata Nilai', $stat['rata_nilai'],      'bi-graph-up-arrow',     '#ede9fe', '#6d28d9'],
+        ];
+    @endphp
     <div class="row g-3 mb-3">
-        <div class="col-6 col-lg">  <div class="stat"><div class="n" style="color:var(--maroon);">{{ $stat['total'] }}</div><div class="l">Total Peserta</div></div></div>
-        <div class="col-6 col-lg">  <div class="stat"><div class="n text-success">{{ $stat['selesai'] }}</div><div class="l">Selesai</div></div></div>
-        <div class="col-6 col-lg">  <div class="stat"><div class="n text-warning">{{ $stat['berjalan'] }}</div><div class="l">Berjalan</div></div></div>
-        <div class="col-6 col-lg">  <div class="stat"><div class="n text-primary">{{ $stat['lulus_orientasi'] }}</div><div class="l">Lulus Orientasi</div></div></div>
-        <div class="col-12 col-lg"> <div class="stat"><div class="n" style="color:var(--maroon);">{{ $stat['rata_nilai'] }}</div><div class="l">Rata-rata Nilai</div></div></div>
+        @foreach($kartu as [$l, $n, $ic, $bg, $fg])
+            <div class="col-6 col-md-4 col-xl">
+                <div class="ins-stat">
+                    <div class="ins-stat-ic" style="background:{{ $bg }};color:{{ $fg }};"><i class="bi {{ $ic }}"></i></div>
+                    <div><div class="n">{{ $n }}</div><div class="l">{{ $l }}</div></div>
+                </div>
+            </div>
+        @endforeach
     </div>
 
-    {{-- Toggle tampilan --}}
-    <div class="card-soft mb-3">
+    {{-- Toolbar --}}
+    <div class="ins-card mb-3">
         <div class="p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div class="view-tabs d-flex flex-wrap gap-2">
-                <a href="{{ route('instansi.rekap', ['q'=>request('q')]) }}" class="vt {{ $view==='semua'?'active':'' }}"><i class="bi bi-list-ul me-1"></i>Semua</a>
-                <a href="{{ route('instansi.rekap', ['view'=>'prodi','q'=>request('q')]) }}" class="vt {{ $view==='prodi'?'active':'' }}"><i class="bi bi-mortarboard me-1"></i>Per Prodi</a>
-                <a href="{{ route('instansi.rekap', ['view'=>'ruangan','q'=>request('q')]) }}" class="vt {{ $view==='ruangan'?'active':'' }}"><i class="bi bi-door-open me-1"></i>Per Ruangan</a>
-                <a href="{{ route('instansi.rekap', ['view'=>'periode','q'=>request('q')]) }}" class="vt {{ $view==='periode'?'active':'' }}"><i class="bi bi-calendar-range me-1"></i>Per Periode</a>
+            <div class="ins-tabs">
+                <a href="{{ route('instansi.rekap', ['q'=>request('q')]) }}" class="{{ $view==='semua'?'active':'' }}"><i class="bi bi-list-ul me-1"></i>Semua</a>
+                <a href="{{ route('instansi.rekap', ['view'=>'prodi','q'=>request('q')]) }}" class="{{ $view==='prodi'?'active':'' }}"><i class="bi bi-mortarboard me-1"></i>Per Prodi</a>
+                <a href="{{ route('instansi.rekap', ['view'=>'ruangan','q'=>request('q')]) }}" class="{{ $view==='ruangan'?'active':'' }}"><i class="bi bi-door-open me-1"></i>Per Ruangan</a>
+                <a href="{{ route('instansi.rekap', ['view'=>'periode','q'=>request('q')]) }}" class="{{ $view==='periode'?'active':'' }}"><i class="bi bi-calendar-range me-1"></i>Per Periode</a>
             </div>
-            <form method="GET" class="d-flex gap-2">
+            <form method="GET" class="d-flex flex-wrap gap-2">
                 <input type="hidden" name="view" value="{{ $view }}">
-                <input type="text" name="q" value="{{ request('q') }}" class="form-control form-control-sm" style="max-width:240px;" placeholder="Cari nama/prodi...">
-                <button class="btn btn-sm" style="background:var(--maroon);color:#fff;"><i class="bi bi-search"></i></button>
-                @if(request('q'))<a href="{{ route('instansi.rekap', ['view'=>$view]) }}" class="btn btn-sm btn-light border">Reset</a>@endif
+                <div class="ins-search"><i class="bi bi-search"></i><input type="text" name="q" value="{{ request('q') }}" class="form-control" placeholder="Cari nama atau prodi..."></div>
+                <button class="ins-btn">Cari</button>
+                @if(request('q'))<a href="{{ route('instansi.rekap', ['view'=>$view]) }}" class="btn btn-light border rounded-3" style="height:38px;">Reset</a>@endif
             </form>
         </div>
     </div>
 
     {{-- Konten --}}
     @if($view === 'semua')
-        <div class="card-soft" id="tblWrap">
-            @include('instansi._rekap_table', ['list' => $pg->getCollection()])
-        </div>
-        <div class="mt-3">{{ $pg->links() }}</div>
-    @else
-        <div id="tblWrap">
-            @forelse($grouped as $judul => $list)
-                <div class="card-soft mb-3">
-                    <div class="grp-head"><span>
-                        @if($view==='prodi')<i class="bi bi-mortarboard me-1"></i>@elseif($view==='ruangan')<i class="bi bi-door-open me-1"></i>@else<i class="bi bi-calendar-range me-1"></i>@endif
-                        {{ $judul }}</span><span class="pill" style="background:#fff;border:1px solid var(--maroon-subtle);color:var(--maroon);">{{ count($list) }} peserta</span>
-                    </div>
-                    @include('instansi._rekap_table', ['list' => $list->values()])
+        <div class="ins-card">
+            @include('instansi._rekap_table', ['list' => $pg->getCollection(), 'mulai' => $pg->firstItem() ?: 1])
+            @if($pg->hasPages())
+                <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="small text-muted">Menampilkan {{ $pg->firstItem() }}–{{ $pg->lastItem() }} dari {{ $pg->total() }} peserta</span>
+                    {{ $pg->links() }}
                 </div>
-            @empty
-                <div class="card-soft p-5 text-center text-muted"><i class="bi bi-inbox fs-3 d-block mb-2"></i>Belum ada peserta.</div>
-            @endforelse
+            @endif
         </div>
+    @else
+        @forelse($grouped as $judul => $list)
+            <div class="ins-card mb-3">
+                <div class="ins-grp">
+                    <span>
+                        @if($view==='prodi')<i class="bi bi-mortarboard me-1"></i>@elseif($view==='ruangan')<i class="bi bi-door-open me-1"></i>@else<i class="bi bi-calendar-range me-1"></i>@endif
+                        {{ $judul }}
+                    </span>
+                    <span class="ins-pill" style="background:#fff;border:1px solid #f3c9cb;color:#7c1316;">{{ count($list) }} peserta</span>
+                </div>
+                @include('instansi._rekap_table', ['list' => $list->values(), 'mulai' => 1])
+            </div>
+        @empty
+            <div class="ins-card p-5 text-center text-muted"><i class="bi bi-inbox fs-3 d-block mb-2"></i>Belum ada peserta.</div>
+        @endforelse
     @endif
 </div>
 @endsection

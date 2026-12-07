@@ -29,6 +29,7 @@
         <a href="{{ route('instansi.booking.create') }}" class="btn btn-light fw-bold rounded-pill px-4"><i class="bi bi-plus-circle me-1"></i> Booking Ruangan</a>
     </div>
 
+    @include('instansi._pengingat_mou')
     @if(session('success'))<div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button class="btn-close" data-bs-dismiss="alert"></button></div>@endif
     @if(session('error'))<div class="alert alert-danger alert-dismissible fade show">{{ session('error') }}<button class="btn-close" data-bs-dismiss="alert"></button></div>@endif
 
@@ -69,4 +70,34 @@
         </div>
     </div>
 </div>
+@php $pgPop = \App\Support\PengingatMou::untuk($mou); @endphp
+@if($pgPop && in_array($pgPop['level'], ['habis', 'segera', 'dekat']))
+<div class="modal fade" id="modalPengingatMou" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius:20px;overflow:hidden;">
+            <div class="p-4 text-center">
+                <div class="mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:64px;height:64px;border-radius:18px;background:{{ $pgPop['level'] === 'habis' ? '#fef2f2' : '#fff7ed' }};color:{{ $pgPop['level'] === 'habis' ? '#b91c1c' : '#c2410c' }};font-size:1.9rem;">
+                    <i class="bi {{ $pgPop['level'] === 'habis' ? 'bi-exclamation-octagon-fill' : 'bi-bell-fill' }}"></i>
+                </div>
+                <h5 class="fw-bold mb-2">{{ $pgPop['level'] === 'habis' ? 'MoU Sudah Berakhir' : 'Pengingat Masa Berlaku MoU' }}</h5>
+                <p class="text-muted mb-4">{{ $pgPop['pesan'] }}</p>
+                <div class="d-flex gap-2 justify-content-center">
+                    <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">Nanti</button>
+                    <a href="{{ route('instansi.mou') }}" class="btn rounded-pill px-4 fw-semibold" style="background:#7c1316;color:#fff;"><i class="bi bi-file-earmark-text me-1"></i> Lihat MoU</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    try {
+        var kunci = 'pengingatMou-{{ $mou->id }}-{{ $pgPop['level'] }}-' + new Date().toISOString().slice(0, 10);
+        if (localStorage.getItem(kunci)) return;
+        localStorage.setItem(kunci, '1');
+    } catch (e) {}
+    if (window.bootstrap) new bootstrap.Modal(document.getElementById('modalPengingatMou')).show();
+});
+</script>
+@endif
 @endsection
