@@ -93,7 +93,7 @@
                         <th>Instansi</th>
                         <th>Periode</th>
                         @foreach($indikators as $ind)
-                            <th class="text-center">{{ $ind->nama }}</th>
+                            <th class="text-center">{{ $ind->nama }}@if(!empty($ind->dari_kampus))<br><span class="badge rounded-pill mt-1" style="background:#e0f2fe;color:#075985;font-size:.62rem;text-transform:none;letter-spacing:0;" title="Poin dari kampus, tidak dapat diubah"><i class="bi bi-lock-fill me-1"></i>Kampus</span>@endif</th>
                         @endforeach
                         <th class="text-center">Nilai Akhir</th>
                         <th>Catatan</th>
@@ -104,7 +104,9 @@
                     @foreach($rows as $i => $r)
                     <tr>
                         <td class="ps-3 text-muted">{{ $i + 1 }}</td>
-                        <td class="fw-semibold">{{ $r['mhs']->nm_mahasiswa }}</td>
+                        <td class="fw-semibold">{{ $r['mhs']->nm_mahasiswa }}
+                            @if($r['mhs']->pakaiPoinKampus())<br><span class="badge rounded-pill fw-semibold" style="background:#e0f2fe;color:#075985;font-size:.64rem;" title="Dinilai dengan poin dari kampus (tidak dapat diubah)"><i class="bi bi-mortarboard-fill me-1"></i>Indikator kampus</span>@endif
+                        </td>
                         <td class="small">{{ $r['mhs']->prodi ?: '-' }}</td>
                         <td class="small">{{ $r['instansi'] }}</td>
                         <td class="small text-nowrap">{{ $r['periode'] }}</td>

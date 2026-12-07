@@ -81,3 +81,17 @@ Artisan::command('penilaian:selaraskan {--pretend}', function () {
     foreach ($rincian as $rid => $jml) $this->line("  " . ($nama[$rid] ?? "#$rid") . ": $jml mahasiswa");
     $this->info(($pura ? '[pretend] ' : '') . "Diselaraskan: {$n} mahasiswa");
 })->describe('Pindahkan nilai evaluasi ke nama indikator ruangan yang sekarang');
+
+// Ruangan yang indikatornya masih sama persis dengan standar Tim Diklat -> hapus salinannya agar ikut standar
+Artisan::command('penilaian:ikut-diklat {--pretend}', function () {
+    $pura = (bool) $this->option('pretend');
+    $n = 0;
+    foreach (\App\Models\IndikatorPenilaian::orderBy('urutan')->orderBy('id')->get()->groupBy('ruangan_id') as $rid => $items) {
+        $baris = $items->where('aktif', true)->map(fn ($i) => ['nama' => $i->nama, 'kategori' => $i->kategori])->values()->all();
+        if ($items->contains('aktif', false) || !\App\Support\IndikatorRuangan::samaDenganTemplat($baris)) continue;
+        $this->line('  ' . (\App\Models\Ruangan::find($rid)->nm_ruangan ?? "#$rid"));
+        if (!$pura) \App\Models\IndikatorPenilaian::where('ruangan_id', $rid)->delete();
+        $n++;
+    }
+    $this->info(($pura ? '[pretend] ' : '') . "Ruangan dialihkan ke standar Tim Diklat: {$n}");
+})->describe('Ruangan dengan indikator = standar Tim Diklat dialihkan memakai standar');

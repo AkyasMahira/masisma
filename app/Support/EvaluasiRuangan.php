@@ -102,7 +102,7 @@ class EvaluasiRuangan
     /** Selaraskan & simpan seluruh data (semua ruangan). Mengembalikan [jumlah mahasiswa diubah, rincian]. */
     public static function selaraskanSemua(bool $simpan = true): array
     {
-        $indPerRuangan = IndikatorPenilaian::orderBy('urutan')->orderBy('id')->get()->groupBy('ruangan_id');
+        $indPerRuangan = \App\Models\Ruangan::pluck('id')->mapWithKeys(fn ($rid) => [$rid => IndikatorRuangan::untuk((int) $rid, false)]);
         $diubah = 0;
         $rincian = [];
         Mahasiswa::whereNotNull('nilai_evaluasi')->chunkById(200, function ($list) use ($indPerRuangan, $simpan, &$diubah, &$rincian) {

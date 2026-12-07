@@ -385,31 +385,10 @@ class KepalaRuanganController extends Controller
     }
 
     /**
-     * Ambil indikator penilaian ruangan. Bila belum ada, buat 5 default dulu.
-     * $aktifSaja true -> hanya yang aktif (untuk form evaluasi).
-     */
+     * Indikator ruangan (milik ruangan, atau standar Tim Diklat bila Karu belum mengatur). */
     private function indikatorRuangan($ruanganId, $aktifSaja = true)
     {
-        $items = \App\Models\IndikatorPenilaian::where('ruangan_id', $ruanganId)
-            ->orderBy('urutan')->orderBy('id')->get();
-
-        if ($items->isEmpty()) {
-            $defaults = [
-                ['Sikap & Kedisiplinan', 'Kedisiplinan Waktu'],
-                ['Sikap & Kedisiplinan', 'Komunikasi & Etika'],
-                ['Sikap & Kedisiplinan', 'Kepatuhan SOP/PPI'],
-                ['Keahlian & Kompetensi', 'Pemahaman Teoritis'],
-                ['Keahlian & Kompetensi', 'Keterampilan Tindakan'],
-            ];
-            $u = 0;
-            foreach ($defaults as [$kat, $nama]) {
-                \App\Models\IndikatorPenilaian::create(['ruangan_id' => $ruanganId, 'nama' => $nama, 'kategori' => $kat, 'urutan' => $u++, 'aktif' => true]);
-            }
-            $items = \App\Models\IndikatorPenilaian::where('ruangan_id', $ruanganId)
-                ->orderBy('urutan')->orderBy('id')->get();
-        }
-
-        return $aktifSaja ? $items->where('aktif', true)->values() : $items;
+        return \App\Support\IndikatorRuangan::untuk((int) $ruanganId, $aktifSaja);
     }
 
     /** Halaman setup indikator penilaian ruangan. */
@@ -419,16 +398,27 @@ class KepalaRuanganController extends Controller
         $ruangan = Ruangan::where('user_id', Auth::id())->first();
         if (!$ruangan) return abort(404, 'Akun Ruangan belum disetting.');
 
-        $this->indikatorRuangan($ruangan->id); // pastikan default ada
-        $indikators = \App\Models\IndikatorPenilaian::where('ruangan_id', $ruangan->id)
-            ->orderBy('urutan')->orderBy('id')->get();
+        $indikators    = $this->indikatorRuangan($ruangan->id, false);
+        $sumber        = \App\Support\IndikatorRuangan::sumber($ruangan->id);
+        $pemakaiKampus = \App\Support\IndikatorRuangan::pemakaiKampus($ruangan->id);
+        $resetAction   = route('kepala_ruangan.penilaian.standar');
 
         $syncAction      = route('kepala_ruangan.penilaian.sync');
         $backUrl         = route('kepala_ruangan.dashboard');
         $ruanganSelector = null;            // Karu tidak perlu memilih ruangan
         $ruanganId       = $ruangan->id;
 
-        return view('ruangan_dashboard.setup_penilaian', compact('ruangan', 'indikators', 'syncAction', 'backUrl', 'ruanganSelector', 'ruanganId'));
+        return view('ruangan_dashboard.setup_penilaian', compact('ruangan', 'indikators', 'syncAction', 'backUrl', 'ruanganSelector', 'ruanganId', 'sumber', 'pemakaiKampus', 'resetAction'));
+    }
+
+    /** Kembalikan indikator ruangan ke standar Tim Diklat. */
+    public function standarPenilaian()
+    {
+        if (Auth::user()->role !== 'ruangan') abort(403, 'Akses Ditolak.');
+        $ruangan = Ruangan::where('user_id', Auth::id())->first();
+        if (!$ruangan) return abort(404);
+        \App\Models\IndikatorPenilaian::where('ruangan_id', $ruangan->id)->delete();
+        return redirect()->route('kepala_ruangan.penilaian.setup')->with('success', 'Indikator ruangan dikembalikan ke standar Tim Diklat.');
     }
 
     /** Simpan (sinkron) daftar indikator penilaian ruangan. */
@@ -438,23 +428,7 @@ class KepalaRuanganController extends Controller
         $ruangan = Ruangan::where('user_id', Auth::id())->first();
         if (!$ruangan) return abort(404);
 
-        $rows = $request->input('indikator', []);
-        $keepIds = [];
-        $u = 0;
-        foreach ($rows as $row) {
-            $nama = trim($row['nama'] ?? '');
-            if ($nama === '') continue;
-            $kategori = trim($row['kategori'] ?? '') ?: null;
-            if (!empty($row['id'])) {
-                $ind = \App\Models\IndikatorPenilaian::where('ruangan_id', $ruangan->id)->find($row['id']);
-                if ($ind) { $ind->update(['nama' => $nama, 'kategori' => $kategori, 'urutan' => $u++, 'aktif' => true]); $keepIds[] = $ind->id; }
-            } else {
-                $ind = \App\Models\IndikatorPenilaian::create(['ruangan_id' => $ruangan->id, 'nama' => $nama, 'kategori' => $kategori, 'urutan' => $u++, 'aktif' => true]);
-                $keepIds[] = $ind->id;
-            }
-        }
-        // Hapus indikator yang tidak ikut dikirim (dihapus Karu dari form)
-        \App\Models\IndikatorPenilaian::where('ruangan_id', $ruangan->id)->whereNotIn('id', $keepIds)->delete();
+        \App\Support\IndikatorRuangan::simpanRuangan((int) $ruangan->id, (array) $request->input('indikator', []));
 
         return redirect()->route('kepala_ruangan.penilaian.setup')->with('success', 'Indikator penilaian berhasil disimpan.');
     }

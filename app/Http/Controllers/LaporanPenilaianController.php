@@ -52,9 +52,8 @@ class LaporanPenilaianController extends Controller
         $indikators = collect();
         $namaIndRuangan = [];
         if ($ruanganId) {
-            $indikators = IndikatorPenilaian::where('ruangan_id', $ruanganId)
-                ->where('aktif', true)->orderBy('urutan')->orderBy('id')->get();
-            $namaIndRuangan = IndikatorPenilaian::where('ruangan_id', $ruanganId)->pluck('nama')
+            $indikators = \App\Support\IndikatorRuangan::untuk((int) $ruanganId);
+            $namaIndRuangan = \App\Support\IndikatorRuangan::untuk((int) $ruanganId, false)->pluck('nama')
                 ->map(function ($n) { return (string) $n; })->flip()->all();
         }
 
@@ -142,25 +141,7 @@ class LaporanPenilaianController extends Controller
         ));
     }
 
-    /** Pastikan ruangan punya indikator default (sama seperti sisi Karu). */
-    private function ensureDefault($ruanganId)
-    {
-        $ada = IndikatorPenilaian::where('ruangan_id', $ruanganId)->exists();
-        if ($ada) return;
-        $defaults = [
-            ['Sikap & Kedisiplinan', 'Kedisiplinan Waktu'],
-            ['Sikap & Kedisiplinan', 'Komunikasi & Etika'],
-            ['Sikap & Kedisiplinan', 'Kepatuhan SOP/PPI'],
-            ['Keahlian & Kompetensi', 'Pemahaman Teoritis'],
-            ['Keahlian & Kompetensi', 'Keterampilan Tindakan'],
-        ];
-        $u = 0;
-        foreach ($defaults as [$kat, $nama]) {
-            IndikatorPenilaian::create(['ruangan_id' => $ruanganId, 'nama' => $nama, 'kategori' => $kat, 'urutan' => $u++, 'aktif' => true]);
-        }
-    }
-
-    /** ADMIN: setup indikator penilaian untuk ruangan yang dipilih. */
+    /** ADMIN: setup indikator penilaian untuk ruangan yang dipilih, atau standar Tim Diklat (ruangan=diklat). */
     public function setupPenilaian(Request $request)
     {
         $ruanganSelector = Ruangan::orderBy('nm_ruangan')->pluck('nm_ruangan', 'id');
@@ -168,44 +149,49 @@ class LaporanPenilaianController extends Controller
 
         $ruangan = null;
         $indikators = collect();
-        if ($ruanganId) {
+        $sumber = null;
+        $pemakaiKampus = collect();
+        $resetAction = route('admin.setup_penilaian.standar');
+        if ($ruanganId === 'diklat') {
+            // Objek tiruan agar tampilan setup bisa dipakai untuk template Tim Diklat
+            $ruangan = (object) ['id' => 'diklat', 'nm_ruangan' => 'Standar Tim Diklat (semua ruangan yang belum mengatur sendiri)'];
+            $indikators = collect(\App\Support\IndikatorRuangan::templat())->map(fn ($r) => (object) $r);
+            $sumber = 'templat';
+        } elseif ($ruanganId) {
             $ruangan = Ruangan::find($ruanganId);
             if ($ruangan) {
-                $this->ensureDefault($ruangan->id);
-                $indikators = IndikatorPenilaian::where('ruangan_id', $ruangan->id)
-                    ->orderBy('urutan')->orderBy('id')->get();
+                $indikators = \App\Support\IndikatorRuangan::untuk($ruangan->id, false);
+                $sumber = \App\Support\IndikatorRuangan::sumber($ruangan->id);
+                $pemakaiKampus = \App\Support\IndikatorRuangan::pemakaiKampus($ruangan->id);
             }
         }
 
         $syncAction = route('admin.setup_penilaian.sync');
         $backUrl    = route('admin.laporan_penilaian');
+        $jumlahIkutDiklat = \App\Support\IndikatorRuangan::ruanganIkutDiklat()->count();
 
-        return view('ruangan_dashboard.setup_penilaian', compact('ruangan', 'indikators', 'syncAction', 'backUrl', 'ruanganSelector', 'ruanganId'));
+        return view('ruangan_dashboard.setup_penilaian', compact('ruangan', 'indikators', 'syncAction', 'backUrl', 'ruanganSelector', 'ruanganId', 'sumber', 'pemakaiKampus', 'resetAction', 'jumlahIkutDiklat'));
     }
 
-    /** ADMIN: simpan indikator untuk ruangan tertentu (ruangan_id dari form). */
+    /** ADMIN: simpan indikator untuk ruangan tertentu, atau standar Tim Diklat (ruangan_id=diklat). */
     public function syncPenilaian(Request $request)
     {
+        if ($request->input('ruangan_id') === 'diklat') {
+            \App\Support\IndikatorRuangan::simpanTemplat((array) $request->input('indikator', []));
+            return redirect()->route('admin.setup_penilaian', ['ruangan' => 'diklat'])->with('success', 'Standar indikator Tim Diklat disimpan.');
+        }
         $request->validate(['ruangan_id' => 'required|exists:ruangans,id']);
         $ruanganId = (int) $request->ruangan_id;
-
-        $rows = $request->input('indikator', []);
-        $keepIds = [];
-        $u = 0;
-        foreach ($rows as $row) {
-            $nama = trim($row['nama'] ?? '');
-            if ($nama === '') continue;
-            $kategori = trim($row['kategori'] ?? '') ?: null;
-            if (!empty($row['id'])) {
-                $ind = IndikatorPenilaian::where('ruangan_id', $ruanganId)->find($row['id']);
-                if ($ind) { $ind->update(['nama' => $nama, 'kategori' => $kategori, 'urutan' => $u++, 'aktif' => true]); $keepIds[] = $ind->id; }
-            } else {
-                $ind = IndikatorPenilaian::create(['ruangan_id' => $ruanganId, 'nama' => $nama, 'kategori' => $kategori, 'urutan' => $u++, 'aktif' => true]);
-                $keepIds[] = $ind->id;
-            }
-        }
-        IndikatorPenilaian::where('ruangan_id', $ruanganId)->whereNotIn('id', $keepIds)->delete();
+        \App\Support\IndikatorRuangan::simpanRuangan($ruanganId, (array) $request->input('indikator', []));
 
         return redirect()->route('admin.setup_penilaian', ['ruangan' => $ruanganId])->with('success', 'Indikator penilaian ruangan berhasil disimpan.');
+    }
+
+    /** ADMIN: kembalikan indikator ruangan ke standar Tim Diklat. */
+    public function standarPenilaian(Request $request)
+    {
+        $request->validate(['ruangan_id' => 'required|exists:ruangans,id']);
+        IndikatorPenilaian::where('ruangan_id', (int) $request->ruangan_id)->delete();
+        return redirect()->route('admin.setup_penilaian', ['ruangan' => (int) $request->ruangan_id])->with('success', 'Indikator ruangan dikembalikan ke standar Tim Diklat.');
     }
 }

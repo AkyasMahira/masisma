@@ -244,6 +244,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // Setup indikator penilaian per ruangan (admin memilih ruangan)
     Route::get('/admin/setup-penilaian', [\App\Http\Controllers\LaporanPenilaianController::class, 'setupPenilaian'])->name('admin.setup_penilaian');
     Route::post('/admin/setup-penilaian', [\App\Http\Controllers\LaporanPenilaianController::class, 'syncPenilaian'])->name('admin.setup_penilaian.sync');
+    Route::post('/admin/setup-penilaian/standar', [\App\Http\Controllers\LaporanPenilaianController::class, 'standarPenilaian'])->name('admin.setup_penilaian.standar');
 
     Route::get('/admin/evaluasi-institusi', [DashboardController::class, 'evaluasiInstitusi'])->name('admin.evaluasi_institusi');
     Route::delete('/admin/hapus-nilai-magang/{mahasiswa_id}/{ruangan_id}', [DashboardController::class, 'hapusNilai'])->name('admin.hapus_nilai_magang');
@@ -653,6 +654,7 @@ Route::middleware(['auth'])->prefix('kepala-ruangan')->name('kepala_ruangan.')->
     // Setup indikator penilaian ruangan
     Route::get('/setup-penilaian', [\App\Http\Controllers\KepalaRuanganController::class, 'setupPenilaian'])->name('penilaian.setup');
     Route::post('/setup-penilaian', [\App\Http\Controllers\KepalaRuanganController::class, 'syncPenilaian'])->name('penilaian.sync');
+    Route::post('/setup-penilaian/standar', [\App\Http\Controllers\KepalaRuanganController::class, 'standarPenilaian'])->name('penilaian.standar');
 
     // Laporan penilaian (tabel berfilter + unduh CSV)
     Route::get('/laporan-penilaian', [\App\Http\Controllers\KepalaRuanganController::class, 'laporanPenilaian'])->name('penilaian.laporan');

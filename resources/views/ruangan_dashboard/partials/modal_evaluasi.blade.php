@@ -50,14 +50,25 @@
                         $dariKampus = (bool) optional($indMhs->first())->dari_kampus;
                         $namaKampus = optional($mhs->mou)->nama_universitas ?? $mhs->univ_asal;
                     @endphp
-                    <div class="d-flex justify-content-between align-items-center mb-2 px-1">
-                        <h6 class="fw-bold text-dark mb-0"><i class="bi bi-bar-chart-steps me-2"></i>Indikator Evaluasi</h6>
+                    @php $sumberRuangan = optional($indMhs->first())->sumber; @endphp
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 px-1">
+                        <h6 class="fw-bold text-dark mb-0 d-flex flex-wrap align-items-center gap-2">
+                            <span><i class="bi bi-bar-chart-steps me-2"></i>Indikator Evaluasi</span>
+                            @if($dariKampus)
+                                <span class="badge rounded-pill" style="background:#e0f2fe;color:#075985;font-size:.7rem;"><i class="bi bi-mortarboard-fill me-1"></i>Dari Kampus</span>
+                                <span class="badge rounded-pill" style="background:#f1f5f9;color:#334155;font-size:.7rem;"><i class="bi bi-lock-fill me-1"></i>Indikator tidak dapat diubah</span>
+                            @elseif($sumberRuangan === 'diklat')
+                                <span class="badge rounded-pill" style="background:#ecfdf5;color:#047857;font-size:.7rem;"><i class="bi bi-patch-check-fill me-1"></i>Standar Tim Diklat</span>
+                            @else
+                                <span class="badge rounded-pill" style="background:#fcf0f1;color:#7c1316;font-size:.7rem;"><i class="bi bi-door-open-fill me-1"></i>Indikator Ruangan</span>
+                            @endif
+                        </h6>
                         @unless($dariKampus)
                         <a href="{{ route('kepala_ruangan.penilaian.setup') }}" class="small text-decoration-none"><i class="bi bi-sliders me-1"></i>Atur Indikator</a>
                         @endunless
                     </div>
                     @if($dariKampus)
-                        <div class="small text-muted mb-2 px-1"><i class="bi bi-mortarboard me-1"></i>Format penilaian dari kampus: <b>{{ $namaKampus ?: '-' }}</b></div>
+                        <div class="small text-muted mb-2 px-1"><i class="bi bi-mortarboard me-1"></i>Poin penilaian ditetapkan kampus <b>{{ $namaKampus ?: '-' }}</b> saat booking. Ruangan cukup mengisi nilainya.</div>
                     @endif
 
                     @php $grup = $indMhs->groupBy(function($i){ return $i->kategori ?: 'Indikator'; }); @endphp
