@@ -436,22 +436,34 @@ class InstansiController extends Controller
         }
         $kolomInd = array_map('strval', array_keys($kolomInd));
 
-        $nama = \App\Support\NamaFile::aman('Penilaian-Mahasiswa-' . ($mou->nama_instansi ?: 'Instansi') . '-' . now()->format('Ymd') . '.csv');
-        return response()->streamDownload(function () use ($baris, $kolomInd) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, array_merge(['No', 'Nama', 'Prodi', 'Periode', 'Status', 'Ruangan', 'Nilai Ruangan'], $kolomInd,
-                ['Catatan Karu', 'Nilai Akhir', 'Kehadiran', 'Orientasi', 'Pre-test', 'Post-test']), ',', '"', '');
-            $no = 0; $sebelum = null;
-            foreach ($baris as $b) {
-                if ($b['nama'] . '|' . $b['periode'] !== $sebelum) { $no++; $sebelum = $b['nama'] . '|' . $b['periode']; }
-                $line = [$no, $b['nama'], $b['prodi'], $b['periode'], $b['status'], $b['ruangan'], $b['nilai']];
-                foreach ($kolomInd as $k) $line[] = $b['ind'][$k] ?? '';
-                array_push($line, $b['catatan'], $b['akhir'], $b['hadir'], $b['orientasi'], $b['pre'], $b['post']);
-                fputcsv($out, $line, ',', '"', '');
-            }
-            fclose($out);
-        }, $nama, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        $judul = array_merge(['No', 'Nama', 'Prodi', 'Periode', 'Status', 'Ruangan', 'Nilai Ruangan'], $kolomInd,
+            ['Catatan Karu', 'Nilai Akhir', 'Kehadiran', 'Orientasi', 'Pre-test', 'Post-test']);
+        $isi = [];
+        $no = 0; $sebelum = null;
+        foreach ($baris as $b) {
+            if ($b['nama'] . '|' . $b['periode'] !== $sebelum) { $no++; $sebelum = $b['nama'] . '|' . $b['periode']; }
+            $line = [$no, $b['nama'], $b['prodi'], $b['periode'], $b['status'], $b['ruangan'], $b['nilai']];
+            foreach ($kolomInd as $k) $line[] = $b['ind'][$k] ?? '';
+            array_push($line, $b['catatan'], $b['akhir'], $b['hadir'], $b['orientasi'], $b['pre'], $b['post']);
+            $isi[] = $line;
+        }
+
+        $dasar = 'Penilaian-Mahasiswa-' . ($mou->nama_instansi ?: 'Instansi') . '-' . now()->format('Ymd');
+        if ($request->get('format') === 'csv') {
+            return response()->streamDownload(function () use ($judul, $isi) {
+                $out = fopen('php://output', 'w');
+                fwrite($out, "\xEF\xBB\xBF");
+                fputcsv($out, $judul, ',', '"', '');
+                foreach ($isi as $line) fputcsv($out, $line, ',', '"', '');
+                fclose($out);
+            }, \App\Support\NamaFile::aman($dasar . '.csv'), ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
+        // Bawaan: Excel (.xlsx)
+        $xlsx = \App\Support\XlsxSederhana::buat($judul, $isi, 'Penilaian');
+        return response($xlsx, 200, [
+            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . \App\Support\NamaFile::aman($dasar . '.xlsx') . '"',
+        ]);
     }
 
     /**

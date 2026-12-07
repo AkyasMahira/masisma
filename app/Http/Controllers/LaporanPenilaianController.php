@@ -108,6 +108,20 @@ class LaporanPenilaianController extends Controller
             [$indikators, $rows] = \App\Http\Controllers\KepalaRuanganController::tambahKolomIndikatorLain($indikators, $rows);
         }
 
+        // Unduh Excel
+        if ($request->get('export') === 'xlsx') {
+            $head = array_merge(['No', 'Nama', 'Prodi', 'Instansi', 'Periode', 'Ruangan'], collect($indikators)->pluck('nama')->all(), ['Nilai Akhir', 'Catatan']);
+            $isi = [];
+            foreach (array_values($rows) as $i => $r) {
+                $line = [$i + 1, $r['mhs']->nm_mahasiswa, $r['mhs']->prodi, $r['instansi'], $r['periode'], $r['ruangan']];
+                foreach ($indikators as $ind) $line[] = $r['indikator'][$ind->nama];
+                $line[] = $r['nilai'];
+                $line[] = $r['catatan'];
+                $isi[] = $line;
+            }
+            return \App\Support\XlsxSederhana::unduh($head, $isi, 'Laporan_Penilaian_Admin_' . date('Ymd_His') . '.xlsx', 'Penilaian');
+        }
+
         // Unduh CSV
         if ($request->get('export') === 'csv') {
             $filename = 'Laporan_Penilaian_Admin_' . date('Ymd_His') . '.csv';

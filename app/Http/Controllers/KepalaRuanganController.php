@@ -531,6 +531,20 @@ class KepalaRuanganController extends Controller
         // Kolom tambahan: indikator di data evaluasi yang bukan indikator ruangan (poin penilaian kampus)
         [$indikators, $rows] = self::tambahKolomIndikatorLain($indikators, $rows);
 
+        // Unduh Excel
+        if ($request->get('export') === 'xlsx') {
+            $head = array_merge(['No', 'Nama', 'Prodi', 'Instansi', 'Periode'], collect($indikators)->pluck('nama')->all(), ['Nilai Akhir', 'Catatan']);
+            $isi = [];
+            foreach (array_values($rows) as $i => $r) {
+                $line = [$i + 1, $r['mhs']->nm_mahasiswa, $r['mhs']->prodi, $r['instansi'], $r['periode']];
+                foreach ($indikators as $ind) $line[] = $r['indikator'][$ind->nama];
+                $line[] = $r['nilai'];
+                $line[] = $r['catatan'];
+                $isi[] = $line;
+            }
+            return \App\Support\XlsxSederhana::unduh($head, $isi, 'Laporan_Penilaian_' . preg_replace('/\s+/', '_', $ruangan->nm_ruangan) . '_' . date('Ymd_His') . '.xlsx', 'Penilaian');
+        }
+
         // Unduh CSV
         if ($request->get('export') === 'csv') {
             $filename = 'Laporan_Penilaian_' . preg_replace('/\s+/', '_', $ruangan->nm_ruangan) . '_' . date('Ymd_His') . '.csv';

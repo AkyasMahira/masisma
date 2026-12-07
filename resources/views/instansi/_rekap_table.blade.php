@@ -51,7 +51,13 @@
                         @if($lulus)
                             <a href="{{ route('instansi.sertifikat.orientasi', $m->id) }}" target="_blank" class="ins-act a2"><i class="bi bi-patch-check"></i> Orientasi</a>
                         @endif
-                        <a href="{{ route('instansi.rekap.unduh_penilaian', ['mahasiswa' => $m->id]) }}" class="ins-act a3" title="Unduh penilaian mahasiswa ini"><i class="bi bi-download"></i> Nilai</a>
+                        <div class="dropdown d-inline-block">
+                            <button type="button" class="ins-act a3" data-bs-toggle="dropdown" aria-expanded="false" title="Unduh penilaian mahasiswa ini"><i class="bi bi-download"></i> Nilai</button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius:12px;font-size:.82rem;">
+                                <li><a class="dropdown-item" href="{{ route('instansi.rekap.unduh_penilaian', ['mahasiswa' => $m->id, 'format' => 'xlsx']) }}"><i class="bi bi-file-earmark-excel text-success me-2"></i>Excel (.xlsx)</a></li>
+                                <li><a class="dropdown-item" href="{{ route('instansi.rekap.unduh_penilaian', ['mahasiswa' => $m->id, 'format' => 'csv']) }}"><i class="bi bi-filetype-csv text-primary me-2"></i>CSV (.csv)</a></li>
+                            </ul>
+                        </div>
                         <button type="button" class="ins-act a3" data-bs-toggle="collapse" data-bs-target="#det-{{ $m->id }}" aria-expanded="false"><i class="bi bi-chevron-down"></i> Detail</button>
                     </div>
                 </td>

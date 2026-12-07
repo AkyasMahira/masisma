@@ -26,6 +26,7 @@
             <div class="opacity-75 small"><i class="bi bi-door-open me-1"></i>{{ $ruangan->nm_ruangan }}</div>
         </div>
         <div class="d-flex gap-2">
+            <a href="{{ route('kepala_ruangan.penilaian.laporan', array_merge(request()->query(), ['export' => 'xlsx'])) }}" class="btn btn-light btn-sm rounded-pill fw-semibold"><i class="bi bi-file-earmark-excel me-1"></i> Unduh Excel</a>
             <a href="{{ route('kepala_ruangan.penilaian.laporan', array_merge(request()->query(), ['export' => 'csv'])) }}" class="btn btn-light btn-sm rounded-pill fw-semibold"><i class="bi bi-download me-1"></i> Unduh CSV</a>
             <a href="{{ route('kepala_ruangan.dashboard') }}" class="btn btn-light btn-sm rounded-pill fw-semibold"><i class="bi bi-arrow-left me-1"></i> Dashboard</a>
         </div>

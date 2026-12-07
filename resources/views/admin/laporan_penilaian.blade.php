@@ -24,7 +24,10 @@
             <h5 class="fw-bold mb-1"><i class="bi bi-file-earmark-bar-graph me-2"></i>Laporan Penilaian Lintas Ruangan</h5>
             <div class="opacity-75 small">Nilai akhir tiap ruangan = rata-rata indikator (yang masuk sertifikat)</div>
         </div>
-        <a href="{{ route('admin.laporan_penilaian', array_merge(request()->query(), ['export' => 'csv'])) }}" class="btn btn-light btn-sm rounded-pill fw-semibold"><i class="bi bi-download me-1"></i> Unduh CSV</a>
+        <div class="d-flex gap-2">
+            <a href="{{ route('admin.laporan_penilaian', array_merge(request()->query(), ['export' => 'xlsx'])) }}" class="btn btn-light btn-sm rounded-pill fw-semibold"><i class="bi bi-file-earmark-excel me-1"></i> Unduh Excel</a>
+            <a href="{{ route('admin.laporan_penilaian', array_merge(request()->query(), ['export' => 'csv'])) }}" class="btn btn-light btn-sm rounded-pill fw-semibold"><i class="bi bi-download me-1"></i> Unduh CSV</a>
+        </div>
     </div>
 
     {{-- FILTER --}}

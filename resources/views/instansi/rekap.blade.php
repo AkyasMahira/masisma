@@ -54,9 +54,15 @@
                 <button class="ins-btn">Cari</button>
                 @if(request('q'))<a href="{{ route('instansi.rekap', ['view'=>$view]) }}" class="btn btn-light border rounded-3" style="height:38px;">Reset</a>@endif
             </form>
-            <a href="{{ route('instansi.rekap.unduh_penilaian', array_filter(['q' => request('q')])) }}" class="ins-btn d-inline-flex align-items-center text-decoration-none" style="background:#15803d;">
-                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Unduh Penilaian{{ request('q') ? ' (hasil cari)' : '' }}
-            </a>
+            <div class="dropdown">
+                <button type="button" class="ins-btn dropdown-toggle" style="background:#15803d;" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-download me-1"></i> Unduh Penilaian{{ request('q') ? ' (hasil cari)' : '' }}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius:12px;">
+                    <li><a class="dropdown-item py-2" href="{{ route('instansi.rekap.unduh_penilaian', array_filter(['q' => request('q'), 'format' => 'xlsx'])) }}"><i class="bi bi-file-earmark-excel text-success me-2"></i>Excel (.xlsx)</a></li>
+                    <li><a class="dropdown-item py-2" href="{{ route('instansi.rekap.unduh_penilaian', array_filter(['q' => request('q'), 'format' => 'csv'])) }}"><i class="bi bi-filetype-csv text-primary me-2"></i>CSV (.csv)</a></li>
+                </ul>
+            </div>
         </div>
     </div>
 
