@@ -5,7 +5,8 @@
 
 @section('content')
 <style>
-    :root { --maroon:#7c1316; --maroon-light:#a3191d; }
+    :root { --maroon:#7c1316; --maroon-light:#a3191d; --primary-maroon:#7c1316; }
+    .btn-edit-nilai { border-radius:8px; font-size:.78rem; font-weight:600; white-space:nowrap; }
     .lp-head { background:linear-gradient(135deg,var(--maroon),var(--maroon-light)); color:#fff; border-radius:16px; padding:18px 22px; box-shadow:0 8px 24px rgba(124,19,22,.18); position:relative; overflow:hidden; }
     .lp-head::after { content:''; position:absolute; right:-40px; top:-40px; width:160px; height:160px; background:rgba(255,255,255,.07); border-radius:50%; }
     .lp-card { background:#fff; border:1px solid #eef2f7; border-radius:16px; padding:16px; box-shadow:0 2px 12px rgba(0,0,0,.04); }
@@ -29,6 +30,13 @@
             <a href="{{ route('kepala_ruangan.dashboard') }}" class="btn btn-light btn-sm rounded-pill fw-semibold"><i class="bi bi-arrow-left me-1"></i> Dashboard</a>
         </div>
     </div>
+
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show d-flex gap-2"><i class="bi bi-check-circle-fill"></i><div>{{ session('success') }}</div><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    @endif
+    @if($errors->any())
+        <div class="alert alert-danger d-flex gap-2"><i class="bi bi-exclamation-triangle-fill"></i><div>{{ $errors->first() }}</div></div>
+    @endif
 
     {{-- FILTER --}}
     <form method="GET" action="{{ route('kepala_ruangan.penilaian.laporan') }}" class="lp-card mb-3">
@@ -89,6 +97,7 @@
                         @endforeach
                         <th class="text-center">Nilai Akhir</th>
                         <th>Catatan</th>
+                        <th class="text-center pe-3">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -110,12 +119,20 @@
                             @endif
                         </td>
                         <td class="small text-muted" style="max-width:220px;">{{ $r['catatan'] ?: '-' }}</td>
+                        <td class="text-center pe-3">
+                            <button type="button" class="btn btn-sm btn-edit-nilai {{ $r['nilai'] !== null ? 'btn-outline-success' : 'btn-outline-primary' }}" data-bs-toggle="modal" data-bs-target="#evaluasiModal-{{ $r['mhs']->id }}">
+                                <i class="bi {{ $r['nilai'] !== null ? 'bi-pencil-square' : 'bi-plus-circle' }} me-1"></i>{{ $r['nilai'] !== null ? 'Edit Nilai' : 'Beri Nilai' }}
+                            </button>
+                        </td>
                     </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
     </div>
+    @foreach($rows as $r)
+        @include('ruangan_dashboard.partials.modal_evaluasi', ['mhs' => $r['mhs'], 'indikators' => $indikatorRuangan])
+    @endforeach
     <div class="small text-muted mt-2">{{ count($rows) }} mahasiswa. Nilai Akhir = rata-rata indikator (yang masuk sertifikat).</div>
     @else
         <div class="empty-state">
@@ -129,3 +146,18 @@
 
 </div>
 @endsection
+
+@push('scripts')
+<script>
+// Nilai akhir di form = rata-rata indikator yang terisi
+document.addEventListener('input', function (e) {
+    if (!e.target.classList.contains('input-indikator')) return;
+    const form = e.target.closest('form');
+    const akhir = form && form.querySelector('.input-nilai-akhir');
+    if (!akhir) return;
+    let total = 0, n = 0;
+    form.querySelectorAll('.input-indikator').forEach(function (i) { const v = parseFloat(i.value); if (!isNaN(v)) { total += v; n++; } });
+    akhir.value = n ? Math.round(total / n * 10) / 10 : '';
+});
+</script>
+@endpush

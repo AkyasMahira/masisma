@@ -539,6 +539,9 @@ class KepalaRuanganController extends Controller
             ];
         }
 
+        // Indikator ruangan murni (untuk form edit nilai); $indikators di bawah bisa ditambah kolom poin kampus
+        $indikatorRuangan = $indikators;
+
         // Kolom tambahan: indikator di data evaluasi yang bukan indikator ruangan (poin penilaian kampus)
         [$indikators, $rows] = self::tambahKolomIndikatorLain($indikators, $rows);
 
@@ -570,7 +573,7 @@ class KepalaRuanganController extends Controller
         }
 
         return view('ruangan_dashboard.laporan_penilaian', compact(
-            'ruangan', 'rows', 'indikators', 'prodiOptions', 'instansiOptions',
+            'ruangan', 'rows', 'indikators', 'indikatorRuangan', 'prodiOptions', 'instansiOptions',
             'search', 'prodi', 'instansi', 'start', 'end'
         ));
     }

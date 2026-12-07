@@ -72,3 +72,12 @@ Artisan::command('wajah:kompres {--pretend}', function () {
     \App\Models\Absensi::whereNotNull('foto_wajah')->chunkById(500, fn ($rows) => $rows->each(fn ($a) => $proses($a, 'foto_wajah')));
     $this->info(($pura ? '[pretend] ' : '') . "Dikompres: {$n} foto, " . round($sebelum / 1024) . ' KB -> ' . round($sesudah / 1024) . ' KB');
 })->describe('Kompres foto wajah lama ke JPEG kecil');
+
+// Selaraskan nilai evaluasi lama dengan nama indikator ruangan sekarang (indikator yang diganti namanya / format lama sikap-keahlian)
+Artisan::command('penilaian:selaraskan {--pretend}', function () {
+    $pura = (bool) $this->option('pretend');
+    [$n, $rincian] = \App\Support\EvaluasiRuangan::selaraskanSemua(!$pura);
+    $nama = \App\Models\Ruangan::whereIn('id', array_keys($rincian))->pluck('nm_ruangan', 'id');
+    foreach ($rincian as $rid => $jml) $this->line("  " . ($nama[$rid] ?? "#$rid") . ": $jml mahasiswa");
+    $this->info(($pura ? '[pretend] ' : '') . "Diselaraskan: {$n} mahasiswa");
+})->describe('Pindahkan nilai evaluasi ke nama indikator ruangan yang sekarang');
