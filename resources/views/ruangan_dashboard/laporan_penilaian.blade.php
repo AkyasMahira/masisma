@@ -122,7 +122,7 @@
                         </td>
                         <td class="small text-muted" style="max-width:220px;">{{ $r['catatan'] ?: '-' }}</td>
                         <td class="text-center pe-3">
-                            <button type="button" class="btn btn-sm btn-edit-nilai {{ $r['nilai'] !== null ? 'btn-outline-success' : 'btn-outline-primary' }}" data-bs-toggle="modal" data-bs-target="#evaluasiModal-{{ $r['mhs']->id }}">
+                            <button type="button" class="btn btn-sm btn-edit-nilai {{ $r['nilai'] !== null ? 'btn-outline-success' : 'btn-outline-primary' }}" data-form="{{ route('kepala_ruangan.mahasiswa.form_nilai', $r['mhs']->id) }}">
                                 <i class="bi {{ $r['nilai'] !== null ? 'bi-pencil-square' : 'bi-plus-circle' }} me-1"></i>{{ $r['nilai'] !== null ? 'Edit Nilai' : 'Beri Nilai' }}
                             </button>
                         </td>
@@ -132,9 +132,6 @@
             </table>
         </div>
     </div>
-    @foreach($rows as $r)
-        @include('ruangan_dashboard.partials.modal_evaluasi', ['mhs' => $r['mhs'], 'indikators' => $indikatorRuangan])
-    @endforeach
     <div class="small text-muted mt-2">{{ count($rows) }} mahasiswa. Nilai Akhir = rata-rata indikator (yang masuk sertifikat).</div>
     @else
         <div class="empty-state">
@@ -151,6 +148,27 @@
 
 @push('scripts')
 <script>
+// Form nilai dimuat saat tombol Edit/Beri Nilai diklik (halaman tetap ringan)
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('.btn-edit-nilai');
+    if (!btn) return;
+    const asli = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    fetch(btn.dataset.form, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) {
+            const wadah = document.createElement('div');
+            wadah.innerHTML = html;
+            const modal = wadah.querySelector('.modal');
+            document.body.appendChild(modal);
+            modal.addEventListener('hidden.bs.modal', function () { modal.remove(); });
+            new bootstrap.Modal(modal).show();
+        })
+        .catch(function () { alert('Form nilai gagal dimuat. Coba muat ulang halaman.'); })
+        .finally(function () { btn.disabled = false; btn.innerHTML = asli; });
+});
+
 // Nilai akhir di form = rata-rata indikator yang terisi
 document.addEventListener('input', function (e) {
     if (!e.target.classList.contains('input-indikator')) return;

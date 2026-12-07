@@ -411,6 +411,21 @@ class KepalaRuanganController extends Controller
         return view('ruangan_dashboard.setup_penilaian', compact('ruangan', 'indikators', 'syncAction', 'backUrl', 'ruanganSelector', 'ruanganId', 'sumber', 'pemakaiKampus', 'resetAction'));
     }
 
+    /** Form edit/beri nilai satu mahasiswa (dimuat saat tombol di Laporan Penilaian diklik). */
+    public function formNilai($id)
+    {
+        if (Auth::user()->role !== 'ruangan') abort(403, 'Akses Ditolak.');
+        $ruangan = Ruangan::where('user_id', Auth::id())->first();
+        if (!$ruangan) abort(404);
+        $mhs = Mahasiswa::with('mou')->findOrFail($id);
+        $boleh = ($mhs->ruangan_id === $ruangan->id)
+            || $mhs->roomSequences()->where('ruangan_id', $ruangan->id)->exists()
+            || $mhs->shiftSchedules()->where('ruangan_id', $ruangan->id)->exists();
+        abort_unless($boleh, 403, 'Mahasiswa ini tidak memiliki riwayat magang di ruangan Anda.');
+        $indikators = $this->indikatorRuangan($ruangan->id);
+        return view('ruangan_dashboard.partials.modal_evaluasi', compact('mhs', 'ruangan', 'indikators'));
+    }
+
     /** Kembalikan indikator ruangan ke standar Tim Diklat. */
     public function standarPenilaian()
     {
@@ -513,9 +528,6 @@ class KepalaRuanganController extends Controller
             ];
         }
 
-        // Indikator ruangan murni (untuk form edit nilai); $indikators di bawah bisa ditambah kolom poin kampus
-        $indikatorRuangan = $indikators;
-
         // Kolom tambahan: indikator di data evaluasi yang bukan indikator ruangan (poin penilaian kampus)
         [$indikators, $rows] = self::tambahKolomIndikatorLain($indikators, $rows);
 
@@ -547,7 +559,7 @@ class KepalaRuanganController extends Controller
         }
 
         return view('ruangan_dashboard.laporan_penilaian', compact(
-            'ruangan', 'rows', 'indikators', 'indikatorRuangan', 'prodiOptions', 'instansiOptions',
+            'ruangan', 'rows', 'indikators', 'prodiOptions', 'instansiOptions',
             'search', 'prodi', 'instansi', 'start', 'end'
         ));
     }

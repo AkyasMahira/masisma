@@ -658,6 +658,7 @@ Route::middleware(['auth'])->prefix('kepala-ruangan')->name('kepala_ruangan.')->
 
     // Laporan penilaian (tabel berfilter + unduh CSV)
     Route::get('/laporan-penilaian', [\App\Http\Controllers\KepalaRuanganController::class, 'laporanPenilaian'])->name('penilaian.laporan');
+    Route::get('/mahasiswa/{id}/form-nilai', [\App\Http\Controllers\KepalaRuanganController::class, 'formNilai'])->name('mahasiswa.form_nilai');
 
     // Kelola kompetensi/keahlian mahasiswa (Karu TIDAK bisa edit biodata)
     Route::get('/mahasiswa/{id}/kompetensi', [\App\Http\Controllers\KepalaRuanganController::class, 'editKompetensi'])->name('mahasiswa.kompetensi');
