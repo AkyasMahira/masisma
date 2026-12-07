@@ -110,9 +110,14 @@
                         <td class="small">{{ $r['instansi'] }}</td>
                         <td class="small text-nowrap">{{ $r['periode'] }}</td>
                         <td class="small"><span class="badge bg-light text-dark border">{{ $r['ruangan'] }}</span></td>
-                        @foreach($indikators as $ind)
-                            <td class="text-center">{{ $r['indikator'][$ind->nama] !== '' ? $r['indikator'][$ind->nama] : '-' }}</td>
-                        @endforeach
+                        @php $tanpaRincian = $r['nilai'] !== null && count($indikators) && collect($r['indikator'])->every(fn($v) => $v === '' || $v === null); @endphp
+                        @if($tanpaRincian)
+                            <td colspan="{{ count($indikators) }}" class="text-center small text-muted fst-italic" title="Nilai akhir diinput sebelum ada penilaian per indikator (sistem lama/impor)"><i class="bi bi-clock-history me-1"></i>Nilai lama — tanpa rincian indikator</td>
+                        @else
+                            @foreach($indikators as $ind)
+                                <td class="text-center">{{ $r['indikator'][$ind->nama] !== '' ? $r['indikator'][$ind->nama] : '-' }}</td>
+                            @endforeach
+                        @endif
                         <td class="text-center">
                             @if($r['nilai'] !== null)
                                 <span class="nilai-badge" style="color:{{ $r['nilai'] >= 75 ? '#166534' : ($r['nilai'] >= 60 ? '#b45309' : '#a3191d') }};">{{ $r['nilai'] }}</span>
