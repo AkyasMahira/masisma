@@ -168,7 +168,16 @@
         /* --- Calendar Styling --- */
         #calendar { font-family: 'Segoe UI', sans-serif; font-size: 0.85rem; }
         .fc-toolbar-title { font-size: 1.1rem !important; font-weight: 700; color: var(--custom-maroon); }
-        .fc-button-primary { background-color: var(--custom-maroon) !important; border-color: var(--custom-maroon) !important; }
+        .fc .fc-toolbar.fc-header-toolbar { margin-bottom: 1rem; gap: .5rem; flex-wrap: wrap; }
+        .fc .fc-button-primary { background-color: var(--custom-maroon) !important; border-color: var(--custom-maroon) !important; box-shadow: none !important; font-size: .8rem; font-weight: 600; padding: .35rem .8rem; border-radius: 8px; }
+        .fc .fc-button-primary:hover { filter: brightness(1.15); }
+        .fc .fc-button-primary:disabled, .fc .fc-button-primary.fc-button-active { opacity: .75; }
+        .fc .fc-prev-button, .fc .fc-next-button { font-size: 1.25rem; line-height: 1; padding: .15rem .75rem .3rem; }
+        .fc .fc-button-group > .fc-button { border-radius: 0; }
+        .fc .fc-button-group > .fc-button:first-child { border-radius: 8px 0 0 8px; }
+        .fc .fc-button-group > .fc-button:last-child { border-radius: 0 8px 8px 0; border-left: 1px solid rgba(255,255,255,.25) !important; }
+        .kal-legend .badge { font-weight: 600; font-size: .72rem; padding: .4em .75em; border-radius: 999px; }
+        .kal-legend .badge i { font-size: .5rem; vertical-align: middle; margin-right: .35em; }
         .fc-event { cursor: pointer; white-space: normal !important; border: none; padding: 2px; margin-bottom: 2px !important; }
         .evt-content { display: flex; flex-direction: column; }
         .evt-title { font-weight: 700; font-size: 0.75rem; line-height: 1.1; }
@@ -471,7 +480,7 @@
                 <div class="section-title mt-4"><i class="bi bi-calendar-check me-2"></i> Kalender Aktivitas</div>
                 
                 {{-- Legend --}}
-                <div class="d-flex flex-wrap gap-2 mb-3">
+                <div class="kal-legend d-flex flex-wrap gap-2 mb-3">
                     <span class="badge bg-success">Hadir</span>
                     <span class="badge bg-primary">Jadwal Shift</span>
                     <span class="badge bg-secondary">Libur</span>
@@ -582,6 +591,9 @@
                     center: 'title',
                     right: isMobile ? 'listMonth' : 'dayGridMonth'
                 },
+                // Panah pakai teks biasa: font ikon bawaan FullCalendar tertimpa font layout (tampil kotak)
+                buttonIcons: false,
+                buttonText: { prev: '‹', next: '›', month: 'Bulan', list: 'Daftar' },
                 contentHeight: 'auto',
                 events: @json($events), 
                 
