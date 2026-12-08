@@ -112,7 +112,7 @@ class BadgeMenu
                     $baruDitandai = true;
                 }
             }
-            if ($baruDitandai) { try { Cache::forget('badge_menu:' . $u->id); } catch (Throwable $e) { /* abaikan */ } }
+            if ($baruDitandai) { try { Cache::forget('badge_menu:' . $u->id); } catch (\Throwable $e) { /* abaikan */ } }
 
             // Hitungan di-cache 45 detik agar tiap pindah halaman tidak menjalankan belasan query
             $kunciCache = 'badge_menu:' . $u->id;
