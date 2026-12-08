@@ -29,7 +29,7 @@
     .bl-list { padding:0 16px 8px; }
     .bl-item { border:1px solid #eef2f7; border-radius:12px; margin-bottom:8px; background:#fff; overflow:hidden; transition:border-color .12s, box-shadow .12s; }
     .bl-item:hover { border-color:#e3c3c6; box-shadow:0 4px 14px rgba(124,19,22,.07); }
-    .bl-row { display:grid; grid-template-columns: 4px minmax(0,1fr) 170px 130px 104px 96px 78px; gap:12px; align-items:center; padding:11px 12px 11px 0; }
+    .bl-row { display:grid; grid-template-columns: 4px minmax(0,1fr) 170px 130px 104px 110px 116px; gap:12px; align-items:center; padding:11px 12px 11px 0; }
     .bl-bar { align-self:stretch; margin:-11px 0; }
     .bl-ins { font-weight:700; color:#1f2937; font-size:.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .bl-sub { font-size:.76rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
@@ -49,6 +49,20 @@
     .bl-aksi { display:flex; gap:5px; justify-content:flex-end; align-items:center; }
     .btn-acc { background:#16a34a; color:#fff; border:none; border-radius:9px; font-weight:700; font-size:.78rem; width:32px; height:32px; }
     .btn-acc:hover { background:#15803d; color:#fff; }
+
+    .bl-tgl { display:block; font-size:.62rem; color:#94a3b8; font-weight:600; margin-top:3px; white-space:nowrap; }
+    .btn-pv { background:#fff; color:#0f766e; border:1px solid #cdeae6; }
+    .btn-pv:hover { background:#f0fdfa; color:#0f766e; border-color:#99d6cd; }
+    /* preview pengajuan */
+    .pv-head { display:flex; flex-wrap:wrap; gap:8px 22px; font-size:.8rem; color:#475569; margin-bottom:12px; }
+    .pv-head b { color:#1f2937; }
+    .pv-sec { font-size:.66rem; font-weight:800; letter-spacing:.4px; color:var(--maroon); text-transform:uppercase; margin:14px 0 6px; }
+    .pv-tbl { font-size:.8rem; }
+    .pv-tbl th { background:#f1f3f5; color:#475569; font-size:.66rem; text-transform:uppercase; letter-spacing:.3px; border:none; padding:7px 8px; white-space:nowrap; }
+    .pv-tbl td { padding:7px 8px; vertical-align:middle; }
+    .pv-tbl tr.ini td { background:#fff8e6; }
+    .pv-chip { display:inline-block; background:#f8fafc; border:1px solid #eef0f3; border-radius:20px; padding:2px 10px; font-size:.74rem; margin:0 4px 4px 0; color:#334155; }
+    .pv-box { background:#f8fafc; border:1px solid #eef2f7; border-radius:10px; padding:10px 12px; font-size:.8rem; color:#475569; }
 
     /* drawer */
     .dw { border-top:1px solid #f1f3f5; background:#fafbfc; }
@@ -169,7 +183,7 @@
 
     <div class="panel">
         {{-- TOOLBAR --}}
-        @php $sortOpts = ['instansi'=>'Instansi','ruangan'=>'Ruangan','kuota'=>'Kuota','periode'=>'Periode','status'=>'Status']; @endphp
+        @php $sortOpts = ['prioritas'=>'Menunggu dulu','created'=>'Tanggal diajukan','instansi'=>'Instansi','ruangan'=>'Ruangan','kuota'=>'Kuota','periode'=>'Periode','status'=>'Status']; @endphp
         <div class="toolbar">
             <span class="text-muted small fw-semibold"><i class="bi bi-list-ul me-1"></i>{{ $bookings->firstItem() ?? 0 }}–{{ $bookings->lastItem() ?? 0 }} dari {{ $bookings->total() }} booking</span>
             <div class="sort-mini">
@@ -224,7 +238,8 @@
                         <b>{{ $b->jumlah_peserta }}</b> <span class="text-muted small">org</span>
                         <small class="{{ count($mhs) ? 'ok' : '' }}">@if(count($mhs))<i class="bi bi-person-check"></i> {{ count($mhs) }} tercatat @else belum tercatat @endif</small>
                     </div>
-                    <div class="bl-c-st text-lg-center"><span class="pill b-{{ $b->status }}">{{ ['pending'=>'Menunggu','approved'=>'Disetujui','rejected'=>'Ditolak'][$b->status] ?? $b->status }}</span></div>
+                    <div class="bl-c-st text-lg-center"><span class="pill b-{{ $b->status }}">{{ ['pending'=>'Menunggu','approved'=>'Disetujui','rejected'=>'Ditolak'][$b->status] ?? $b->status }}</span>
+                        <span class="bl-tgl" title="Tanggal diajukan">@if($b->created_at)<i class="bi bi-send me-1"></i>{{ $b->created_at->translatedFormat('d M y, H:i') }}@endif</span></div>
                     <div class="bl-aksi">
                         @if($b->status === 'pending')
                             <form action="{{ route('admin.booking.approve', $b->id) }}" method="POST" onsubmit="return confirm('Setujui rincian ini?');">
@@ -236,9 +251,12 @@
                                 </form>
                             @endif
                         @endif
+                        <button type="button" class="ic-btn btn-pv" data-pv="{{ $b->id }}" title="Preview data yang dikirim"><i class="bi bi-eye"></i></button>
                         <button class="ic-btn" data-bs-toggle="collapse" data-bs-target="#dw-{{ $b->id }}" aria-expanded="false" title="Detail & aksi"><i class="bi bi-chevron-down chev"></i></button>
                     </div>
                 </div>
+
+                @include('admin.booking._preview', ['b' => $b, 'namaInstansi' => $namaInstansi, 'ig' => $b->grup_id ? ($infoGrup[$b->grup_id] ?? null) : null])
 
                 {{-- DRAWER --}}
                 <div class="collapse dw" id="dw-{{ $b->id }}">
@@ -372,4 +390,28 @@
         <div class="px-3 pb-3">{{ $bookings->appends(request()->except('page'))->links() }}</div>
     </div>
 </div>
+
+{{-- Modal preview pengajuan (isi diambil dari <template> tiap baris) --}}
+<div class="modal fade" id="modalPreview" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content" style="border-radius:16px;">
+            <div class="modal-header" style="background:#7c1316;color:#fff;border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-bold"><i class="bi bi-eye me-2"></i><span id="pvJudul">Preview pengajuan</span></h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="pvIsi"></div>
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-pv]');
+    if (!t) return;
+    var tpl = document.getElementById('pv-' + t.dataset.pv);
+    if (!tpl) return;
+    document.getElementById('pvIsi').innerHTML = tpl.innerHTML;
+    document.getElementById('pvJudul').textContent = tpl.dataset.judul || 'Preview pengajuan';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalPreview')).show();
+});
+</script>
 @endsection

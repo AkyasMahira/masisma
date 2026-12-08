@@ -814,7 +814,7 @@ class InstansiController extends Controller
         $fStart   = $request->get('start');
         $fEnd     = $request->get('end');
 
-        $query = BookingRuangan::with(['mou', 'ruangan', 'pesertas', 'grup'])
+        $query = BookingRuangan::with(['mou', 'ruangan', 'pesertas', 'grup.rincians.ruangan', 'user'])
             ->withCount('pesertas')
             ->select('booking_ruangans.*');
         if ($request->get('perubahan') === '1') $query->where('perubahan_status', 'menunggu');
@@ -836,9 +836,16 @@ class InstansiController extends Controller
         }
 
         // ===== Sorting per kolom =====
-        $sort = $request->get('sort', 'created');
+        $sort = $request->get('sort', 'prioritas');
         $dir  = $request->get('dir', 'desc') === 'asc' ? 'asc' : 'desc';
         switch ($sort) {
+            case 'prioritas':
+                // Menunggu dulu (booking menunggu / pengajuan perubahan), lalu yang terbaru diajukan;
+                // rincian satu booking kampus tetap berdampingan.
+                $query->orderByRaw("CASE WHEN booking_ruangans.status = 'pending' OR booking_ruangans.perubahan_status = 'menunggu' THEN 0 WHEN booking_ruangans.status = 'approved' THEN 1 ELSE 2 END")
+                      ->orderBy('booking_ruangans.created_at', $dir)
+                      ->orderBy('booking_ruangans.grup_id')->orderBy('booking_ruangans.id');
+                break;
             case 'instansi':
                 $query->leftJoin('mous', 'mous.id', '=', 'booking_ruangans.mou_id')
                       ->orderByRaw('COALESCE(mous.nama_instansi, mous.nama_universitas) ' . $dir);
@@ -851,7 +858,7 @@ class InstansiController extends Controller
             case 'peserta':  $query->orderBy('pesertas_count', $dir); break;
             case 'periode':  $query->orderBy('tanggal_mulai', $dir); break;
             case 'status':   $query->orderBy('status', $dir); break;
-            default:         $query->orderBy('created_at', $dir); $sort = 'created';
+            default:         $query->orderBy('booking_ruangans.created_at', $dir); $sort = 'created';
         }
 
         $bookings = $query->paginate(15)->withQueryString();
