@@ -640,11 +640,17 @@ if (!$isCheckout) {
         if ($u->role === 'admin' || $mhs->user_id === $u->id) return true;
         if ($u->role === 'instansi') return $u->mou_id && (int) $u->mou_id === (int) $mhs->mou_id;
         if ($u->role === 'ruangan') {
-            $ruangan = \App\Models\Ruangan::where('user_id', $u->id)->first();
-            if (!$ruangan) return false;
+            // Karu boleh melihat bila pada tanggal itu mahasiswa bertugas di (salah satu) ruangannya:
+            // lewat rolling (room_sequences), jadwal shift, atau data lama mahasiswas.ruangan_id
+            $ruanganIds = \App\Models\Ruangan::where('user_id', $u->id)->pluck('id');
+            if ($ruanganIds->isEmpty()) return false;
             $tgl = $tanggal ? Carbon::parse($tanggal)->toDateString() : now()->toDateString();
-            return RoomSequence::where('mahasiswa_id', $mhs->id)->where('ruangan_id', $ruangan->id)
-                ->where('start_date', '<=', $tgl)->where('end_date', '>=', $tgl)->exists();
+            if (RoomSequence::where('mahasiswa_id', $mhs->id)->whereIn('ruangan_id', $ruanganIds)
+                ->whereDate('start_date', '<=', $tgl)->whereDate('end_date', '>=', $tgl)->exists()) return true;
+            if (\App\Models\ShiftSchedule::where('mahasiswa_id', $mhs->id)->whereIn('ruangan_id', $ruanganIds)
+                ->whereDate('tanggal', $tgl)->exists()) return true;
+            return $mhs->ruangan_id && $ruanganIds->contains($mhs->ruangan_id)
+                && !RoomSequence::where('mahasiswa_id', $mhs->id)->exists();
         }
         return false;
     }

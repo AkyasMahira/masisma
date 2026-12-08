@@ -235,8 +235,9 @@ class KepalaRuanganController extends Controller
                 $mhs->status_badge = 'Bukan Jadwal';
             }
 
-            // Selfie absen wajah hari ini (masuk/pulang) untuk dicek karu
-            $mhs->foto_hari_ini = $mhs->absensis->filter(function ($a) use ($todayStr) {
+            // Selfie absen wajah hari ini (masuk/pulang) untuk dicek karu — hanya bila HARI INI
+            // mahasiswa bertugas di ruangan ini (yang sudah pindah ruangan tidak boleh dilihat karu lama)
+            $mhs->foto_hari_ini = !isset($assignedDates[$todayStr]) ? collect() : $mhs->absensis->filter(function ($a) use ($todayStr) {
                 return $a->foto_wajah && $a->created_at && $a->created_at->format('Y-m-d') === $todayStr;
             })->sortBy('id')->values();
 
