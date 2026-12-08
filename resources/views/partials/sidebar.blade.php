@@ -541,7 +541,7 @@
     .nav-link:hover {
         background: var(--sidebar-pill-hover);
         color: var(--sidebar-text-active) !important;
-        transform: translateX(6px);
+        transform: translateX(3px);
     }
     
     .nav-link:hover i {
@@ -576,21 +576,26 @@
     .sidebar.collapsed .nav-link i { min-width: unset; margin: 0; }
 
     /* ====== SUBMENU ====== */
-    .sub-menu { 
-        padding-left: 1rem; 
-        background: rgba(0,0,0,0.15); 
-        border-radius: 0 0 10px 10px; 
-        margin: 0 12px; 
+    .sub-menu {
+        padding: 4px 0 6px 0.5rem;
+        background: rgba(0,0,0,0.15);
+        border-radius: 0 0 10px 10px;
+        margin: 0 12px;
     }
     .sub-menu .nav-link {
-        font-size: 0.9rem;
-        padding: 0.6rem 1rem;
-        margin: 2px 5px;
+        font-size: 0.86rem;
+        line-height: 1.35;
+        padding: 0.5rem 0.75rem 0.5rem 0.6rem;
+        margin: 2px 8px 2px 4px;
+        white-space: normal;      /* nama menu panjang turun baris, tidak mepet/terpotong */
+        align-items: flex-start;
     }
+    .sub-menu .nav-link:hover { transform: translateX(3px); }
     .sub-menu .nav-link::before {
         content: "•";
         color: rgba(255,255,255,0.3);
         margin-right: 8px;
+        flex-shrink: 0;
         transition: color 0.3s;
     }
     .sub-menu .nav-link:hover::before, .sub-menu .nav-link.active::before {
