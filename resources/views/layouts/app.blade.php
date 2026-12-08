@@ -134,6 +134,16 @@
         body.dark-mode ::-webkit-scrollbar-thumb { background: #444; }
 
         #notepad-editor { height: 300px; border-radius: 0 0 8px 8px; }
+
+        /* FullCalendar: font ikon bawaan (fcicons) sering gagal tampil -> kotak kosong.
+           Ganti panah dengan karakter teks biasa di semua kalender. */
+        .fc .fc-icon { font-family: inherit !important; font-weight: 700; font-size: 1.35em; line-height: 1; width: auto; height: auto; }
+        .fc .fc-icon-chevron-left::before { content: "\2039" !important; }
+        .fc .fc-icon-chevron-right::before { content: "\203A" !important; }
+        .fc .fc-icon-chevrons-left::before { content: "\00AB" !important; }
+        .fc .fc-icon-chevrons-right::before { content: "\00BB" !important; }
+        .fc .fc-icon-x::before { content: "\00D7" !important; }
+        .fc .fc-button .fc-icon { vertical-align: -0.05em; }
     </style>
 
     @stack('styles')
