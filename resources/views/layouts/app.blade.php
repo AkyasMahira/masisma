@@ -161,6 +161,7 @@
                 <!--    <i class="bi bi-moon-stars"></i>-->
                 <!--</button>-->
             </div>
+            @include('partials.notifikasi_lonceng')
         </div>
 
         {{-- Main Yield Content --}}

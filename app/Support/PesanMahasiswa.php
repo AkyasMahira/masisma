@@ -38,6 +38,14 @@ class PesanMahasiswa
             'dibuat_at' => now()->toDateTimeString(), 'oleh' => $olehUserId, 'dibaca_at' => null,
         ];
         self::simpanSemua($d);
+        self::notifikasi([$mahasiswaId], $judul);
+    }
+
+    /** Lonceng notifikasi untuk akun mahasiswa penerima pesan. */
+    private static function notifikasi(array $mahasiswaIds, string $judul): void
+    {
+        $userIds = \App\Models\Mahasiswa::whereIn('id', $mahasiswaIds)->pluck('user_id')->all();
+        Notif::kirim($userIds, 'pesan', 'Pesan dari Diklat: ' . $judul, 'Buka Dashboard Magang untuk membaca pesan.', route('mahasiswa.dashboard'), 'bi-chat-left-text');
     }
 
     /** Kirim pesan yang sama ke banyak mahasiswa sekaligus (satu kali tulis file). Pesan lama mereka diganti. */
@@ -51,6 +59,7 @@ class PesanMahasiswa
             $n++;
         }
         self::simpanSemua($d);
+        self::notifikasi($mahasiswaIds, $judul);
         return $n;
     }
 

@@ -32,6 +32,7 @@ class Kernel extends ConsoleKernel
         //    (sebelumnya command ini tidak pernah dijadwalkan sehingga data ruangan basi)
         $schedule->command('room:sync')->dailyAt('00:10');
         $schedule->command('wajah:bersihkan')->dailyAt('01:30');
+        $schedule->command('notifikasi:bersihkan')->dailyAt('01:40');
     }
 
     /**

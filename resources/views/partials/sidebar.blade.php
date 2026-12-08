@@ -35,7 +35,7 @@
                 {{-- Menu Invoice Muncul untuk Admin & Kasir --}}
                 <a class="nav-link animate-item {{ Route::is('admin.invoices.*') ? 'active' : '' }}" href="{{ route('admin.invoices.index') }}">
                     <i class="bi bi-receipt"></i>
-                    <span class="sidebar-text">Billing Invoice</span>
+                    <span class="sidebar-text">Billing Invoice</span>{{ \App\Support\BadgeMenu::html('invoice') }}
                 </a>
             @endif
 
@@ -43,7 +43,7 @@
             @if (auth()->check() && auth()->user()->role === 'admin')
                 <a class="nav-link animate-item {{ request()->is('users*') ? 'active' : '' }}" href="{{ route('users.index') }}">
                     <i class="bi bi-person-gear"></i>
-                    <span class="sidebar-text">Akun User</span>
+                    <span class="sidebar-text">Akun User</span>{{ \App\Support\BadgeMenu::html('akun_user') }}
                 </a>
 
                 <a class="nav-link animate-item {{ request()->is('admin/pengaturan-email*') ? 'active' : '' }}" href="{{ route('admin.pengaturan_email') }}">
@@ -58,7 +58,7 @@
 
                 <a class="nav-link animate-item {{ request()->is('admin/pengajuan*') ? 'active' : '' }}" href="{{ route('admin.pengajuan.index') }}">
                     <i class="bi bi-hourglass-split"></i>
-                    <span class="sidebar-text">Pengajuan User</span>
+                    <span class="sidebar-text">Pengajuan User</span>{{ \App\Support\BadgeMenu::html('pengajuan') }}
                 </a>
 
                 <a class="nav-link animate-item {{ request()->routeIs('admin.ci.*') ? 'active' : '' }}" href="{{ route('admin.ci.index') }}">
@@ -76,14 +76,14 @@
 <div class="nav-item-dropdown animate-item">
                     <a class="nav-link {{ request()->is('mou') ? 'active' : '' }}" href="{{ route('mou.index') }}">
                         <i class="bi bi-file-earmark-text"></i>
-                        <span class="sidebar-text">MOU</span>
+                        <span class="sidebar-text">MOU</span>{{ \App\Support\BadgeMenu::html('mou') }}
                     </a>
                 </div>
                 {{-- Booking Ruangan Instansi --}}
                 <div class="nav-item-dropdown animate-item">
                     <a class="nav-link {{ request()->is('admin/booking*') ? 'active' : '' }}" href="{{ route('admin.booking.index') }}">
                         <i class="bi bi-calendar-check"></i>
-                        <span class="sidebar-text">Booking Instansi</span>
+                        <span class="sidebar-text">Booking Instansi</span>{{ \App\Support\BadgeMenu::html('booking') }}
                     </a>
                 </div>
                 
@@ -126,14 +126,15 @@
                     <a class="nav-link {{ $isPendidikanActive ? 'active-parent' : '' }}" data-bs-toggle="collapse" href="#menuPendidikan" role="button">
                         <i class="bi bi-mortarboard"></i>
                         <span class="sidebar-text">Pendidikan</span>
+                        {{ \App\Support\BadgeMenu::html(['mahasiswa', 'dispensasi']) }}
                         <i class="bi bi-chevron-down sidebar-arrow"></i>
                     </a>
                     <div class="collapse sub-menu {{ $isPendidikanActive ? 'show' : '' }}" id="menuPendidikan">
-                        <a class="nav-link {{ request()->is('mahasiswa*') ? 'active' : '' }}" href="{{ route('mahasiswa.index') }}"><span class="sidebar-text">Mahasiswa</span></a>
+                        <a class="nav-link {{ request()->is('mahasiswa*') ? 'active' : '' }}" href="{{ route('mahasiswa.index') }}"><span class="sidebar-text">Mahasiswa</span>{{ \App\Support\BadgeMenu::html('mahasiswa') }}</a>
                         <a class="nav-link {{ request()->is('rekap-rolling*') ? 'active' : '' }}" href="{{ route('mahasiswa.rekap_rolling') }}"><span class="sidebar-text">Rekap Rolling Ruangan</span></a>
                         <a class="nav-link {{ request()->is('ruangan*') ? 'active' : '' }}" href="{{ route('ruangan.index') }}"><span class="sidebar-text">Ruangan</span></a>
                   
-                        <a class="nav-link {{ request()->is('admin.dispensasi*') ? 'active' : '' }}" href="{{ route('admin.dispensasi.index') }}"><span class="sidebar-text">Dispensasi</span></a>
+                        <a class="nav-link {{ request()->is('admin.dispensasi*') ? 'active' : '' }}" href="{{ route('admin.dispensasi.index') }}"><span class="sidebar-text">Dispensasi</span>{{ \App\Support\BadgeMenu::html('dispensasi') }}</a>
                         <a class="nav-link {{ request()->is('absensi*') ? 'active' : '' }}" href="{{ route('absensi.index') }}"><span class="sidebar-text">Riwayat Absensi</span></a>
                         <a class="nav-link {{ request()->is('admin/absensi-manual*') ? 'active' : '' }}" href="{{ route('admin.absen_manual.index') }}"><span class="sidebar-text">Absensi Manual</span></a>
                         <a class="nav-link {{ request()->is('admin/absen-wajah*') ? 'active' : '' }}" href="{{ route('admin.absen_wajah') }}"><span class="sidebar-text">Absen Wajah</span></a>
@@ -167,6 +168,7 @@
                     <a class="nav-link {{ $isPelatihanActive ? 'active-parent' : '' }}" data-bs-toggle="collapse" href="#menuPelatihan">
                         <i class="bi bi-people"></i>
                         <span class="sidebar-text">Pelatihan</span>
+                        {{ \App\Support\BadgeMenu::html('diklat') }}
                         <i class="bi bi-chevron-down sidebar-arrow"></i>
                     </a>
                     <div class="collapse sub-menu {{ $isPelatihanActive ? 'show' : '' }}" id="menuPelatihan">
@@ -188,7 +190,7 @@
                         {{-- ============================== --}}
 
                         <a class="nav-link {{ request()->is('pelatihan') ? 'active' : '' }}" href="{{ route('pelatihan.index') }}">Database SDM</a>
-                        <a class="nav-link {{ request()->is('diklat*') ? 'active' : '' }}" href="{{ route('diklat.index') }}">Pendaftaran</a>
+                        <a class="nav-link {{ request()->is('diklat*') ? 'active' : '' }}" href="{{ route('diklat.index') }}">Pendaftaran{{ \App\Support\BadgeMenu::html('diklat') }}</a>
                         <a class="nav-link {{ request()->is('admin/forms*') ? 'active' : '' }}" href="{{ route('admin.forms.index') }}">Buat Formulir</a>
                         <a class="nav-link {{ request()->is('admin/linktree*') ? 'active' : '' }}" href="{{ route('admin.linktree.index') }}">Paket Link</a>
                         <a class="nav-link {{ request()->is('admin/galeri*') ? 'active' : '' }}" href="{{ route('admin.galeri.index') }}">Galeri</a>
@@ -206,12 +208,13 @@
                     <a class="nav-link {{ $isPenelitianActive ? 'active-parent' : '' }}" data-bs-toggle="collapse" href="#menuPenelitian">
                         <i class="bi bi-journal-richtext"></i>
                         <span class="sidebar-text">Penelitian</span>
+                        {{ \App\Support\BadgeMenu::html(['pra_penelitian', 'surat_balasan', 'presentasi']) }}
                         <i class="bi bi-chevron-down sidebar-arrow"></i>
                     </a>
                     <div class="collapse sub-menu {{ $isPenelitianActive ? 'show' : '' }}" id="menuPenelitian">
-                        <a class="nav-link {{ request()->is('pra-penelitian*') ? 'active' : '' }}" href="{{ route('pra-penelitian.index') }}">Data Penelitian</a>
-                        <a class="nav-link {{ request()->is('surat-balasan*') ? 'active' : '' }}" href="{{ route('surat-balasan.index') }}">Surat Balasan</a>
-                        <a class="nav-link {{ request()->is('admin/presentasi*') ? 'active' : '' }}" href="{{ route('admin.presentasi.index') }}">Presentasi</a>
+                        <a class="nav-link {{ request()->is('pra-penelitian*') ? 'active' : '' }}" href="{{ route('pra-penelitian.index') }}">Data Penelitian{{ \App\Support\BadgeMenu::html('pra_penelitian') }}</a>
+                        <a class="nav-link {{ request()->is('surat-balasan*') ? 'active' : '' }}" href="{{ route('surat-balasan.index') }}">Surat Balasan{{ \App\Support\BadgeMenu::html('surat_balasan') }}</a>
+                        <a class="nav-link {{ request()->is('admin/presentasi*') ? 'active' : '' }}" href="{{ route('admin.presentasi.index') }}">Presentasi{{ \App\Support\BadgeMenu::html('presentasi') }}</a>
                         <a class="nav-link {{ $evJenis === 'penelitian' && !request()->is('admin/master-evaluasi*') ? 'active' : '' }}" href="{{ route('admin.evaluasi.index', ['jenis' => 'penelitian']) }}">Evaluasi Penelitian (IKM)</a>
                         <a class="nav-link {{ $evJenis === 'penelitian' && request()->is('admin/master-evaluasi*') ? 'active' : '' }}" href="{{ route('admin.master_evaluasi.index', ['jenis' => 'penelitian']) }}">Master Evaluasi Penelitian</a>
                     </div>
@@ -248,23 +251,12 @@
                 
                 <a class="nav-link animate-item {{ request()->routeIs('kepala_ruangan.dashboard') ? 'active' : '' }}" href="{{ route('kepala_ruangan.dashboard') }}">
                     <i class="bi bi-house-door"></i>
-                    <span class="sidebar-text">Dashboard Ruangan</span>
+                    <span class="sidebar-text">Dashboard Ruangan</span>{{ \App\Support\BadgeMenu::html('karu_dashboard') }}
                 </a>
-                @php
-                    $karuPendingDisp = 0;
-                    try {
-                        $rgKaru = \App\Models\Ruangan::where('user_id', auth()->id())->first();
-                        if ($rgKaru) {
-                            $karuPendingDisp = \App\Models\Dispensasi::untukRuangan($rgKaru->id)->where('status', 'pending')->count();
-                        }
-                    } catch (\Throwable $e) { $karuPendingDisp = 0; }
-                @endphp
                 <a class="nav-link animate-item {{ request()->routeIs('kepala_ruangan.dispensasi.index') ? 'active' : '' }}" href="{{ route('kepala_ruangan.dispensasi.index') }}">
                     <i class="bi bi-envelope-paper-heart"></i>
                     <span class="sidebar-text">Dispensasi</span>
-                    @if($karuPendingDisp > 0)
-                        <span class="badge bg-warning text-dark rounded-pill ms-auto">{{ $karuPendingDisp }}</span>
-                    @endif
+                    {{ \App\Support\BadgeMenu::html('karu_dispensasi') }}
                 </a>
                 <a class="nav-link animate-item {{ request()->routeIs('kepala_ruangan.kalender') ? 'active' : '' }}" href="{{ route('kepala_ruangan.kalender') }}">
                     <i class="bi bi-calendar-week"></i>
@@ -334,7 +326,7 @@
 
                 <div class="sidebar-heading mt-2 animate-item"><span class="sidebar-text">Layanan</span></div>
                 <a class="nav-link animate-item {{ request()->is('pengajuan') ? 'active' : '' }}" href="{{ route('pengajuan.index') }}">
-                    <i class="bi bi-grid-1x2"></i> <span class="sidebar-text">Pengajuan</span>
+                    <i class="bi bi-grid-1x2"></i> <span class="sidebar-text">Pengajuan</span>{{ \App\Support\BadgeMenu::html('mhs_pengajuan') }}
                 </a>
 
                 {{-- Tampilkan Header "Aktivitas" jika salah satu menu aktif --}}
@@ -345,7 +337,7 @@
                 {{-- Menu Dashboard Magang --}}
                 @if ($showMenuMagang)
                     <a class="nav-link animate-item {{ request()->routeIs('mahasiswa.dashboard') ? 'active' : '' }}" href="{{ route('mahasiswa.dashboard') }}">
-                        <i class="bi bi-briefcase"></i> <span class="sidebar-text">Dashboard Magang</span>
+                        <i class="bi bi-briefcase"></i> <span class="sidebar-text">Dashboard Magang</span>{{ \App\Support\BadgeMenu::html('mhs_magang') }}
                     </a>
                 @endif
 
@@ -353,7 +345,7 @@
              {{-- Menu Dashboard Penelitian --}}
                 @if ($showMenuPenelitian)
                     <a class="nav-link animate-item {{ request()->is('pengajuan/detail/pra_penelitian') ? 'active' : '' }}" href="{{ route('pengajuan.detail', ['jenis' => 'pra_penelitian']) }}">
-                        <i class="bi bi-journal-richtext"></i> <span class="sidebar-text">Dashboard Penelitian</span>
+                        <i class="bi bi-journal-richtext"></i> <span class="sidebar-text">Dashboard Penelitian</span>{{ \App\Support\BadgeMenu::html('mhs_penelitian') }}
                     </a>
                 @endif
             @endif
@@ -363,7 +355,7 @@
                 <div class="sidebar-heading animate-item"><span class="sidebar-text">Portal Instansi</span></div>
                 <a class="nav-link animate-item {{ request()->is('instansi/dashboard') ? 'active' : '' }}" href="{{ route('instansi.dashboard') }}">
                     <i class="bi bi-buildings"></i>
-                    <span class="sidebar-text">Dashboard</span>
+                    <span class="sidebar-text">Dashboard</span>{{ \App\Support\BadgeMenu::html('instansi_dashboard') }}
                 </a>
                 @php $pengingatMouSb = \App\Support\PengingatMou::untuk(auth()->user()->mou); @endphp
                 <a class="nav-link animate-item {{ request()->is('instansi/mou') ? 'active' : '' }}" href="{{ route('instansi.mou') }}">
@@ -376,7 +368,7 @@
                 </a>
                 <a class="nav-link animate-item {{ request()->is('instansi/booking*') ? 'active' : '' }}" href="{{ route('instansi.booking.create') }}">
                     <i class="bi bi-calendar-plus"></i>
-                    <span class="sidebar-text">Booking Ruangan</span>
+                    <span class="sidebar-text">Booking Ruangan</span>{{ \App\Support\BadgeMenu::html('instansi_booking') }}
                 </a>
                 <a class="nav-link animate-item {{ request()->is('instansi/absensi-harian') ? 'active' : '' }}" href="{{ route('instansi.absensi_harian') }}">
                     <i class="bi bi-calendar-check"></i>
@@ -661,6 +653,19 @@ html {
     background: #5a0e10; /* Warna menjadi lebih gelap saat ditarik */
 }
 /* Scrollbar sidebar: tipis, putih transparan (satu nada dengan tema) */.sidebar-inner { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; }.sidebar-inner::-webkit-scrollbar { width: 8px; }.sidebar-inner::-webkit-scrollbar-track { background: transparent; }.sidebar-inner::-webkit-scrollbar-thumb { background: rgba(255,255,255,.28); border: 2px solid transparent; background-clip: padding-box; border-radius: 8px; }.sidebar-inner::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.5); }
+    /* ====== BADGE DATA BARU / BERUBAH ====== */
+    .sb-badge {
+        margin-left: auto; flex-shrink: 0; align-self: center;
+        min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+        background: #ffd43b; color: #5c0f11; font-size: .68rem; font-weight: 800; line-height: 20px; text-align: center;
+        box-shadow: 0 0 0 2px rgba(124, 19, 22, .6); animation: sbMuncul .4s cubic-bezier(.34, 1.56, .64, 1);
+    }
+    .sub-menu .sb-badge { min-width: 18px; height: 18px; line-height: 18px; font-size: .64rem; }
+    .nav-link.active .sb-badge { background: #fff; }
+    .nav-link .sb-badge + .sidebar-arrow { margin-left: 8px; }
+    .sidebar.collapsed .nav-link .sb-badge { position: absolute; top: 4px; right: 10px; min-width: 16px; height: 16px; line-height: 16px; font-size: .58rem; padding: 0 4px; }
+    @keyframes sbMuncul { from { transform: scale(0); } to { transform: scale(1); } }
+
     /* ====== SEARCH BAR ====== */
     .sidebar-search { padding: 1rem 12px; margin-bottom: 0.5rem; }
     .search-container {

@@ -102,3 +102,12 @@ Artisan::command('booking:tautkan-aktif {--pretend}', function () {
     $this->info(($pura ? '[pretend] ' : '') . 'Mahasiswa aktif ditautkan ke kuota booking: ' . count($h['ditautkan']));
     foreach ($h['dilewati'] as $alasan => $n) $this->line("  dilewati ({$alasan}): {$n}");
 })->describe('Masukkan mahasiswa yang sudah aktif ke kuota booking instansi yang sedang berjalan');
+
+// Notifikasi lonceng: hapus yang sudah dibaca > 90 hari & semua yang > 180 hari agar tabel tetap ramping.
+Artisan::command('notifikasi:bersihkan', function () {
+    $n = \App\Models\Notifikasi::where(function ($q) {
+        $q->where(fn ($w) => $w->whereNotNull('dibaca_at')->where('created_at', '<', now()->subDays(90)))
+          ->orWhere('created_at', '<', now()->subDays(180));
+    })->delete();
+    $this->info("Notifikasi lama dihapus: {$n}");
+})->describe('Hapus notifikasi lama');

@@ -133,6 +133,11 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/asisten/kirim', [\App\Http\Controllers\AsistenChatController::class, 'kirim'])->name('asisten.kirim')->middleware('throttle:15,1');
     Route::post('/asisten/reset', [\App\Http\Controllers\AsistenChatController::class, 'reset'])->name('asisten.reset');
     Route::post('/akun/jenis-kelamin', [\App\Http\Controllers\AsistenChatController::class, 'simpanJenisKelamin'])->name('akun.jenis_kelamin');
+    // Lonceng notifikasi (semua role)
+    Route::get('/notifikasi', [\App\Http\Controllers\NotifikasiController::class, 'index'])->name('notifikasi.index');
+    Route::get('/notifikasi/ringkas', [\App\Http\Controllers\NotifikasiController::class, 'ringkas'])->name('notifikasi.ringkas')->middleware('throttle:30,1');
+    Route::get('/notifikasi/{notifikasi}/buka', [\App\Http\Controllers\NotifikasiController::class, 'buka'])->whereNumber('notifikasi')->name('notifikasi.buka');
+    Route::post('/notifikasi/baca-semua', [\App\Http\Controllers\NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca_semua');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Ganti password akun sendiri
