@@ -112,17 +112,23 @@ class BadgeMenu
                     $baruDitandai = true;
                 }
             }
-            if ($baruDitandai) Cache::forget('badge_menu:' . $u->id);
+            if ($baruDitandai) { try { Cache::forget('badge_menu:' . $u->id); } catch (Throwable $e) { /* abaikan */ } }
 
             // Hitungan di-cache 45 detik agar tiap pindah halaman tidak menjalankan belasan query
             $kunciCache = 'badge_menu:' . $u->id;
-            $hasil = Cache::remember($kunciCache, 45, function () use ($def, $dilihat) {
+            $hitung = function () use ($def, $dilihat) {
                 $out = [];
                 foreach ($def as $kunci => $d) {
                     $out[$kunci] = (int) ($d[1])(\Carbon\Carbon::parse($dilihat[$kunci]));
                 }
                 return $out;
-            });
+            };
+            try {
+                $hasil = Cache::remember($kunciCache, 45, $hitung);
+            } catch (\Throwable $e) {
+                // Cache tidak bisa ditulis (mis. izin folder): tetap hitung langsung
+                $hasil = $hitung();
+            }
             // Menu yang sedang dibuka selalu 0 (kecuali badge jenis "menunggu keputusan")
             foreach ($def as $kunci => $d) {
                 $menuPath = trim((string) parse_url(route($d[0], $d[3] ?? []), PHP_URL_PATH), '/');
