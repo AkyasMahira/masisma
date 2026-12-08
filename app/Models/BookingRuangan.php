@@ -56,6 +56,33 @@ class BookingRuangan extends Model
         return $hasil;
     }
 
+    /**
+     * Kunci pembanding nama prodi: huruf besar, tanpa tanda baca/spasi, sinonim umum disamakan
+     * (mis. "D3 TLM" = "D3 Analis Kesehatan (TLM)" = "D3 Teknologi Laboratorium Medis").
+     */
+    public static function kunciProdi($prodi): string
+    {
+        $s = mb_strtoupper(trim((string) $prodi));
+        $s = preg_replace('/\bANALIS KESEHATAN\s*\(TLM\)|\bANALIS KESEHATAN\b|\bTEKNOLOGI LABORATORIUM MEDI[KS]\b/u', 'TLM', $s);
+        $s = preg_replace('/\bREKAM MEDIK\b/u', 'REKAM MEDIS', $s);
+        $s = preg_replace('/\(.*?\)/u', '', $s);
+        return preg_replace('/[^A-Z0-9]/u', '', $s);
+    }
+
+    /**
+     * Apakah booking ini boleh dipilih mahasiswa dengan prodi $prodiMhs?
+     * Booking tanpa prodi: cocok bila jenjangnya sama (atau jenjang kosong = semua prodi).
+     */
+    public function cocokProdi($prodiMhs): bool
+    {
+        $mhs = self::kunciProdi($prodiMhs);
+        if ($mhs === '') return false;
+        $bk = self::kunciProdi($this->prodi);
+        if ($bk !== '') return $bk === $mhs;
+        $jj = self::kunciProdi($this->jenjang);
+        return $jj === '' || str_starts_with($mhs, $jj);
+    }
+
     public static function akhirMingguPertama($mulai, $selesai)
     {
         $akhir = \Carbon\Carbon::parse($mulai)->addDays(self::HARI_RUANGAN_INSTANSI - 1);

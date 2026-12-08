@@ -724,13 +724,20 @@ private function storeSingleMahasiswa(Request $request)
             ->where('mou_id', $data['mou_id'])->where('status', 'approved')
             ->whereDate('tanggal_selesai', '>=', now()->toDateString())->first();
         if (!$bookingDipilih) {
+            $namaIns = optional(Mou::find($data['mou_id']))->nama_instansi ?? 'instansi yang dipilih';
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'booking_id' => 'Booking tidak ditemukan untuk instansi Anda atau sudah berakhir. Pilih booking yang tersedia.',
+                'booking_id' => "Booking yang dipilih bukan milik {$namaIns}, belum disetujui, atau sudah berakhir. Pilih booking dari instansi Anda.",
+            ]);
+        }
+        // Ruangan/booking harus sesuai prodi yang dipilih mahasiswa
+        if (!$bookingDipilih->cocokProdi($data['prodi'] ?? '')) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'booking_id' => 'Booking yang dipilih untuk prodi ' . ($bookingDipilih->prodi ?: $bookingDipilih->jenjang)
+                    . ', tidak sesuai prodi Anda (' . ($data['prodi'] ?? '-') . '). Pilih booking untuk prodi Anda.',
             ]);
         }
         $data['tanggal_mulai'] = $bookingDipilih->tanggal_mulai->toDateString();
         $data['tanggal_berakhir'] = $bookingDipilih->tanggal_selesai->toDateString();
-        if (trim((string) $bookingDipilih->prodi) !== '') $data['prodi'] = $bookingDipilih->prodi;
         $data['ruangan_id'] = null; // kuota dipegang booking; penempatan dibuat dari booking di bawah
         $data['kompetensi_dimiliki_json'] = $bookingDipilih->kompetensi_dimiliki_json ?: [];
         $data['poin_penilaian_json'] = $bookingDipilih->poin_penilaian_json ?: null;

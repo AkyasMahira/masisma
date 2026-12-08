@@ -371,13 +371,14 @@
                     </div>
 
                     @if($pakaiBooking ?? false)
+                    @php $kunciProdiMaster = collect($listProdi)->flatten()->mapWithKeys(fn ($p) => [$p => \App\Models\BookingRuangan::kunciProdi($p)]); @endphp
                     {{-- Pendaftaran wajib sesuai booking instansi: periode & ruangan mengikuti booking --}}
                     <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1"></i>Pilih <b>booking ruangan</b> yang sudah diajukan kampus Anda dan disetujui RSUD. Periode magang, prodi, dan ruangan pertama mengikuti booking. Bila booking Anda tidak muncul, hubungi admin kampus Anda.</p>
                     @error('booking_id')<div class="alert alert-danger py-2 small">{{ $message }}</div>@enderror
                     <div id="booking-list" class="row g-3">
                         @foreach($bookingTersedia as $bk)
                             @php $sisaBk = (int) $bk->jumlah_peserta - (int) $bk->pesertas_count; @endphp
-                            <div class="col-md-6 booking-item" data-mou="{{ $bk->mou_id }}" data-prodi="{{ mb_strtoupper(trim((string) $bk->prodi)) }}">
+                            <div class="col-md-6 booking-item" data-mou="{{ $bk->mou_id }}" data-kunci="{{ \App\Models\BookingRuangan::kunciProdi($bk->prodi) }}" data-jenjang="{{ \App\Models\BookingRuangan::kunciProdi($bk->jenjang) }}">
                                 <label class="booking-card w-100">
                                     <input type="radio" name="booking_id" value="{{ $bk->id }}" {{ (string) old('booking_id') === (string) $bk->id ? 'checked' : '' }} required>
                                     <span class="d-flex justify-content-between align-items-start gap-2">
@@ -394,7 +395,7 @@
                         @endforeach
                     </div>
                     <div id="booking-kosong" class="alert alert-warning mt-2 {{ $bookingTersedia->isEmpty() ? '' : 'd-none' }}">
-                        <i class="bi bi-exclamation-triangle me-1"></i> Belum ada booking dengan kuota tersisa untuk instansi yang dipilih. Pendaftaran belum dapat dilanjutkan — minta kampus Anda mengajukan booking ruangan di Sindikat terlebih dahulu.
+                        <i class="bi bi-exclamation-triangle me-1"></i> <span id="booking-kosong-teks">Belum ada booking dengan kuota tersisa untuk instansi yang dipilih.</span> Pendaftaran belum dapat dilanjutkan — minta kampus Anda mengajukan booking ruangan di Sindikat terlebih dahulu.
                     </div>
                     <div class="form-check form-switch d-flex align-items-center ps-0 mt-3">
                         <input class="form-check-input ms-0 me-3" type="checkbox" name="weekend_aktif" value="1" id="weekend_aktif" {{ old('weekend_aktif') ? 'checked' : '' }} style="width: 3em; height: 1.5em; cursor: pointer;">
@@ -413,13 +414,30 @@
                     <script>
                         document.addEventListener('DOMContentLoaded', function () {
                             var sel = document.getElementById('univ-select');
+                            var selProdi = document.getElementById('prodi-select');
                             var kosong = document.getElementById('booking-kosong');
+                            var kosongTeks = document.getElementById('booking-kosong-teks');
                             var tombol = document.querySelector('button[type=submit].btn-save');
+                            // kunci pembanding prodi (sama dengan BookingRuangan::kunciProdi di server)
+                            var kunciProdi = @json($kunciProdiMaster);
+                            function kunci(v) {
+                                if (kunciProdi[v] !== undefined) return kunciProdi[v];
+                                return String(v || '').toUpperCase()
+                                    .replace(/ANALIS KESEHATAN\s*\(TLM\)|ANALIS KESEHATAN|TEKNOLOGI LABORATORIUM MEDI[KS]/g, 'TLM')
+                                    .replace(/REKAM MEDIK/g, 'REKAM MEDIS').replace(/\(.*?\)/g, '').replace(/[^A-Z0-9]/g, '');
+                            }
+                            function cocok(el, k) {
+                                if (k === '') return false;
+                                if (el.dataset.kunci) return el.dataset.kunci === k;
+                                return !el.dataset.jenjang || k.indexOf(el.dataset.jenjang) === 0;
+                            }
                             function saring() {
                                 var mou = sel ? sel.value : '';
+                                var prodi = selProdi ? selProdi.value : '';
+                                var k = kunci(prodi);
                                 var ada = 0;
                                 document.querySelectorAll('.booking-item').forEach(function (el) {
-                                    var tampil = mou !== '' && el.dataset.mou === mou;
+                                    var tampil = mou !== '' && el.dataset.mou === mou && cocok(el, k);
                                     el.classList.toggle('d-none', !tampil);
                                     var r = el.querySelector('input');
                                     r.disabled = !tampil;
@@ -427,9 +445,13 @@
                                     if (tampil) ada++;
                                 });
                                 kosong.classList.toggle('d-none', ada > 0);
+                                kosongTeks.textContent = mou === '' ? 'Pilih asal instansi terlebih dahulu.'
+                                    : (prodi === '' ? 'Pilih program studi terlebih dahulu — ruangan yang tampil mengikuti prodi Anda.'
+                                    : 'Belum ada booking dengan kuota tersisa dari instansi Anda untuk prodi ' + prodi + '.');
                                 if (tombol) tombol.disabled = ada === 0;
                             }
                             if (sel) sel.addEventListener('change', saring);
+                            if (selProdi) selProdi.addEventListener('change', saring);
                             saring();
                         });
                     </script>
