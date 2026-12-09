@@ -61,7 +61,7 @@
 @endif
 
 <form method="POST" action="{{ route('admin.absen_wajah.reset', $wajah) }}" class="mt-3"
-      onsubmit="return confirm(@json('Hapus pendaftaran wajah ' . optional($wajah->user)->name . '? Ia harus mendaftar ulang sebelum bisa absen.'))">
+      data-pesan="{{ 'Hapus pendaftaran wajah ' . optional($wajah->user)->name . '? Ia harus mendaftar ulang sebelum bisa absen.' }}" onsubmit="return confirm(this.dataset.pesan)">
     @csrf @method('DELETE')
     <button class="btn btn-sm btn-outline-danger w-100"><i class="bi bi-arrow-counterclockwise"></i> Reset pendaftaran wajah</button>
 </form>

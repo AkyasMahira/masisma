@@ -140,6 +140,24 @@ class MahasiswaController extends Controller
         ));
     }
 
+    /**
+     * Sisa kuota booking (realtime) untuk form pendaftaran: { id: {sisa, terisi, kuota} }.
+     * Hanya angka kuota booking yang masih aktif & disetujui; tanpa data pribadi.
+     */
+    public function bookingKuota(Request $request)
+    {
+        $ids = collect(explode(',', (string) $request->get('ids')))->map(fn ($x) => (int) $x)->filter()->unique()->take(200);
+        $hasil = \App\Models\BookingRuangan::whereIn('id', $ids)->where('status', 'approved')
+            ->whereDate('tanggal_selesai', '>=', now()->toDateString())
+            ->withCount('pesertas')->get(['id', 'jumlah_peserta'])
+            ->mapWithKeys(fn ($b) => [$b->id => [
+                'kuota'  => (int) $b->jumlah_peserta,
+                'terisi' => (int) $b->pesertas_count,
+                'sisa'   => max(0, (int) $b->jumlah_peserta - (int) $b->pesertas_count),
+            ]]);
+        return response()->json($hasil)->header('Cache-Control', 'no-store');
+    }
+
     public function create()
     {
         $ruangans = Ruangan::all();

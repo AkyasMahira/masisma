@@ -373,7 +373,8 @@
                     @if($pakaiBooking ?? false)
                     @php $kunciProdiMaster = collect($listProdi)->flatten()->mapWithKeys(fn ($p) => [$p => \App\Models\BookingRuangan::kunciProdi($p)]); @endphp
                     {{-- Pendaftaran wajib sesuai booking instansi: periode & ruangan mengikuti booking --}}
-                    <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1"></i>Pilih <b>booking ruangan</b> yang sudah diajukan kampus Anda dan disetujui RSUD. Periode magang, prodi, dan ruangan pertama mengikuti booking. Bila booking Anda tidak muncul, hubungi admin kampus Anda.</p>
+                    <h6 class="fw-bold mb-1" style="color:#7c1316;"><i class="bi bi-door-open me-1"></i>Pilih Ruangan Awal</h6>
+                    <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1"></i>Pilih <b>Asal Instansi</b> dan <b>Program Studi</b> di atas dulu — ruangan yang tampil hanya booking kampus Anda untuk prodi itu. Sisa kuota diperbarui otomatis sesuai pendaftaran. Pilih <b>booking ruangan</b> yang sudah diajukan kampus Anda dan disetujui RSUD. Periode magang, prodi, dan ruangan pertama mengikuti booking. Bila booking Anda tidak muncul, hubungi admin kampus Anda.</p>
                     @error('booking_id')<div class="alert alert-danger py-2 small">{{ $message }}</div>@enderror
                     <div id="booking-list" class="row g-3">
                         @foreach($bookingTersedia as $bk)
@@ -386,7 +387,10 @@
                                             <span class="d-block fw-bold text-dark"><i class="bi bi-door-open text-maroon me-1"></i>{{ optional($bk->ruangan)->nm_ruangan ?? 'Ruangan' }}</span>
                                             <span class="d-block small text-muted">{{ $bk->jenjang ? $bk->jenjang . ' ' : '' }}{{ $bk->prodi ?: 'Semua prodi' }}</span>
                                         </span>
-                                        <span class="badge rounded-pill {{ $sisaBk <= 2 ? 'bg-warning text-dark' : 'bg-success' }}">sisa {{ $sisaBk }}</span>
+                                        <span class="text-end">
+                                            <span class="badge rounded-pill kuota-badge {{ $sisaBk <= 2 ? 'bg-warning text-dark' : 'bg-success' }}" data-id="{{ $bk->id }}">sisa {{ $sisaBk }}</span>
+                                            <span class="d-block small text-muted mt-1 kuota-terisi" data-id="{{ $bk->id }}">{{ (int) $bk->pesertas_count }}/{{ (int) $bk->jumlah_peserta }} terisi</span>
+                                        </span>
                                     </span>
                                     <span class="d-block small mt-2"><i class="bi bi-calendar-range me-1 text-maroon"></i>{{ $bk->tanggal_mulai->translatedFormat('d M Y') }} – {{ $bk->tanggal_selesai->translatedFormat('d M Y') }}</span>
                                     @if($bk->grup)<span class="d-block small text-muted mt-1"><i class="bi bi-collection me-1"></i>Rincian dari booking kampus {{ $bk->grup->tanggal_mulai->translatedFormat('d M') }} – {{ $bk->grup->tanggal_selesai->translatedFormat('d M Y') }}</span>@endif
@@ -410,6 +414,7 @@
                         .booking-card input { position:absolute; opacity:0; pointer-events:none; }
                         .booking-card:has(input:checked) { border-color:var(--primary-maroon); background:#fff5f5; box-shadow:0 0 0 3px rgba(124,19,22,.12); }
                         .booking-item.cocok-prodi .booking-card { border-style:solid; }
+                        .booking-item.penuh .booking-card { opacity:.55; cursor:not-allowed; background:#f8fafc; }
                     </style>
                     <script>
                         document.addEventListener('DOMContentLoaded', function () {
@@ -438,11 +443,12 @@
                                 var ada = 0;
                                 document.querySelectorAll('.booking-item').forEach(function (el) {
                                     var tampil = mou !== '' && el.dataset.mou === mou && cocok(el, k);
+                                    var penuh = el.classList.contains('penuh');
                                     el.classList.toggle('d-none', !tampil);
                                     var r = el.querySelector('input');
-                                    r.disabled = !tampil;
-                                    if (!tampil) r.checked = false;
-                                    if (tampil) ada++;
+                                    r.disabled = !tampil || penuh;
+                                    if (!tampil || penuh) r.checked = false;
+                                    if (tampil && !penuh) ada++;
                                 });
                                 kosong.classList.toggle('d-none', ada > 0);
                                 kosongTeks.textContent = mou === '' ? 'Pilih asal instansi terlebih dahulu.'
@@ -450,6 +456,33 @@
                                     : 'Belum ada booking dengan kuota tersisa dari instansi Anda untuk prodi ' + prodi + '.');
                                 if (tombol) tombol.disabled = ada === 0;
                             }
+                            // Sisa kuota realtime (tiap 10 detik & saat tab kembali aktif)
+                            var urlKuota = @json(route('mahasiswa.booking.kuota'));
+                            function segarkanKuota() {
+                                var ids = Array.prototype.map.call(document.querySelectorAll('.kuota-badge'), function (b) { return b.dataset.id; });
+                                if (!ids.length || document.hidden) return;
+                                fetch(urlKuota + '?ids=' + ids.join(','), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+                                    .then(function (r) { return r.ok ? r.json() : null; })
+                                    .then(function (d) {
+                                        if (!d) return;
+                                        ids.forEach(function (id) {
+                                            var badge = document.querySelector('.kuota-badge[data-id="' + id + '"]');
+                                            var item = badge.closest('.booking-item');
+                                            var info = d[id];
+                                            var sisa = info ? info.sisa : 0;
+                                            badge.textContent = sisa > 0 ? 'sisa ' + sisa : 'penuh';
+                                            badge.className = 'badge rounded-pill kuota-badge ' + (sisa <= 0 ? 'bg-danger' : (sisa <= 2 ? 'bg-warning text-dark' : 'bg-success'));
+                                            var t = document.querySelector('.kuota-terisi[data-id="' + id + '"]');
+                                            if (t && info) t.textContent = info.terisi + '/' + info.kuota + ' terisi';
+                                            item.classList.toggle('penuh', sisa <= 0);
+                                            var radio = item.querySelector('input');
+                                            if (sisa <= 0) { if (radio.checked) { radio.checked = false; Swal && Swal.fire({ icon: 'info', title: 'Kuota habis', text: 'Ruangan yang Anda pilih baru saja penuh. Silakan pilih ruangan lain.' }); } }
+                                        });
+                                        saring();
+                                    }).catch(function () {});
+                            }
+                            setInterval(segarkanKuota, 10000);
+                            document.addEventListener('visibilitychange', function () { if (!document.hidden) segarkanKuota(); });
                             if (sel) sel.addEventListener('change', saring);
                             if (selProdi) selProdi.addEventListener('change', saring);
                             saring();

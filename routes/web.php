@@ -177,6 +177,7 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/{mahasiswa}', [MahasiswaController::class, 'update'])->name('update');
         Route::get('/create', [MahasiswaController::class, 'create'])->name('create');
         Route::post('/', [MahasiswaController::class, 'store'])->name('store');
+        Route::get('/booking-kuota', [MahasiswaController::class, 'bookingKuota'])->name('booking.kuota');
         Route::patch('/{id}/approve-id-card', [MahasiswaController::class, 'approveIdCard'])->name('approve_id_card')->middleware('admin');
         Route::get('/dispensasi/template', [DispensasiController::class, 'downloadTemplate'])->name('dispensasi.template');
         Route::get('/dispensasi', [DispensasiController::class, 'index'])->name('dispensasi.index');
@@ -699,4 +700,6 @@ Route::middleware(['auth'])->prefix('instansi')->name('instansi.')->group(functi
     Route::get('/booking/{bookingId}/peserta', [\App\Http\Controllers\InstansiController::class, 'pesertaIndex'])->name('booking.peserta.index');
     Route::post('/booking/{bookingId}/peserta', [\App\Http\Controllers\InstansiController::class, 'pesertaStore'])->name('booking.peserta.store');
     Route::delete('/booking/{bookingId}/peserta/{pesertaId}', [\App\Http\Controllers\InstansiController::class, 'pesertaDestroy'])->name('booking.peserta.destroy');
+    Route::put('/booking/{bookingId}/peserta/{pesertaId}', [\App\Http\Controllers\InstansiController::class, 'pesertaUpdate'])->name('booking.peserta.update');
+    Route::get('/mahasiswa/{mahasiswaId}/id-card', [\App\Http\Controllers\InstansiController::class, 'idCard'])->name('mahasiswa.id_card');
 });

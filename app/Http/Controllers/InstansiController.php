@@ -797,11 +797,66 @@ class InstansiController extends Controller
     {
         $booking = $this->ownBooking($bookingId);
         $peserta = BookingPeserta::where('booking_ruangan_id', $booking->id)->findOrFail($pesertaId);
-        if ($peserta->status === 'approved') {
-            return back()->with('error', 'Peserta yang sudah disetujui (jadi akun mahasiswa) tidak bisa dihapus.');
+        $mhs = $peserta->mahasiswa_id ? Mahasiswa::where('id', $peserta->mahasiswa_id)->where('mou_id', $booking->mou_id)->first() : null;
+
+        if ($mhs) {
+            // Mahasiswa sudah terdaftar (mendaftar sendiri / di-ACC): boleh dihapus kampus selama belum pernah absen,
+            // supaya riwayat absen, jadwal & nilai tidak ikut hilang.
+            if (\App\Models\Absensi::where('mahasiswa_id', $mhs->id)->exists()) {
+                return back()->with('error', "{$mhs->nm_mahasiswa} sudah memiliki riwayat absensi, jadi tidak bisa dihapus dari portal kampus. Hubungi admin diklat bila perlu dinonaktifkan.");
+            }
+            $nama = $mhs->nm_mahasiswa;
+            DB::transaction(function () use ($mhs, $peserta) {
+                $peserta->delete();
+                $mhs->delete();
+            });
+            return back()->with('success', "Pendaftaran {$nama} dihapus. Kuota booking kembali bertambah 1; mahasiswa bisa mendaftar ulang dari akunnya bila perlu.");
         }
+
         $peserta->delete();
-        return back()->with('success', 'Peserta magang dihapus.');
+        return back()->with('success', 'Peserta magang dihapus. Kuota booking kembali bertambah 1.');
+    }
+
+    /** Kampus mengubah data peserta / mahasiswanya (nama, NIM, JK, no HP, pas foto). Ikut diperbarui di data mahasiswa. */
+    public function pesertaUpdate(Request $request, $bookingId, $pesertaId)
+    {
+        $booking = $this->ownBooking($bookingId);
+        $peserta = BookingPeserta::where('booking_ruangan_id', $booking->id)->findOrFail($pesertaId);
+        $data = $request->validate([
+            'nama'          => 'required|string|max:255',
+            'nim'           => 'nullable|string|max:100',
+            'jenis_kelamin' => 'nullable|in:L,P',
+            'no_hp'         => 'nullable|string|max:30',
+            'foto'          => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        ], ['nama.required' => 'Nama wajib diisi.']);
+
+        if ($request->hasFile('foto')) {
+            $file = $request->file('foto');
+            $namaFile = time() . '_' . $file->hashName();
+            $file->move(public_path('uploads/pas_foto'), $namaFile);
+            $data['foto_path'] = 'uploads/pas_foto/' . $namaFile;
+        }
+        unset($data['foto']);
+
+        DB::transaction(function () use ($peserta, $data, $booking) {
+            $peserta->update($data);
+            $mhs = $peserta->mahasiswa_id ? Mahasiswa::where('id', $peserta->mahasiswa_id)->where('mou_id', $booking->mou_id)->first() : null;
+            if ($mhs) {
+                $ubah = ['nm_mahasiswa' => $data['nama'], 'no_hp' => $data['no_hp'] ?? $mhs->no_hp];
+                if (!empty($data['foto_path'])) $ubah['foto_path'] = $data['foto_path'];
+                $mhs->update($ubah);
+            }
+        });
+        return back()->with('success', 'Data ' . $data['nama'] . ' diperbarui.');
+    }
+
+    /** ID card mahasiswa (sama dengan di dashboard mahasiswa), bisa diunduh PNG oleh kampus. */
+    public function idCard($mahasiswaId)
+    {
+        $user = $this->instansi();
+        $mahasiswa = Mahasiswa::where('id', $mahasiswaId)->where('mou_id', $user->mou->id)->firstOrFail();
+        $instansiName = $user->mou->nama_instansi ?? $user->mou->nama_universitas ?? '-';
+        return view('instansi.id_card', compact('mahasiswa', 'instansiName'));
     }
 
     /* ======================= SISI ADMIN ======================= */

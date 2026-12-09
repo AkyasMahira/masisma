@@ -105,7 +105,9 @@
                             @php $stt = $p->status ?? 'pending'; $sm = $stMap[$stt] ?? ['b-pending', $stt]; @endphp
                             <tr>
                                 <td class="text-muted">{{ $i+1 }}</td>
-                                <td class="fw-semibold">{{ $p->nama }}</td>
+                                <td class="fw-semibold">{{ $p->nama }}
+                                    @if($p->mahasiswa_id)<div class="text-muted fw-normal" style="font-size:.68rem;"><i class="bi bi-person-check me-1"></i>{{ \Illuminate\Support\Str::contains((string) $p->catatan_admin, 'Mendaftar sendiri') ? 'Mendaftar sendiri' : 'Akun mahasiswa' }} · {{ optional($p->created_at)->format('d/m/Y H:i') }}</div>@endif
+                                </td>
                                 <td>{{ $p->nim ?: '-' }}</td>
                                 <td>{{ $p->prodi ?: '-' }}</td>
                                 <td>{{ $p->jenis_kelamin ?: '-' }}</td>
@@ -113,19 +115,22 @@
                                 <td class="text-center"><span class="pill {{ $sm[0] }}">{{ $sm[1] }}</span>
                                     @if($stt==='rejected' && $p->catatan_admin)<div class="text-muted" style="font-size:.65rem;">{{ $p->catatan_admin }}</div>@endif
                                 </td>
-                                <td class="text-center">
-                                    @if($stt === 'approved')
-                                        <span class="text-muted small"><i class="bi bi-lock"></i></span>
-                                    @else
-                                    <form action="{{ route('instansi.booking.peserta.destroy', [$booking->id, $p->id]) }}" method="POST" onsubmit="return confirm('Hapus peserta ini?');">
-                                        @csrf @method('DELETE')
-                                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-                                    </form>
+                                <td class="text-center text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary btn-ubah" title="Ubah data"
+                                        data-url="{{ route('instansi.booking.peserta.update', [$booking->id, $p->id]) }}"
+                                        data-nama="{{ $p->nama }}" data-nim="{{ $p->nim }}" data-jk="{{ $p->jenis_kelamin }}" data-hp="{{ $p->no_hp }}"><i class="bi bi-pencil"></i></button>
+                                    @if($p->mahasiswa_id)
+                                        <a href="{{ route('instansi.mahasiswa.id_card', $p->mahasiswa_id) }}" class="btn btn-sm btn-outline-primary" title="Lihat & unduh ID card"><i class="bi bi-person-badge"></i></a>
                                     @endif
+                                    <form action="{{ route('instansi.booking.peserta.destroy', [$booking->id, $p->id]) }}" method="POST" class="d-inline" data-no-confirm="1"
+                                        data-pesan="{{ $p->mahasiswa_id ? 'Hapus pendaftaran ' . $p->nama . '? Data mahasiswanya ikut dihapus dan kuota kembali bertambah. Tidak bisa bila sudah pernah absen.' : 'Hapus peserta ' . $p->nama . '?' }}" onsubmit="return confirm(this.dataset.pesan)">
+                                        @csrf @method('DELETE')
+                                        <button class="btn btn-sm btn-outline-danger" title="Hapus"><i class="bi bi-trash"></i></button>
+                                    </form>
                                 </td>
                             </tr>
                             @empty
-                            <tr><td colspan="7" class="text-center text-muted py-5"><i class="bi bi-people fs-3 d-block mb-2"></i>Belum ada peserta. Tambahkan lewat form di samping.</td></tr>
+                            <tr><td colspan="8" class="text-center text-muted py-5"><i class="bi bi-people fs-3 d-block mb-2"></i>Belum ada peserta. Tambahkan lewat form di samping.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -134,4 +139,45 @@
         </div>
     </div>
 </div>
+
+{{-- Modal ubah data peserta --}}
+<div class="modal fade" id="modalUbahPeserta" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" enctype="multipart/form-data" class="modal-content" style="border-radius:16px;" id="formUbahPeserta">
+            @csrf @method('PUT')
+            <div class="modal-header" style="background:#7c1316;color:#fff;border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>Ubah Data Peserta</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small fw-semibold">Nama <span class="text-danger">*</span></label><input type="text" name="nama" id="u-nama" class="form-control form-control-sm" required></div>
+                <div class="row g-2">
+                    <div class="col-6 mb-2"><label class="form-label small fw-semibold">NIM</label><input type="text" name="nim" id="u-nim" class="form-control form-control-sm"></div>
+                    <div class="col-6 mb-2"><label class="form-label small fw-semibold">JK</label>
+                        <select name="jenis_kelamin" id="u-jk" class="form-select form-select-sm"><option value="">-</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select>
+                    </div>
+                </div>
+                <div class="mb-2"><label class="form-label small fw-semibold">No. HP</label><input type="text" name="no_hp" id="u-hp" class="form-control form-control-sm"></div>
+                <div class="mb-1"><label class="form-label small fw-semibold">Ganti pas foto <span class="text-muted">(opsional, untuk ID card)</span></label><input type="file" name="foto" class="form-control form-control-sm" accept="image/*"></div>
+                <div class="small text-muted"><i class="bi bi-info-circle me-1"></i>Bila peserta sudah jadi mahasiswa, nama, no. HP & foto ikut diperbarui di data mahasiswanya.</div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                <button class="btn-maroon btn px-4">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+document.addEventListener('click', function (e) {
+    var b = e.target.closest('.btn-ubah'); if (!b) return;
+    var f = document.getElementById('formUbahPeserta');
+    f.action = b.dataset.url;
+    document.getElementById('u-nama').value = b.dataset.nama || '';
+    document.getElementById('u-nim').value = b.dataset.nim || '';
+    document.getElementById('u-jk').value = b.dataset.jk || '';
+    document.getElementById('u-hp').value = b.dataset.hp || '';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalUbahPeserta')).show();
+});
+</script>
 @endsection
