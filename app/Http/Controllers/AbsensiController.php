@@ -1268,6 +1268,64 @@ public function index(Request $request) {
 
     return view('absensi.index', compact('absensi', 'ruangans', 'stats', 'mous', 'prodis'));
 }
+/**
+ * Hapus absen (admin). Absen MASUK ikut menghapus absen PULANG pasangannya (jam_masuk sama)
+ * agar tidak ada data pulang yatim. Foto selfie ikut dihapus dari storage.
+ * Mengembalikan jumlah baris yang terhapus.
+ */
+private function hapusAbsenBeserta(array $ids): int
+{
+    $rows = \App\Models\Absensi::whereIn('id', $ids)->get();
+    if ($rows->isEmpty()) return 0;
+
+    $semua = collect();
+    foreach ($rows as $a) {
+        $semua->put($a->id, $a);
+        if ($a->type === 'masuk' && $a->jam_masuk) {
+            \App\Models\Absensi::where('mahasiswa_id', $a->mahasiswa_id)->where('type', 'keluar')
+                ->where('jam_masuk', $a->jam_masuk)->get()
+                ->each(function ($k) use ($semua) { $semua->put($k->id, $k); });
+        }
+    }
+
+    $foto = $semua->pluck('foto_wajah')->filter()->unique()->values();
+    \Illuminate\Support\Facades\DB::transaction(function () use ($semua) {
+        \App\Models\Absensi::whereIn('id', $semua->keys())->delete();
+    });
+    foreach ($foto as $f) {
+        // Foto hanya dihapus bila tidak dipakai absen lain.
+        if (!\App\Models\Absensi::where('foto_wajah', $f)->exists()) {
+            try { \Illuminate\Support\Facades\Storage::disk('local')->delete($f); } catch (\Throwable $e) {}
+        }
+    }
+
+    \Illuminate\Support\Facades\Log::info('Absen dihapus admin', [
+        'oleh' => auth()->id(),
+        'absen' => $semua->map(function ($a) { return $a->id . ':' . $a->mahasiswa_id . ':' . $a->type . ':' . $a->created_at; })->values()->all(),
+    ]);
+    return $semua->count();
+}
+
+public function hapus(\App\Models\Absensi $absensi)
+{
+    if (!auth()->check() || auth()->user()->role !== 'admin') abort(403);
+    $nama = optional($absensi->mahasiswa)->nm_mahasiswa ?? 'mahasiswa';
+    $jenis = $absensi->type === 'masuk' ? 'masuk' : 'pulang';
+    $waktu = $absensi->created_at ? $absensi->created_at->format('d M Y H:i') : '';
+    $n = $this->hapusAbsenBeserta([$absensi->id]);
+    $ext = ($jenis === 'masuk' && $n > 1) ? ' beserta absen pulangnya' : '';
+    return back()->with('success', "Absen {$jenis} {$nama} ({$waktu}){$ext} dihapus.");
+}
+
+public function hapusBanyak(Request $request)
+{
+    if (!auth()->check() || auth()->user()->role !== 'admin') abort(403);
+    $request->validate(['ids' => 'required|array|min:1|max:500', 'ids.*' => 'integer']);
+    $n = $this->hapusAbsenBeserta($request->input('ids'));
+    if ($n === 0) return back()->with('error', 'Tidak ada absen yang dihapus.');
+    return back()->with('success', "{$n} data absen dihapus (absen pulang pasangan dari absen masuk ikut terhapus).");
+}
+
 public function generateSertifikatPublik(Request $request, $identifier)
 {
     // =========================================================================

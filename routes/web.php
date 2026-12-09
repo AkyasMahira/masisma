@@ -615,6 +615,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
     });
 
     Route::get('/absensi', [AbsensiController::class, 'index'])->name('absensi.index');
+    Route::delete('/absensi/hapus-banyak', [AbsensiController::class, 'hapusBanyak'])->name('absensi.hapus_banyak');
+    Route::delete('/absensi/{absensi}/hapus', [AbsensiController::class, 'hapus'])->name('absensi.hapus');
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::post('/users/{id}/approve', [UserController::class, 'approve'])->name('users.approve');
     Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');

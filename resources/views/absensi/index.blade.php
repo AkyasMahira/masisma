@@ -189,22 +189,34 @@
         </div>
     </div>
 
+    <form id="formHapusBanyak" method="POST" action="{{ route('absensi.hapus_banyak') }}" data-pesan="" onsubmit="return confirm(this.dataset.pesan)">
+        @csrf
+        @method('DELETE')
+    </form>
+    <div id="barHapus" class="d-none align-items-center justify-content-between gap-2 mb-2 px-3 py-2 rounded-3 shadow-sm" style="background:#fff5f5;border:1px solid #fecaca;">
+        <span class="small fw-bold text-danger"><i class="bi bi-check2-square me-1"></i><span id="jmlPilih">0</span> absen dipilih</span>
+        <button type="submit" form="formHapusBanyak" class="btn btn-sm btn-danger"><i class="bi bi-trash me-1"></i>Hapus yang dipilih</button>
+    </div>
+
     <div class="custom-table-card animate-up" style="animation-delay: 0.3s;">
         <div class="table-responsive">
             <table class="table table-hover mb-0" id="absensiTable">
                 <thead>
                     <tr>
+                        <th class="text-center no-export" width="3%"><input type="checkbox" class="form-check-input" id="pilihSemua" title="Pilih semua di halaman ini"></th>
                         <th class="text-center" width="5%">No</th>
                         <th>Waktu</th>
                         <th>Mahasiswa & Instansi</th>
                         <th>Ruangan</th>
                         <th class="text-center">Status</th>
                         <th class="text-center">Wajah</th>
+                        <th class="text-center no-export" width="6%">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($absensi as $a)
                         <tr>
+                            <td class="text-center no-export"><input type="checkbox" class="form-check-input pilih-absen" name="ids[]" value="{{ $a->id }}" form="formHapusBanyak"></td>
                             <td class="text-center text-muted fw-bold small">
                                 {{ $loop->iteration + ($absensi->currentPage() - 1) * $absensi->perPage() }}
                             </td>
@@ -239,10 +251,18 @@
                                 @endif
                             </td>
                             <td class="text-center">@include('partials.foto_wajah_absen', ['a' => $a])</td>
+                            <td class="text-center no-export">
+                                <form method="POST" action="{{ route('absensi.hapus', $a->id) }}" class="d-inline"
+                                      data-pesan="{{ 'Hapus absen ' . ($a->type === 'masuk' ? 'MASUK' : 'PULANG') . ' ' . ($a->mahasiswa->nm_mahasiswa ?? '') . ' (' . $a->created_at->format('d M Y H:i') . ')?' . ($a->type === 'masuk' ? ' Absen pulang pasangannya juga ikut terhapus.' : ' Mahasiswa akan tercatat belum absen pulang.') }}" onsubmit="return confirm(this.dataset.pesan)">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus absen"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center py-5">
+                            <td colspan="8" class="text-center py-5">
                                 <i class="bi bi-search display-4 text-muted mb-3 opacity-25"></i>
                                 <h6 class="text-muted fw-bold">Data tidak ditemukan</h6>
                                 <p class="text-muted small">Coba sesuaikan kata kunci atau filter Anda.</p>
@@ -364,6 +384,22 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
 <script>
+    (function () {
+        const semua = document.getElementById('pilihSemua');
+        const bar = document.getElementById('barHapus');
+        const jml = document.getElementById('jmlPilih');
+        const kotak = () => Array.from(document.querySelectorAll('.pilih-absen'));
+        function segarkan() {
+            const n = kotak().filter(c => c.checked).length;
+            jml.textContent = n;
+            document.getElementById('formHapusBanyak').dataset.pesan = 'Hapus ' + n + ' absen yang dipilih? Absen pulang pasangan dari absen masuk ikut terhapus. Tindakan ini tidak bisa dibatalkan.';
+            bar.classList.toggle('d-none', n === 0);
+            bar.classList.toggle('d-flex', n > 0);
+            if (semua) semua.checked = n > 0 && n === kotak().length;
+        }
+        if (semua) semua.addEventListener('change', () => { kotak().forEach(c => c.checked = semua.checked); segarkan(); });
+        kotak().forEach(c => c.addEventListener('change', segarkan));
+    })();
     document.addEventListener('DOMContentLoaded', function() {
         // Initialize Choices.js
         const elements = document.querySelectorAll('.choices-select');
@@ -500,7 +536,8 @@
 
     // Export Bawaan untuk Tabel UI Saat Ini
     function exportCurrentTable() {
-        const table = document.getElementById("absensiTable");
+        const table = document.getElementById("absensiTable").cloneNode(true);
+        table.querySelectorAll('.no-export').forEach(el => el.remove());
         const wb = XLSX.utils.table_to_book(table, {sheet: "Tabel Saat Ini"});
         XLSX.writeFile(wb, `Tabel_Absensi_${new Date().toISOString().split('T')[0]}.xlsx`);
     }
