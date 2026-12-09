@@ -376,19 +376,22 @@
                     <h6 class="fw-bold mb-1" style="color:#7c1316;"><i class="bi bi-door-open me-1"></i>Pilih Ruangan Awal</h6>
                     <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1"></i>Pilih <b>Asal Instansi</b> dan <b>Program Studi</b> di atas dulu — ruangan yang tampil hanya booking kampus Anda untuk prodi itu. Sisa kuota diperbarui otomatis sesuai pendaftaran. Pilih <b>booking ruangan</b> yang sudah diajukan kampus Anda dan disetujui RSUD. Periode magang, prodi, dan ruangan pertama mengikuti booking. Bila booking Anda tidak muncul, hubungi admin kampus Anda.</p>
                     @error('booking_id')<div class="alert alert-danger py-2 small">{{ $message }}</div>@enderror
+                    @if($reservasi ?? null)
+                        <div class="alert alert-success py-2 small"><i class="bi bi-check-circle me-1"></i>Ruangan awal Anda <b>sudah dipesan saat daftar akun</b>. Untuk mengganti ruangan, minta admin kampus Anda menghapus pesanan itu dulu, lalu pilih ulang di sini.</div>
+                    @endif
                     <div id="booking-list" class="row g-3">
                         @foreach($bookingTersedia as $bk)
                             @php $sisaBk = (int) $bk->jumlah_peserta - (int) $bk->pesertas_count; @endphp
-                            <div class="col-md-6 booking-item" data-mou="{{ $bk->mou_id }}" data-kunci="{{ \App\Models\BookingRuangan::kunciProdi($bk->prodi) }}" data-jenjang="{{ \App\Models\BookingRuangan::kunciProdi($bk->jenjang) }}">
+                            <div class="col-md-6 booking-item" data-reservasi="{{ ($reservasi ?? null) ? 1 : 0 }}" data-mou="{{ $bk->mou_id }}" data-kunci="{{ \App\Models\BookingRuangan::kunciProdi($bk->prodi) }}" data-jenjang="{{ \App\Models\BookingRuangan::kunciProdi($bk->jenjang) }}">
                                 <label class="booking-card w-100">
-                                    <input type="radio" name="booking_id" value="{{ $bk->id }}" {{ (string) old('booking_id') === (string) $bk->id ? 'checked' : '' }} required>
+                                    <input type="radio" name="booking_id" value="{{ $bk->id }}" {{ ((string) old('booking_id') === (string) $bk->id || ($reservasi ?? null)) ? 'checked' : '' }} required>
                                     <span class="d-flex justify-content-between align-items-start gap-2">
                                         <span>
                                             <span class="d-block fw-bold text-dark"><i class="bi bi-door-open text-maroon me-1"></i>{{ optional($bk->ruangan)->nm_ruangan ?? 'Ruangan' }}</span>
                                             <span class="d-block small text-muted">{{ $bk->jenjang ? $bk->jenjang . ' ' : '' }}{{ $bk->prodi ?: 'Semua prodi' }}</span>
                                         </span>
                                         <span class="text-end">
-                                            <span class="badge rounded-pill kuota-badge {{ $sisaBk <= 2 ? 'bg-warning text-dark' : 'bg-success' }}" data-id="{{ $bk->id }}">sisa {{ $sisaBk }}</span>
+                                            @if($reservasi ?? null)<span class="badge rounded-pill bg-success kuota-badge" data-id="{{ $bk->id }}"><i class="bi bi-check2"></i> kursi Anda</span>@else<span class="badge rounded-pill kuota-badge {{ $sisaBk <= 2 ? 'bg-warning text-dark' : 'bg-success' }}" data-id="{{ $bk->id }}">sisa {{ $sisaBk }}</span>@endif
                                             <span class="d-block small text-muted mt-1 kuota-terisi" data-id="{{ $bk->id }}">{{ (int) $bk->pesertas_count }}/{{ (int) $bk->jumlah_peserta }} terisi</span>
                                         </span>
                                     </span>
@@ -442,8 +445,8 @@
                                 var k = kunci(prodi);
                                 var ada = 0;
                                 document.querySelectorAll('.booking-item').forEach(function (el) {
-                                    var tampil = mou !== '' && el.dataset.mou === mou && cocok(el, k);
-                                    var penuh = el.classList.contains('penuh');
+                                    var tampil = el.dataset.reservasi === '1' || (mou !== '' && el.dataset.mou === mou && cocok(el, k));
+                                    var penuh = el.dataset.reservasi !== '1' && el.classList.contains('penuh');
                                     el.classList.toggle('d-none', !tampil);
                                     var r = el.querySelector('input');
                                     r.disabled = !tampil || penuh;
@@ -457,7 +460,7 @@
                                 if (tombol) tombol.disabled = ada === 0;
                             }
                             // Sisa kuota realtime (tiap 10 detik & saat tab kembali aktif)
-                            var urlKuota = @json(route('mahasiswa.booking.kuota'));
+                            var urlKuota = @json(route('mahasiswa.booking.kuota', [], false));
                             function segarkanKuota() {
                                 var ids = Array.prototype.map.call(document.querySelectorAll('.kuota-badge'), function (b) { return b.dataset.id; });
                                 if (!ids.length || document.hidden) return;
@@ -469,6 +472,7 @@
                                             var badge = document.querySelector('.kuota-badge[data-id="' + id + '"]');
                                             var item = badge.closest('.booking-item');
                                             var info = d[id];
+                                            if (item.dataset.reservasi === '1') return; // kursi sendiri sudah terhitung, tampilan tetap
                                             var sisa = info ? info.sisa : 0;
                                             badge.textContent = sisa > 0 ? 'sisa ' + sisa : 'penuh';
                                             badge.className = 'badge rounded-pill kuota-badge ' + (sisa <= 0 ? 'bg-danger' : (sisa <= 2 ? 'bg-warning text-dark' : 'bg-success'));

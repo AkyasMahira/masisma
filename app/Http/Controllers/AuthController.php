@@ -207,6 +207,33 @@ public function resetPassword(Request $request)
     /**
      * Proses Register
      */
+    /**
+     * Daftar ruangan (booking kampus yang disetujui & masih berjalan) untuk form Daftar:
+     * disaring per instansi + prodi, beserta sisa kuota realtime. Tanpa data pribadi.
+     */
+    public function ruanganTersedia(Request $request)
+    {
+        $mouId = (int) $request->get('mou');
+        $prodi = (string) $request->get('prodi', '');
+        if (!$mouId || trim($prodi) === '') return response()->json([]);
+        $data = \App\Models\BookingRuangan::with('ruangan', 'grup')->withCount('pesertas')
+            ->where('mou_id', $mouId)->where('status', 'approved')
+            ->whereDate('tanggal_selesai', '>=', now()->toDateString())
+            ->orderBy('tanggal_mulai')->get()
+            ->filter(fn ($b) => $b->cocokProdi($prodi))
+            ->map(fn ($b) => [
+                'id'      => $b->id,
+                'ruangan' => optional($b->ruangan)->nm_ruangan ?? 'Ruangan',
+                'prodi'   => trim(($b->jenjang && stripos((string) $b->prodi, (string) $b->jenjang) !== 0 ? $b->jenjang . ' ' : '') . ($b->prodi ?: 'Semua prodi')),
+                'periode' => $b->tanggal_mulai->translatedFormat('d M Y') . ' – ' . $b->tanggal_selesai->translatedFormat('d M Y'),
+                'ruang_sd'=> optional($b->ruangan_selesai)->translatedFormat('d M Y'),
+                'kuota'   => (int) $b->jumlah_peserta,
+                'terisi'  => (int) $b->pesertas_count,
+                'sisa'    => max(0, (int) $b->jumlah_peserta - (int) $b->pesertas_count),
+            ])->values();
+        return response()->json($data)->header('Cache-Control', 'no-store');
+    }
+
     public function register(Request $request)
     {
         try {
@@ -218,7 +245,11 @@ public function resetPassword(Request $request)
                 'password'      => 'required|string|min:6|confirmed',
                 'program_studi' => 'required|string|max:255',
                 'mou_id'        => 'required|exists:mous,id',
+                'keperluan'     => 'required|in:magang,penelitian',
+                'booking_id'    => 'required_if:keperluan,magang|nullable|integer',
             ], [
+                'keperluan.required' => 'Pilih keperluan: Magang/PKL atau Penelitian.',
+                'booking_id.required_if' => 'Pilih ruangan awal sesuai booking kampus Anda.',
                 'name.required'      => 'Nama lengkap wajib diisi.',
                 'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
                 'jenis_kelamin.in'   => 'Jenis kelamin tidak valid.',
@@ -244,16 +275,51 @@ public function resetPassword(Request $request)
                 ]);
             }
 
-$user = User::create([
-    'name'          => strtoupper($request->name),
-    'jenis_kelamin' => $request->jenis_kelamin,
-    'email'         => $request->email,
-    'password'      => Hash::make($request->password),
-    'role'          => 'user',
-    'mou_id'        => $request->mou_id,
-    'program_studi' => $request->program_studi,
-    'is_approved'   => 1, // <--- UBAH DARI 0 KE 1
-]);;
+            // 3. Magang/PKL: wajib memilih ruangan dari booking kampus (instansi + prodi sama, kuota masih ada).
+            //    Satu kursi langsung dipesan atas nama akun ini (tampil di daftar peserta portal kampus).
+            $user = \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+                $booking = null;
+                if ($request->keperluan === 'magang') {
+                    $booking = \App\Models\BookingRuangan::with('ruangan')->whereKey($request->booking_id)->lockForUpdate()->first();
+                    if (!$booking || (int) $booking->mou_id !== (int) $request->mou_id || $booking->status !== 'approved'
+                        || $booking->tanggal_selesai->lt(now()->startOfDay())) {
+                        throw ValidationException::withMessages(['booking_id' => 'Ruangan yang dipilih bukan booking instansi Anda atau sudah tidak berlaku. Pilih ulang ruangan.']);
+                    }
+                    if (!$booking->cocokProdi($request->program_studi)) {
+                        throw ValidationException::withMessages(['booking_id' => 'Ruangan yang dipilih untuk prodi ' . ($booking->prodi ?: $booking->jenjang) . ', tidak sesuai prodi Anda.']);
+                    }
+                    if ($booking->pesertas()->count() >= (int) $booking->jumlah_peserta) {
+                        throw ValidationException::withMessages(['booking_id' => 'Kuota ruangan ' . optional($booking->ruangan)->nm_ruangan . ' baru saja penuh. Pilih ruangan lain.']);
+                    }
+                }
+
+                $user = User::create([
+                    'name'          => strtoupper($request->name),
+                    'jenis_kelamin' => $request->jenis_kelamin,
+                    'email'         => $request->email,
+                    'password'      => Hash::make($request->password),
+                    'role'          => 'user',
+                    'mou_id'        => $request->mou_id,
+                    'program_studi' => $request->program_studi,
+                    'is_approved'   => 1,
+                ]);
+
+                if ($booking) {
+                    \App\Models\BookingPeserta::create([
+                        'booking_ruangan_id' => $booking->id,
+                        'nama'           => $user->name,
+                        'email'          => $user->email,
+                        'prodi'          => $user->program_studi,
+                        'tipe_mahasiswa' => 'magang',
+                        'jenis_kelamin'  => $user->jenis_kelamin,
+                        'status'         => 'approved',
+                        'catatan_admin'  => 'Mendaftar sendiri saat daftar akun (menunggu isi Data Magang).',
+                        'user_id'        => $user->id,
+                    ]);
+                }
+                return $user;
+            });
+
 
             // 4. Auto Login & Redirect
             Auth::login($user);

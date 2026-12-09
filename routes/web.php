@@ -97,6 +97,7 @@ Route::post('/penilaian/{token}', [PresentasiController::class, 'submitPenilaian
 Route::get('/surat/verifikasi/{kode}', [SuratPenelitianController::class, 'verifikasi'])->name('surat.verifikasi');
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/register', [AuthController::class, 'register'])->name('register.post')->middleware('throttle:5,1');
+Route::get('/daftar/ruangan', [AuthController::class, 'ruanganTersedia'])->name('register.ruangan');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post')->middleware('throttle:10,1');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/sertifikat/download/{token}', [AbsensiController::class, 'generateSertifikatPublik'])->name('sertifikat.download');

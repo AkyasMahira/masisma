@@ -158,6 +158,15 @@ class MahasiswaController extends Controller
         return response()->json($hasil)->header('Cache-Control', 'no-store');
     }
 
+    /** Kursi booking yang dipesan saat daftar akun (belum jadi data mahasiswa) & bookingnya masih berlaku. */
+    private function reservasiBooking($userId)
+    {
+        if (!$userId) return null;
+        return \App\Models\BookingPeserta::with(['booking' => fn ($q) => $q->with('ruangan', 'grup')->withCount('pesertas')])
+            ->where('user_id', $userId)->whereNull('mahasiswa_id')->latest('id')->get()
+            ->first(fn ($p) => $p->booking && $p->booking->status === 'approved' && $p->booking->tanggal_selesai->gte(now()->startOfDay()));
+    }
+
     public function create()
     {
         $ruangans = Ruangan::all();
@@ -170,7 +179,10 @@ class MahasiswaController extends Controller
                 ->orderBy('tanggal_mulai')->get()
                 ->filter(fn ($b) => $b->pesertas_count < (int) $b->jumlah_peserta)->values()
             : collect();
-        return view('mahasiswa.create', compact('ruangans', 'mous', 'pakaiBooking', 'bookingTersedia'));
+        // Ruangan sudah dipilih saat daftar akun -> hanya booking itu, sudah terpilih
+        $reservasi = $pakaiBooking ? $this->reservasiBooking(auth()->id()) : null;
+        if ($reservasi) $bookingTersedia = collect([$reservasi->booking]);
+        return view('mahasiswa.create', compact('ruangans', 'mous', 'pakaiBooking', 'bookingTersedia', 'reservasi'));
     }
 
     public function store(Request $request)
@@ -754,6 +766,13 @@ private function storeSingleMahasiswa(Request $request)
                     . ', tidak sesuai prodi Anda (' . ($data['prodi'] ?? '-') . '). Pilih booking untuk prodi Anda.',
             ]);
         }
+        // Kursi sudah dipesan saat daftar akun -> wajib booking yang sama (ganti ruangan lewat kampus)
+        $reservasi = $this->reservasiBooking($user->id);
+        if ($reservasi && (int) $reservasi->booking_ruangan_id !== (int) $bookingDipilih->id) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'booking_id' => 'Ruangan Anda sudah dipesan saat daftar akun (' . optional($reservasi->booking->ruangan)->nm_ruangan . '). Untuk mengganti, minta kampus Anda menghapus pesanan itu dulu.',
+            ]);
+        }
         $data['tanggal_mulai'] = $bookingDipilih->tanggal_mulai->toDateString();
         $data['tanggal_berakhir'] = $bookingDipilih->tanggal_selesai->toDateString();
         $data['ruangan_id'] = null; // kuota dipegang booking; penempatan dibuat dari booking di bawah
@@ -805,11 +824,13 @@ private function storeSingleMahasiswa(Request $request)
     unset($data['email']);
 
     try {
-    DB::transaction(function () use (&$data, $mahasiswaLamaDinonaktifkan, $bookingDipilih) {
+    $reservasi = $reservasi ?? null;
+    DB::transaction(function () use (&$data, $mahasiswaLamaDinonaktifkan, $bookingDipilih, $reservasi) {
     // Kunci booking & cek kuota peserta (cegah dua mahasiswa merebut slot terakhir bersamaan)
     if ($bookingDipilih) {
         $bk = \App\Models\BookingRuangan::whereKey($bookingDipilih->id)->lockForUpdate()->first();
-        if (!$bk || $bk->pesertas()->count() >= (int) $bk->jumlah_peserta) {
+        // Kursi yang sudah dipesan saat daftar akun sudah terhitung di kuota
+        if (!$bk || (!$reservasi && $bk->pesertas()->count() >= (int) $bk->jumlah_peserta)) {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'booking_id' => 'Kuota booking yang dipilih sudah penuh. Pilih booking lain atau hubungi kampus Anda.',
             ]);
@@ -865,7 +886,20 @@ private function storeSingleMahasiswa(Request $request)
                 'end_date'     => $bookingDipilih->akhir_ruangan,
             ]);
         }
-        \App\Support\PesertaBooking::tautkan($mhsBaru->fresh('user'), $bookingDipilih, 'Mendaftar sendiri sesuai booking.');
+        if ($reservasi) {
+            $reservasi->update([
+                'nama'           => $mhsBaru->nm_mahasiswa,
+                'prodi'          => $mhsBaru->prodi,
+                'tipe_mahasiswa' => in_array($mhsBaru->tipe_mahasiswa, ['magang', 'pkl']) ? $mhsBaru->tipe_mahasiswa : 'magang',
+                'weekend_aktif'  => (bool) $mhsBaru->weekend_aktif,
+                'no_hp'          => $mhsBaru->no_hp,
+                'foto_path'      => $mhsBaru->foto_path,
+                'catatan_admin'  => 'Mendaftar sendiri sesuai booking.',
+                'mahasiswa_id'   => $mhsBaru->id,
+            ]);
+        } else {
+            \App\Support\PesertaBooking::tautkan($mhsBaru->fresh('user'), $bookingDipilih, 'Mendaftar sendiri sesuai booking.');
+        }
     }
     });
     } catch (\Throwable $e) {

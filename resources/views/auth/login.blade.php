@@ -67,6 +67,26 @@
             flex-wrap: nowrap; /* Mencegah icon terlempar ke bawah */
         }
 
+        /* Pilih ruangan awal (form daftar) */
+        .ruang-wrap { background: rgba(255,255,255,.96); border-radius: 20px; padding: .9rem .9rem .6rem; margin-bottom: 1.25rem; text-align: left; }
+        .ruang-judul { font-weight: 700; color: var(--warna-sekunder); font-size: .95rem; }
+        .ruang-sub { font-size: .74rem; color: #6b7280; margin-bottom: .6rem; }
+        .ruang-list { display: grid; gap: 8px; max-height: 300px; overflow-y: auto; }
+        .ruang-opsi { display: block; margin: 0; cursor: pointer; position: relative; }
+        .ruang-opsi input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .ruang-kartu { display: flex; justify-content: space-between; gap: 10px; border: 1.5px solid #ead7d8; border-radius: 14px; padding: .55rem .75rem; background: #fff; transition: all .2s ease; }
+        .ruang-opsi:hover .ruang-kartu { border-color: var(--warna-sekunder); }
+        .ruang-opsi input:checked + .ruang-kartu { border-color: var(--warna-sekunder); background: #fff5f5; box-shadow: 0 0 0 3px rgba(163,25,29,.15); }
+        .ruang-opsi.penuh { cursor: not-allowed; opacity: .5; }
+        .ruang-nama { font-weight: 700; color: #1f2937; font-size: .9rem; }
+        .ruang-ket { font-size: .72rem; color: #6b7280; line-height: 1.35; }
+        .ruang-sisa { font-size: .7rem; font-weight: 700; border-radius: 20px; padding: 2px 9px; white-space: nowrap; align-self: flex-start; display: inline-block; }
+        .ruang-sisa.ok { background: #dcfce7; color: #15803d; } .ruang-sisa.tipis { background: #fef3c7; color: #b45309; } .ruang-sisa.habis { background: #fee2e2; color: #b91c1c; }
+        .ruang-terisi { display: block; text-align: right; font-size: .66rem; color: #94a3b8; margin-top: 3px; }
+        .ruang-info { font-size: .78rem; color: #6b7280; padding: .4rem .2rem; }
+        .ruang-info:empty { display: none; }
+        .ruang-info.peringatan { color: #b45309; font-weight: 600; }
+
         /* Jenis kelamin: dua tombol pilihan (pengganti dropdown bawaan browser) */
         .jk-pilih { display: flex; gap: 8px; flex: 1; min-width: 0; }
         .jk-opsi { flex: 1; margin: 0; cursor: pointer; position: relative; }
@@ -407,6 +427,23 @@
                     </select>
                 </div>
 
+                {{-- Keperluan: Magang/PKL wajib pilih ruangan awal dari booking kampus --}}
+                @php $kepOld = old('keperluan', 'magang'); @endphp
+                <div class="input-group jk-group">
+                    <span class="input-group-text"><i class="bi bi-briefcase-fill"></i></span>
+                    <div class="jk-pilih" role="radiogroup" aria-label="Keperluan">
+                        <label class="jk-opsi"><input type="radio" name="keperluan" value="magang" {{ $kepOld === 'magang' ? 'checked' : '' }} required><span><i class="bi bi-hospital"></i> Magang / PKL</span></label>
+                        <label class="jk-opsi"><input type="radio" name="keperluan" value="penelitian" {{ $kepOld === 'penelitian' ? 'checked' : '' }}><span><i class="bi bi-journal-text"></i> Penelitian</span></label>
+                    </div>
+                </div>
+
+                <div id="ruanganWrap" class="ruang-wrap" data-url="{{ route('register.ruangan', [], false) }}" data-old="{{ old('booking_id') }}">
+                    <div class="ruang-judul"><i class="bi bi-door-open-fill me-1"></i>Pilih Ruangan Awal</div>
+                    <div class="ruang-sub">Hanya ruangan dari booking kampus Anda untuk prodi yang dipilih. Sisa kuota diperbarui otomatis.</div>
+                    <div id="ruanganList" class="ruang-list"></div>
+                    <div id="ruanganInfo" class="ruang-info">Pilih instansi dan program studi terlebih dahulu.</div>
+                </div>
+
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
                     <input type="password" name="password" class="form-control password-input" placeholder="Password" required>
@@ -549,6 +586,58 @@
                 }
             });
 
+            // 3. PILIH RUANGAN AWAL (Magang/PKL): booking kampus sesuai instansi + prodi, kuota realtime
+            const wrapRuang = document.getElementById('ruanganWrap');
+            const daftarRuang = document.getElementById('ruanganList');
+            const infoRuang = document.getElementById('ruanganInfo');
+            let dipilih = wrapRuang.dataset.old || '';
+            const keperluan = () => (document.querySelector('input[name=keperluan]:checked') || {}).value || 'magang';
+            const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+            function muatRuangan() {
+                const magang = keperluan() === 'magang';
+                wrapRuang.style.display = magang ? '' : 'none';
+                if (!magang) { daftarRuang.innerHTML = ''; return; }
+                const mou = selectUniv.value, prodi = selectProdi.value;
+                const cek = daftarRuang.querySelector('input:checked'); if (cek) dipilih = cek.value;
+                if (!mou || !prodi) { daftarRuang.innerHTML = ''; infoRuang.className = 'ruang-info'; infoRuang.textContent = 'Pilih instansi dan program studi terlebih dahulu.'; return; }
+                fetch(wrapRuang.dataset.url + '?mou=' + encodeURIComponent(mou) + '&prodi=' + encodeURIComponent(prodi), { headers: { 'Accept': 'application/json' } })
+                    .then(r => r.ok ? r.json() : [])
+                    .then(list => {
+                        if (selectUniv.value !== mou || selectProdi.value !== prodi) return; // pilihan sudah berganti
+                        daftarRuang.innerHTML = list.map(b => {
+                            const habis = b.sisa <= 0, pilih = String(b.id) === String(dipilih) && !habis;
+                            const kelas = habis ? 'habis' : (b.sisa <= 2 ? 'tipis' : 'ok');
+                            return '<label class="ruang-opsi' + (habis ? ' penuh' : '') + '">'
+                                + '<input type="radio" name="booking_id" value="' + b.id + '"' + (pilih ? ' checked' : '') + (habis ? ' disabled' : '') + '>'
+                                + '<span class="ruang-kartu"><span><span class="ruang-nama d-block"><i class="bi bi-door-open me-1"></i>' + esc(b.ruangan) + '</span>'
+                                + '<span class="ruang-ket d-block">' + esc(b.prodi) + '</span>'
+                                + '<span class="ruang-ket d-block"><i class="bi bi-calendar-range me-1"></i>Magang ' + esc(b.periode) + '</span>'
+                                + (b.ruang_sd ? '<span class="ruang-ket d-block"><i class="bi bi-arrow-repeat me-1"></i>Di ruangan ini s/d ' + esc(b.ruang_sd) + ', lalu rolling</span>' : '')
+                                + '</span><span class="text-end"><span class="ruang-sisa ' + kelas + '">' + (habis ? 'penuh' : 'sisa ' + b.sisa) + '</span>'
+                                + '<span class="ruang-terisi">' + b.terisi + '/' + b.kuota + ' terisi</span></span></span></label>';
+                        }).join('');
+                        const masihDipilih = daftarRuang.querySelector('input:checked');
+                        if (!list.length) {
+                            infoRuang.className = 'ruang-info peringatan';
+                            infoRuang.textContent = 'Belum ada booking ruangan dari kampus Anda untuk prodi ini. Minta admin kampus mengajukan booking di Sindikat terlebih dahulu.';
+                        } else if (list.every(b => b.sisa <= 0)) {
+                            infoRuang.className = 'ruang-info peringatan';
+                            infoRuang.textContent = 'Semua ruangan untuk prodi ini sudah penuh.';
+                        } else if (dipilih && !masihDipilih && list.some(b => String(b.id) === String(dipilih))) {
+                            infoRuang.className = 'ruang-info peringatan';
+                            infoRuang.textContent = 'Ruangan yang Anda pilih baru saja penuh. Silakan pilih ruangan lain.';
+                            dipilih = '';
+                        } else { infoRuang.className = 'ruang-info'; infoRuang.textContent = ''; }
+                    }).catch(() => {});
+            }
+            selectUniv.addEventListener('change', muatRuangan);
+            selectProdi.addEventListener('change', muatRuangan);
+            document.querySelectorAll('input[name=keperluan]').forEach(x => x.addEventListener('change', muatRuangan));
+            daftarRuang.addEventListener('change', e => { if (e.target.name === 'booking_id') { dipilih = e.target.value; infoRuang.textContent = ''; } });
+            setInterval(() => { if (!document.hidden && document.getElementById('registerForm').style.display !== 'none') muatRuangan(); }, 10000);
+            muatRuangan();
+
             // Toggle Form
             document.getElementById('showRegister')?.addEventListener('click', function(e) {
                 e.preventDefault();
@@ -570,6 +659,13 @@
             const confirmModal = new bootstrap.Modal(document.getElementById('confirmationModal'));
 
             btnTrigger.addEventListener('click', function() {
+                if (keperluan() === 'magang' && !formRegister.querySelector('input[name=booking_id]:checked')) {
+                    infoRuang.className = 'ruang-info peringatan';
+                    if (daftarRuang.children.length) infoRuang.textContent = 'Pilih salah satu ruangan awal terlebih dahulu.';
+                    else if (!infoRuang.textContent) infoRuang.textContent = 'Pilih instansi dan program studi terlebih dahulu.';
+                    wrapRuang.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
                 if (formRegister.checkValidity()) {
                     confirmModal.show();
                 } else {
