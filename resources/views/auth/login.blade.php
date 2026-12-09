@@ -67,6 +67,16 @@
             flex-wrap: nowrap; /* Mencegah icon terlempar ke bawah */
         }
 
+        /* Jenis kelamin: dua tombol pilihan (pengganti dropdown bawaan browser) */
+        .jk-pilih { display: flex; gap: 8px; flex: 1; min-width: 0; }
+        .jk-opsi { flex: 1; margin: 0; cursor: pointer; position: relative; }
+        .jk-opsi input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+        .jk-opsi span { display: flex; align-items: center; justify-content: center; gap: 6px; padding: .4rem .5rem; border-radius: 14px;
+            border: 1.5px solid #ead7d8; color: #6b7280; font-weight: 600; font-size: .9rem; transition: all .2s ease; white-space: nowrap; }
+        .jk-opsi:hover span { border-color: var(--warna-sekunder); color: var(--warna-sekunder); }
+        .jk-opsi input:checked + span { background: var(--warna-sekunder); border-color: var(--warna-sekunder); color: #fff; box-shadow: 0 4px 12px rgba(124,19,22,.25); }
+        .jk-opsi input:focus-visible + span { outline: 2px solid var(--warna-sekunder); outline-offset: 2px; }
+
         .input-group:focus-within {
             border-color: var(--warna-sekunder);
             box-shadow: 0 0 0 0.25rem rgba(248, 234, 234, 0.5);
@@ -342,13 +352,18 @@
                            oninput="this.value = this.value.toUpperCase()">
                 </div>
 
-                <div class="input-group">
+                <div class="input-group jk-group">
                     <span class="input-group-text"><i class="bi bi-gender-ambiguous"></i></span>
-                    <select name="jenis_kelamin" class="form-select" required>
-                        <option value="" {{ old('jenis_kelamin') ? '' : 'selected' }}>Pilih Jenis Kelamin</option>
-                        <option value="L" {{ old('jenis_kelamin') === 'L' ? 'selected' : '' }}>Laki-laki</option>
-                        <option value="P" {{ old('jenis_kelamin') === 'P' ? 'selected' : '' }}>Perempuan</option>
-                    </select>
+                    <div class="jk-pilih" role="radiogroup" aria-label="Jenis kelamin">
+                        <label class="jk-opsi">
+                            <input type="radio" name="jenis_kelamin" value="L" {{ old('jenis_kelamin') === 'L' ? 'checked' : '' }} required>
+                            <span><i class="bi bi-gender-male"></i> Laki-laki</span>
+                        </label>
+                        <label class="jk-opsi">
+                            <input type="radio" name="jenis_kelamin" value="P" {{ old('jenis_kelamin') === 'P' ? 'checked' : '' }}>
+                            <span><i class="bi bi-gender-female"></i> Perempuan</span>
+                        </label>
+                    </div>
                 </div>
 
                 <div class="input-group">
