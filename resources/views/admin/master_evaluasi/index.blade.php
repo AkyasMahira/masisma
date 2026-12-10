@@ -48,7 +48,7 @@
 
     <div class="tabs-j">
         @foreach(\App\Models\MasterEvaluasi::JENIS as $k => $lbl)
-            <a href="{{ route('admin.master_evaluasi.index', ['jenis' => $k]) }}" class="{{ $jenis === $k ? 'on' : '' }}"><i class="bi {{ ['pelatihan' => 'bi-easel2', 'pendidikan' => 'bi-mortarboard', 'penelitian' => 'bi-journal-text', 'narasumber' => 'bi-person-video3'][$k] ?? 'bi-list' }}"></i> {{ $lbl }}</a>
+            <a href="{{ route('admin.master_evaluasi.index', ['jenis' => $k]) }}" class="{{ $jenis === $k ? 'on' : '' }}"><i class="bi {{ ['pelatihan' => 'bi-easel2', 'pendidikan' => 'bi-mortarboard', 'penelitian' => 'bi-journal-text', 'narasumber' => 'bi-person-video3', 'instansi' => 'bi-building', 'karu' => 'bi-hospital'][$k] ?? 'bi-list' }}"></i> {{ $lbl }}</a>
         @endforeach
     </div>
 

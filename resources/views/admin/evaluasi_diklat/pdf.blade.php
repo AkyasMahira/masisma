@@ -86,7 +86,7 @@
     </table>
 
     @if(!empty($grup) && count($grup) > 1)
-    <h3>IKM per {{ ['pelatihan' => 'Pelatihan', 'pendidikan' => 'Kampus / Instansi', 'penelitian' => 'Penelitian'][$jenis] ?? 'Kelompok' }}</h3>
+    <h3>IKM per {{ ['pelatihan' => 'Pelatihan', 'pendidikan' => 'Kampus / Instansi', 'penelitian' => 'Penelitian', 'instansi' => 'Instansi Mitra', 'karu' => 'Ruangan'][$jenis] ?? 'Kelompok' }}</h3>
     <table class="data">
         <thead><tr><th style="width:5%;">No</th><th>Nama</th><th style="width:13%;">Responden</th><th style="width:13%;">IKM</th><th style="width:9%;">Mutu</th></tr></thead>
         <tbody>

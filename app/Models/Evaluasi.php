@@ -8,7 +8,7 @@ class Evaluasi extends Model
 {
     protected $table = 'evaluasis';
     protected $fillable = [
-        'jenis', 'kegiatan_id', 'mou_id', 'pra_penelitian_id',
+        'jenis', 'kegiatan_id', 'mou_id', 'pra_penelitian_id', 'ruangan_id',
         'mahasiswa_id', 'nama', 'instansi', 'kontak', 'jenis_kelamin', 'pendidikan',
         'umur', 'nama_kegiatan', 'kritik', 'saran', 'nilai_ikm',
     ];
@@ -31,6 +31,11 @@ class Evaluasi extends Model
     public function praPenelitian()
     {
         return $this->belongsTo(PraPenelitian::class, 'pra_penelitian_id');
+    }
+
+    public function ruangan()
+    {
+        return $this->belongsTo(Ruangan::class, 'ruangan_id');
     }
 
     public function mahasiswa()

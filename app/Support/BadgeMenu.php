@@ -55,6 +55,8 @@ class BadgeMenu
                     'pra_penelitian' => ['pra-penelitian.index', fn ($s) => $baru(PraPenelitian::query(), $s)],
                     'surat_balasan' => ['surat-balasan.index', fn ($s) => $baru(SuratBalasan::query(), $s, 'created_at')],
                     'presentasi' => ['admin.presentasi.index', fn ($s) => $baru(Presentasi::query(), $s)],
+                    // Laporan mahasiswa: selalu jumlah yang BELUM ditindaklanjuti (status baru)
+                    'laporan_mahasiswa' => ['admin.laporan_mahasiswa.index', fn ($s) => \App\Models\LaporanMahasiswa::where('status', 'baru')->count(), true],
                 ];
 
             case 'ruangan':
@@ -80,6 +82,7 @@ class BadgeMenu
                     'mhs_magang' => ['mahasiswa.dashboard', fn ($s) => $berubah(Dispensasi::whereIn('mahasiswa_id', $mhsIds), $s)
                         + $baru(RoomSequence::whereIn('mahasiswa_id', $mhsIds), $s, 'created_at')
                         + (PesanMahasiswa::belumDibaca($mhsIds->all()) ? 1 : 0)],
+                    'mhs_lapor' => ['laporan.saya', fn ($s) => $berubah(\App\Models\LaporanMahasiswa::where('user_id', $u->id), $s)],
                     'mhs_penelitian' => ['pengajuan.detail', fn ($s) => $berubah(PraPenelitian::where('user_id', $u->id), $s)
                         + $berubah(Presentasi::where('user_id', $u->id), $s), false, ['jenis' => 'pra_penelitian']],
                 ];

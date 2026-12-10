@@ -119,14 +119,14 @@
                                           request()->is('room_sequences*') || request()->is('room_schedules*') ||
                                           request()->is('absensi*') || request()->is('admin.dispensasi*') ||
                                           request()->is('admin/master-prodi*') || request()->is('admin/evaluasi-institusi*') || request()->is('admin/absensi-manual*') || request()->is('admin/absen-wajah*') || request()->is('admin/pesan-mahasiswa*') ||
-                                          $evJenis === 'pendidikan' ||
+                                          in_array($evJenis, ['pendidikan', 'instansi', 'karu'], true) || request()->is('admin/laporan-mahasiswa*') ||
                                           request()->is('admin/laporan-penilaian*') || request()->is('rekap-rolling*');
                 @endphp
                 <div class="nav-item-dropdown animate-item">
                     <a class="nav-link {{ $isPendidikanActive ? 'active-parent' : '' }}" data-bs-toggle="collapse" href="#menuPendidikan" role="button">
                         <i class="bi bi-mortarboard"></i>
                         <span class="sidebar-text">Pendidikan</span>
-                        {{ \App\Support\BadgeMenu::html(['mahasiswa', 'dispensasi']) }}
+                        {{ \App\Support\BadgeMenu::html(['mahasiswa', 'dispensasi', 'laporan_mahasiswa']) }}
                         <i class="bi bi-chevron-down sidebar-arrow"></i>
                     </a>
                     <div class="collapse sub-menu {{ $isPendidikanActive ? 'show' : '' }}" id="menuPendidikan">
@@ -139,11 +139,14 @@
                         <a class="nav-link {{ request()->is('admin/absensi-manual*') ? 'active' : '' }}" href="{{ route('admin.absen_manual.index') }}"><span class="sidebar-text">Absensi Manual</span></a>
                         <a class="nav-link {{ request()->is('admin/absen-wajah*') ? 'active' : '' }}" href="{{ route('admin.absen_wajah') }}"><span class="sidebar-text">Absen Wajah</span></a>
                         <a class="nav-link {{ request()->is('admin/pesan-mahasiswa*') ? 'active' : '' }}" href="{{ route('admin.pesan_mahasiswa.index') }}"><span class="sidebar-text">Pesan ke Mahasiswa</span></a>
+                        <a class="nav-link {{ request()->is('admin/laporan-mahasiswa*') ? 'active' : '' }}" href="{{ route('admin.laporan_mahasiswa.index') }}"><span class="sidebar-text">Laporan Mahasiswa</span>{{ \App\Support\BadgeMenu::html('laporan_mahasiswa') }}</a>
                         <a class="nav-link {{ request()->is('admin/laporan-penilaian*') ? 'active' : '' }}" href="{{ route('admin.laporan_penilaian') }}"><span class="sidebar-text">Laporan Penilaian</span></a>
                         <a class="nav-link {{ request()->is('admin/setup-penilaian*') ? 'active' : '' }}" href="{{ route('admin.setup_penilaian') }}"><span class="sidebar-text">Setup Penilaian</span></a>
                         <a class="nav-link {{ request()->is('admin/evaluasi-institusi*') ? 'active' : '' }}" href="{{ route('admin.evaluasi_institusi') }}"><span class="sidebar-text">Evaluasi Institusi</span></a>
                         <a class="nav-link {{ $evJenis === 'pendidikan' && !request()->is('admin/master-evaluasi*') ? 'active' : '' }}" href="{{ route('admin.evaluasi.index', ['jenis' => 'pendidikan']) }}"><span class="sidebar-text">Evaluasi Pendidikan (IKM)</span></a>
                         <a class="nav-link {{ $evJenis === 'pendidikan' && request()->is('admin/master-evaluasi*') ? 'active' : '' }}" href="{{ route('admin.master_evaluasi.index', ['jenis' => 'pendidikan']) }}"><span class="sidebar-text">Master Evaluasi Pendidikan</span></a>
+                        <a class="nav-link {{ $evJenis === 'instansi' ? 'active' : '' }}" href="{{ route('admin.evaluasi.index', ['jenis' => 'instansi']) }}"><span class="sidebar-text">Evaluasi Instansi → RSUD</span></a>
+                        <a class="nav-link {{ $evJenis === 'karu' ? 'active' : '' }}" href="{{ route('admin.evaluasi.index', ['jenis' => 'karu']) }}"><span class="sidebar-text">Evaluasi Mahasiswa → Karu</span></a>
 
                     </div>
                 </div>
@@ -328,6 +331,12 @@
                 <a class="nav-link animate-item {{ request()->is('pengajuan') ? 'active' : '' }}" href="{{ route('pengajuan.index') }}">
                     <i class="bi bi-grid-1x2"></i> <span class="sidebar-text">Pengajuan</span>{{ \App\Support\BadgeMenu::html('mhs_pengajuan') }}
                 </a>
+                <a class="nav-link animate-item {{ request()->is('evaluasi-saya*') || request()->is('evaluasi-ruangan*') ? 'active' : '' }}" href="{{ route('evaluasi.mahasiswa.index') }}">
+                    <i class="bi bi-star-half"></i> <span class="sidebar-text">Evaluasi Saya</span>
+                </a>
+                <a class="nav-link animate-item {{ request()->is('lapor-diklat*') ? 'active' : '' }}" href="{{ route('laporan.saya') }}">
+                    <i class="bi bi-shield-exclamation"></i> <span class="sidebar-text">Lapor ke Diklat</span>{{ \App\Support\BadgeMenu::html('mhs_lapor') }}
+                </a>
 
                 {{-- Tampilkan Header "Aktivitas" jika salah satu menu aktif --}}
                 @if ($showMenuMagang || $showMenuPenelitian)
@@ -377,6 +386,10 @@
                 <a class="nav-link animate-item {{ request()->is('instansi/rekap') ? 'active' : '' }}" href="{{ route('instansi.rekap') }}">
                     <i class="bi bi-clipboard2-data"></i>
                     <span class="sidebar-text">Rekap & Laporan</span>
+                </a>
+                <a class="nav-link animate-item {{ request()->is('instansi/evaluasi*') ? 'active' : '' }}" href="{{ route('instansi.evaluasi.form') }}">
+                    <i class="bi bi-star-half"></i>
+                    <span class="sidebar-text">Evaluasi RSUD</span>
                 </a>
             @endif
 

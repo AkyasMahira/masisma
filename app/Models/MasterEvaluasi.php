@@ -13,7 +13,7 @@ class MasterEvaluasi extends Model
         'aktif' => 'boolean',
     ];
 
-    const JENIS = ['pelatihan' => 'Pelatihan', 'pendidikan' => 'Pendidikan', 'penelitian' => 'Penelitian', 'narasumber' => 'Narasumber'];
+    const JENIS = ['pelatihan' => 'Pelatihan', 'pendidikan' => 'Pendidikan', 'penelitian' => 'Penelitian', 'narasumber' => 'Narasumber', 'instansi' => 'Instansi Mitra', 'karu' => 'Ruangan / Karu'];
 
     public function jawaban()
     {

@@ -148,6 +148,14 @@ Route::middleware(['auth'])->group(function () {
     // Evaluasi magang (wajib sebelum unduh sertifikat)
     Route::get('/evaluasi-magang', [\App\Http\Controllers\EvaluasiController::class, 'magangForm'])->name('evaluasi.magang.form');
     Route::post('/evaluasi-magang', [\App\Http\Controllers\EvaluasiController::class, 'magangStore'])->name('evaluasi.magang.store');
+    // Evaluasi Saya (mahasiswa): layanan RSUD + tiap ruangan/karu tempat praktik
+    Route::get('/evaluasi-saya', [\App\Http\Controllers\EvaluasiController::class, 'mahasiswaIndex'])->name('evaluasi.mahasiswa.index');
+    Route::get('/evaluasi-ruangan/{mahasiswa}/{ruangan}', [\App\Http\Controllers\EvaluasiController::class, 'karuForm'])->whereNumber(['mahasiswa', 'ruangan'])->name('evaluasi.karu.form');
+    Route::post('/evaluasi-ruangan/{mahasiswa}/{ruangan}', [\App\Http\Controllers\EvaluasiController::class, 'karuStore'])->whereNumber(['mahasiswa', 'ruangan'])->name('evaluasi.karu.store')->middleware('throttle:10,1');
+    // Lapor ke Diklat (mahasiswa) — rahasia, hanya dibaca Tim Diklat
+    Route::get('/lapor-diklat', [\App\Http\Controllers\LaporanMahasiswaController::class, 'saya'])->name('laporan.saya');
+    Route::post('/lapor-diklat', [\App\Http\Controllers\LaporanMahasiswaController::class, 'store'])->name('laporan.store');
+    Route::get('/lapor-diklat/{id}/lampiran', [\App\Http\Controllers\LaporanMahasiswaController::class, 'lampiran'])->whereNumber('id')->name('laporan.lampiran');
     Route::get('/mahasiswa/{id}/rolling', [MahasiswaController::class, 'editRolling'])->name('mahasiswa.rolling.edit')->middleware('admin');
     Route::put('/mahasiswa/{id}/rolling', [MahasiswaController::class, 'updateRolling'])->name('mahasiswa.rolling.update')->middleware('admin');
     Route::get('/room-sequences/{id}/manage-shift', [ShiftScheduleController::class, 'manage'])->name('shift_schedule.manage');
@@ -308,6 +316,14 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // ---------------------------------------------------------------------
     // EVALUASI DIKLAT + IKM
     // ---------------------------------------------------------------------
+    // Laporan rahasia mahasiswa ("Lapor ke Diklat")
+    Route::prefix('admin/laporan-mahasiswa')->name('admin.laporan_mahasiswa.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\LaporanMahasiswaController::class, 'adminIndex'])->name('index');
+        Route::get('/{id}', [\App\Http\Controllers\LaporanMahasiswaController::class, 'adminShow'])->whereNumber('id')->name('show');
+        Route::put('/{id}', [\App\Http\Controllers\LaporanMahasiswaController::class, 'adminUpdate'])->whereNumber('id')->name('update');
+        Route::delete('/{id}', [\App\Http\Controllers\LaporanMahasiswaController::class, 'destroy'])->whereNumber('id')->name('destroy');
+    });
+
     Route::prefix('admin/evaluasi')->name('admin.evaluasi.')->group(function () {
         Route::get('/', [\App\Http\Controllers\EvaluasiController::class, 'index'])->name('index');
         Route::get('/export/csv', [\App\Http\Controllers\EvaluasiController::class, 'exportCsv'])->name('export.csv');
@@ -689,6 +705,9 @@ Route::middleware(['auth'])->prefix('kepala-ruangan')->name('kepala_ruangan.')->
 // =========================================================================
 Route::middleware(['auth'])->prefix('instansi')->name('instansi.')->group(function () {
     Route::get('/dashboard', [\App\Http\Controllers\InstansiController::class, 'dashboard'])->name('dashboard');
+    // Evaluasi instansi mitra terhadap RSUD (U1-U9, sekali per semester)
+    Route::get('/evaluasi', [\App\Http\Controllers\EvaluasiController::class, 'instansiForm'])->name('evaluasi.form');
+    Route::post('/evaluasi', [\App\Http\Controllers\EvaluasiController::class, 'instansiStore'])->name('evaluasi.store')->middleware('throttle:10,1');
     Route::get('/rekap', [\App\Http\Controllers\InstansiController::class, 'rekap'])->name('rekap');
     Route::get('/mou', [\App\Http\Controllers\InstansiController::class, 'mou'])->name('mou');
     Route::get('/rekap/unduh-penilaian', [\App\Http\Controllers\InstansiController::class, 'unduhPenilaian'])->name('rekap.unduh_penilaian');

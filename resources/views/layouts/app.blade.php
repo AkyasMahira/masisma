@@ -294,6 +294,7 @@
             'pesanAdmin' => \App\Support\PesanMahasiswa::belumDibaca(\App\Models\Mahasiswa::where('user_id', auth()->id())->pluck('id')->all()),
             'urlDibaca' => route('pesan_admin.dibaca'),
         ])
+        @include('partials.lapor_diklat')
     @endif
     @include('partials.asisten_chat')
     @stack('scripts')

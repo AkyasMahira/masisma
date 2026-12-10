@@ -17,10 +17,13 @@ use PDF;
  *  - pelatihan  : per kegiatan pelatihan (pertanyaan khusus per pelatihan, default dari master)
  *  - pendidikan : mahasiswa magang/PKL (syarat unduh sertifikat), rekap per bulan/tahun/kampus
  *  - penelitian : per penelitian atau keseluruhan
+ *  - instansi   : instansi mitra (akun kampus) menilai RSUD, U1-U9, satu kali per semester
+ *  - karu       : mahasiswa menilai ruangan / kepala ruangan tempat praktik, satu kali per ruangan
  */
 class EvaluasiController extends Controller
 {
-    const JENIS = ['pelatihan', 'pendidikan', 'penelitian'];
+    const JENIS = ['pelatihan', 'pendidikan', 'penelitian', 'instansi', 'karu'];
+    const GRUP_KOLOM = ['pelatihan' => 'kegiatan_id', 'pendidikan' => 'mou_id', 'penelitian' => 'pra_penelitian_id', 'instansi' => 'mou_id', 'karu' => 'ruangan_id'];
 
     /* ===================== PUBLIK ===================== */
 
@@ -156,6 +159,140 @@ class EvaluasiController extends Controller
             ->with('success', 'Terima kasih! Evaluasi tersimpan. Sertifikat Anda siap diunduh.');
     }
 
+    /* ============ EVALUASI INSTANSI MITRA -> RSUD (U1-U9, sekali per semester) ============ */
+
+    /** [awal semester berjalan, label] — Semester 1: Jan-Jun, Semester 2: Jul-Des. */
+    private function semesterIni(): array
+    {
+        $t = now();
+        $awal = $t->month <= 6 ? $t->copy()->startOfYear() : $t->copy()->setDate($t->year, 7, 1)->startOfDay();
+        return [$awal, 'Semester ' . ($t->month <= 6 ? 1 : 2) . ' ' . $t->year];
+    }
+
+    private function instansiLogin(): array
+    {
+        $u = auth()->user();
+        abort_unless($u && $u->role === 'instansi', 403, 'Halaman khusus akun instansi mitra.');
+        $mou = $u->mou_id ? Mou::find($u->mou_id) : null;
+        abort_unless($mou, 403, 'Akun instansi ini belum terhubung ke data MOU.');
+        return [$u, $mou];
+    }
+
+    public function instansiForm()
+    {
+        [$u, $mou] = $this->instansiLogin();
+        [$awal, $label] = $this->semesterIni();
+        $sudah = Evaluasi::where('jenis', 'instansi')->where('mou_id', $mou->id)->where('created_at', '>=', $awal)->latest()->first();
+
+        return view('public.evaluasi.form', [
+            'unsur'          => MasterEvaluasi::untukForm('instansi'),
+            'actionUrl'      => route('instansi.evaluasi.store'),
+            'jenis'          => 'instansi',
+            'konteks'        => ['label' => 'Instansi Mitra · ' . $label, 'nilai' => $mou->nama_instansi ?: $mou->nama_universitas],
+            'tanpaResponden' => true,
+            'kembaliUrl'     => route('instansi.dashboard'),
+            'kembaliLabel'   => 'Kembali ke Portal Instansi',
+            'selesai'        => $sudah ? 'Evaluasi ' . $label . ' sudah diisi pada ' . $sudah->created_at->translatedFormat('d F Y H:i') . '. Terima kasih! Evaluasi berikutnya dapat diisi pada semester selanjutnya.' : null,
+        ]);
+    }
+
+    public function instansiStore(Request $request)
+    {
+        [$u, $mou] = $this->instansiLogin();
+        [$awal, $label] = $this->semesterIni();
+        $unsur = MasterEvaluasi::untukForm('instansi');
+        $this->validasi($request, $unsur);
+
+        DB::transaction(function () use ($request, $unsur, $u, $mou, $awal, $label) {
+            Mou::whereKey($mou->id)->lockForUpdate()->first(); // cegah kirim ganda
+            if (Evaluasi::where('jenis', 'instansi')->where('mou_id', $mou->id)->where('created_at', '>=', $awal)->exists()) return;
+            $this->simpan($request, $unsur, [
+                'jenis' => 'instansi', 'mou_id' => $mou->id, 'nama' => $u->name,
+                'instansi' => $mou->nama_instansi ?: $mou->nama_universitas, 'kontak' => $u->email,
+                'nama_kegiatan' => 'Evaluasi Instansi ' . $label,
+            ]);
+        });
+
+        return redirect()->route('instansi.evaluasi.form')->with('success', 'Terima kasih! Evaluasi instansi Anda tersimpan.');
+    }
+
+    /* ============ EVALUASI MAHASISWA -> RUANGAN / KARU (sekali per ruangan) ============ */
+
+    /** Ruangan yang sudah/sedang ditempati mahasiswa login (semua periode magang), beserta status evaluasinya. */
+    private function ruanganMahasiswa()
+    {
+        $mhsIds = \App\Models\Mahasiswa::where('user_id', auth()->id())->pluck('id');
+        $seq = \App\Models\RoomSequence::with('ruangan:id,nm_ruangan,user_id')
+            ->whereIn('mahasiswa_id', $mhsIds)->whereNotNull('ruangan_id')
+            ->whereDate('start_date', '<=', now()->toDateString())
+            ->orderBy('start_date')->get();
+        $sudah = Evaluasi::where('jenis', 'karu')->whereIn('mahasiswa_id', $mhsIds)
+            ->get(['id', 'mahasiswa_id', 'ruangan_id', 'created_at'])
+            ->keyBy(fn ($e) => $e->mahasiswa_id . '-' . $e->ruangan_id);
+
+        return $seq->groupBy(fn ($s) => $s->mahasiswa_id . '-' . $s->ruangan_id)->map(function ($g) use ($sudah) {
+            $s = $g->first();
+            return (object) [
+                'mahasiswa_id' => $s->mahasiswa_id, 'ruangan_id' => $s->ruangan_id,
+                'nama'  => optional($s->ruangan)->nm_ruangan ?? 'Ruangan',
+                'mulai' => $g->min('start_date'), 'selesai' => $g->max('end_date'),
+                'evaluasi' => $sudah->get($s->mahasiswa_id . '-' . $s->ruangan_id),
+            ];
+        })->values();
+    }
+
+    /** Hub evaluasi mahasiswa: layanan RSUD (IKM pendidikan) + tiap ruangan praktik. */
+    public function mahasiswaIndex()
+    {
+        abort_unless(auth()->user()->role === 'user', 403);
+        $periode = \App\Models\Mahasiswa::with('mou:id,nama_instansi,nama_universitas')->where('user_id', auth()->id())
+            ->orderByDesc('id')->get(['id', 'mou_id', 'evaluasi_at', 'tanggal_mulai', 'tanggal_berakhir', 'share_token', 'nm_mahasiswa']);
+        $ruangan = $this->ruanganMahasiswa();
+        return view('evaluasi_mahasiswa.index', compact('periode', 'ruangan'));
+    }
+
+    private function cariRuanganMhs($mahasiswaId, $ruanganId)
+    {
+        $r = $this->ruanganMahasiswa()->first(fn ($x) => (int) $x->mahasiswa_id === (int) $mahasiswaId && (int) $x->ruangan_id === (int) $ruanganId);
+        abort_unless($r, 404, 'Ruangan ini tidak ada di riwayat praktik Anda.');
+        return $r;
+    }
+
+    public function karuForm($mahasiswaId, $ruanganId)
+    {
+        $r = $this->cariRuanganMhs($mahasiswaId, $ruanganId);
+        return view('public.evaluasi.form', [
+            'unsur'          => MasterEvaluasi::untukForm('karu'),
+            'actionUrl'      => route('evaluasi.karu.store', [$mahasiswaId, $ruanganId]),
+            'jenis'          => 'karu',
+            'konteks'        => ['label' => 'Ruangan Praktik', 'nilai' => $r->nama . ' · ' . \Carbon\Carbon::parse($r->mulai)->translatedFormat('d M Y') . ' – ' . \Carbon\Carbon::parse($r->selesai)->translatedFormat('d M Y')],
+            'tanpaResponden' => true,
+            'kembaliUrl'     => route('evaluasi.mahasiswa.index'),
+            'kembaliLabel'   => 'Kembali ke Evaluasi Saya',
+            'catatanAtas'    => 'Penilaian Anda dikirim ke Tim Diklat RSUD dan TIDAK ditampilkan ke kepala ruangan maupun kampus. Jawablah dengan jujur.',
+            'selesai'        => $r->evaluasi ? 'Evaluasi ruangan ' . $r->nama . ' sudah Anda isi pada ' . $r->evaluasi->created_at->translatedFormat('d F Y H:i') . '. Terima kasih!' : null,
+        ]);
+    }
+
+    public function karuStore(Request $request, $mahasiswaId, $ruanganId)
+    {
+        $r = $this->cariRuanganMhs($mahasiswaId, $ruanganId);
+        $unsur = MasterEvaluasi::untukForm('karu');
+        $this->validasi($request, $unsur);
+
+        DB::transaction(function () use ($request, $unsur, $r) {
+            $mhs = \App\Models\Mahasiswa::whereKey($r->mahasiswa_id)->lockForUpdate()->first();
+            if (Evaluasi::where('jenis', 'karu')->where('mahasiswa_id', $r->mahasiswa_id)->where('ruangan_id', $r->ruangan_id)->exists()) return;
+            $this->simpan($request, $unsur, [
+                'jenis' => 'karu', 'mahasiswa_id' => $r->mahasiswa_id, 'ruangan_id' => $r->ruangan_id, 'mou_id' => optional($mhs)->mou_id,
+                'nama' => optional($mhs)->nm_mahasiswa, 'instansi' => optional(optional($mhs)->mou)->nama_instansi ?? optional($mhs)->univ_asal,
+                'nama_kegiatan' => 'Evaluasi Ruangan ' . $r->nama,
+            ]);
+        });
+
+        return redirect()->route('evaluasi.mahasiswa.index')->with('success', 'Terima kasih! Evaluasi ruangan ' . $r->nama . ' tersimpan.');
+    }
+
     /* ---------- helper simpan ---------- */
 
     private function cekToken($jenis, $id, $token, $model)
@@ -216,6 +353,7 @@ class EvaluasiController extends Controller
         if ($request->filled('kegiatan_id'))       $q->where('kegiatan_id', $request->kegiatan_id);
         if ($request->filled('mou_id'))            $q->where('mou_id', $request->mou_id);
         if ($request->filled('pra_penelitian_id')) $q->where('pra_penelitian_id', $request->pra_penelitian_id);
+        if ($request->filled('ruangan_id'))        $q->where('ruangan_id', $request->ruangan_id);
         if ($request->filled('bulan') && preg_match('/^(\d{4})-(\d{2})$/', $request->bulan, $m)) {
             $q->whereYear('created_at', $m[1])->whereMonth('created_at', $m[2]);
         } elseif ($request->filled('tahun')) {
@@ -237,6 +375,7 @@ class EvaluasiController extends Controller
         if ($request->filled('kegiatan_id'))       $p[] = 'Pelatihan: ' . optional(Kegiatan::find($request->kegiatan_id))->nama_kegiatan;
         if ($request->filled('mou_id'))            $p[] = 'Kampus: ' . optional(Mou::find($request->mou_id))->nama_instansi;
         if ($request->filled('pra_penelitian_id')) $p[] = 'Penelitian: ' . optional(PraPenelitian::find($request->pra_penelitian_id))->judul;
+        if ($request->filled('ruangan_id'))        $p[] = 'Ruangan: ' . optional(\App\Models\Ruangan::find($request->ruangan_id))->nm_ruangan;
         if ($request->filled('bulan') && preg_match('/^(\d{4})-(\d{2})$/', $request->bulan, $m)) {
             $p[] = 'Bulan: ' . \Carbon\Carbon::create($m[1], $m[2], 1)->isoFormat('MMMM YYYY');
         } elseif ($request->filled('tahun')) {
@@ -251,12 +390,12 @@ class EvaluasiController extends Controller
         $base = $this->query($request, $jenis);
 
         $ikm = $this->hitungIkm((clone $base)->select('evaluasis.id'));
-        $evaluasi = (clone $base)->with(['kegiatan:id,nama_kegiatan', 'mou:id,nama_instansi,nama_universitas', 'praPenelitian:id,judul'])
+        $evaluasi = (clone $base)->with(['kegiatan:id,nama_kegiatan', 'mou:id,nama_instansi,nama_universitas', 'praPenelitian:id,judul', 'ruangan:id,nm_ruangan'])
             ->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
 
         // Rekap per grup (pelatihan / kampus / penelitian) dengan filter periode yang sama
-        $grupKol = ['pelatihan' => 'kegiatan_id', 'pendidikan' => 'mou_id', 'penelitian' => 'pra_penelitian_id'][$jenis];
-        $rq = $request->duplicate($request->except(['kegiatan_id', 'mou_id', 'pra_penelitian_id', 'page']));
+        $grupKol = self::GRUP_KOLOM[$jenis];
+        $rq = $request->duplicate($request->except(['kegiatan_id', 'mou_id', 'pra_penelitian_id', 'ruangan_id', 'page']));
         $grup = $this->rekapGrup($this->query($rq, $jenis), $grupKol, $jenis);
         // Tren IKM per bulan (semua tanggapan jenis ini, mengikuti filter periode)
         $tren = $this->trenBulanan($this->query($rq, $jenis));
@@ -267,9 +406,12 @@ class EvaluasiController extends Controller
         if ($jenis === 'pelatihan') {
             $opsi = Kegiatan::orderBy('tanggal_mulai', 'desc')->get(['id', 'nama_kegiatan', 'tanggal_mulai'])
                 ->mapWithKeys(function ($k) { return [$k->id => $k->nama_kegiatan . ($k->tanggal_mulai ? ' (' . \Carbon\Carbon::parse($k->tanggal_mulai)->format('d/m/Y') . ')' : '')]; });
-        } elseif ($jenis === 'pendidikan') {
-            $ids = Evaluasi::where('jenis', 'pendidikan')->whereNotNull('mou_id')->distinct()->pluck('mou_id');
+        } elseif ($jenis === 'pendidikan' || $jenis === 'instansi') {
+            $ids = Evaluasi::where('jenis', $jenis)->whereNotNull('mou_id')->distinct()->pluck('mou_id');
             $opsi = Mou::whereIn('id', $ids)->get()->mapWithKeys(function ($m) { return [$m->id => ($m->nama_instansi ?: $m->nama_universitas)]; })->sort();
+        } elseif ($jenis === 'karu') {
+            $ids = Evaluasi::where('jenis', 'karu')->whereNotNull('ruangan_id')->distinct()->pluck('ruangan_id');
+            $opsi = \App\Models\Ruangan::whereIn('id', $ids)->orderBy('nm_ruangan')->pluck('nm_ruangan', 'id');
         } else {
             $ids = Evaluasi::where('jenis', 'penelitian')->whereNotNull('pra_penelitian_id')->distinct()->pluck('pra_penelitian_id');
             $opsi = PraPenelitian::whereIn('id', $ids)->pluck('judul', 'id');
@@ -281,7 +423,7 @@ class EvaluasiController extends Controller
 
     public function show($id)
     {
-        $evaluasi = Evaluasi::with(['jawaban.unsur', 'kegiatan', 'mou', 'praPenelitian'])->findOrFail($id);
+        $evaluasi = Evaluasi::with(['jawaban.unsur', 'kegiatan', 'mou', 'praPenelitian', 'ruangan'])->findOrFail($id);
         return view('admin.evaluasi_diklat.show', compact('evaluasi'));
     }
 
@@ -296,7 +438,7 @@ class EvaluasiController extends Controller
     public function exportCsv(Request $request)
     {
         $jenis = $this->jenisDari($request);
-        $data = $this->query($request, $jenis)->with(['jawaban', 'kegiatan:id,nama_kegiatan', 'mou:id,nama_instansi,nama_universitas', 'praPenelitian:id,judul'])
+        $data = $this->query($request, $jenis)->with(['jawaban', 'kegiatan:id,nama_kegiatan', 'mou:id,nama_instansi,nama_universitas', 'praPenelitian:id,judul', 'ruangan:id,nm_ruangan'])
             ->orderBy('created_at')->get();
         $unsurIds = EvaluasiJawaban::whereIn('evaluasi_id', $data->pluck('id'))->distinct()->pluck('master_evaluasi_id');
         $unsur = MasterEvaluasi::whereIn('id', $unsurIds)->orderBy('kegiatan_id')->orderBy('urutan')->orderBy('id')->get();
@@ -307,7 +449,7 @@ class EvaluasiController extends Controller
         $callback = function () use ($unsur, $data, $jenis) {
             $out = fopen('php://output', 'w');
             fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF)); // BOM utf-8 (Excel)
-            $grupHead = ['pelatihan' => 'Pelatihan', 'pendidikan' => 'Kampus', 'penelitian' => 'Penelitian'][$jenis];
+            $grupHead = ['pelatihan' => 'Pelatihan', 'pendidikan' => 'Kampus', 'penelitian' => 'Penelitian', 'instansi' => 'Instansi', 'karu' => 'Ruangan'][$jenis];
             $head = ['No', 'Tanggal', 'Nama', 'Instansi', 'Kontak', 'JK', 'Pendidikan', 'Umur', $grupHead];
             foreach ($unsur as $u) $head[] = ($u->kode ?: ('U' . $u->id)) . ($u->kegiatan_id ? '*' : '');
             array_push($head, 'IKM Responden', 'Kritik', 'Saran');
@@ -316,7 +458,8 @@ class EvaluasiController extends Controller
             foreach ($data as $i => $ev) {
                 $byUnsur = $ev->jawaban->keyBy('master_evaluasi_id');
                 $grup = $jenis === 'pelatihan' ? (optional($ev->kegiatan)->nama_kegiatan ?: $ev->nama_kegiatan)
-                      : ($jenis === 'pendidikan' ? (optional($ev->mou)->nama_instansi ?: $ev->instansi) : optional($ev->praPenelitian)->judul);
+                      : (in_array($jenis, ['pendidikan', 'instansi'], true) ? (optional($ev->mou)->nama_instansi ?: $ev->instansi)
+                      : ($jenis === 'karu' ? optional($ev->ruangan)->nm_ruangan : optional($ev->praPenelitian)->judul));
                 $line = [$i + 1, optional($ev->created_at)->format('Y-m-d H:i'), $ev->nama, $ev->instansi, $ev->kontak,
                          $ev->jenis_kelamin, $ev->pendidikan, $ev->umur, $grup];
                 foreach ($unsur as $u) {
@@ -338,7 +481,7 @@ class EvaluasiController extends Controller
         $base = $this->query($request, $jenis);
         $ikm = $this->hitungIkm((clone $base)->select('evaluasis.id'));
         $total = (clone $base)->count();
-        $grupKol = ['pelatihan' => 'kegiatan_id', 'pendidikan' => 'mou_id', 'penelitian' => 'pra_penelitian_id'][$jenis];
+        $grupKol = self::GRUP_KOLOM[$jenis];
         $grup = $this->rekapGrup(clone $base, $grupKol, $jenis);
         $labelFilter = $this->labelFilter($request);
         $judulJenis = MasterEvaluasi::JENIS[$jenis];
@@ -428,7 +571,8 @@ class EvaluasiController extends Controller
             $nama = Kegiatan::whereIn('id', $gids)->pluck('nama_kegiatan', 'id')->all();
             $tgl = Kegiatan::whereIn('id', $gids)->pluck('tanggal_mulai', 'id')->all();
         }
-        if ($jenis === 'pendidikan') $nama = Mou::whereIn('id', $gids)->get()->mapWithKeys(function ($m) { return [$m->id => ($m->nama_instansi ?: $m->nama_universitas)]; })->all();
+        if ($jenis === 'karu') $nama = \App\Models\Ruangan::whereIn('id', $gids)->pluck('nm_ruangan', 'id')->all();
+        if ($jenis === 'pendidikan' || $jenis === 'instansi') $nama = Mou::whereIn('id', $gids)->get()->mapWithKeys(function ($m) { return [$m->id => ($m->nama_instansi ?: $m->nama_universitas)]; })->all();
         if ($jenis === 'penelitian') $nama = PraPenelitian::whereIn('id', $gids)->pluck('judul', 'id')->all();
 
         $out = [];
@@ -441,7 +585,7 @@ class EvaluasiController extends Controller
                 'responden' => (int) $j->n, 'ikm' => $ikm, 'mutu' => $ikm !== null ? $this->mutu($ikm) : '-',
                 'terakhir' => $j->terakhir,
                 'tanggal' => ($gid && isset($tgl[$gid])) ? substr((string) $tgl[$gid], 0, 10) : null,
-                'token' => ($gid && $jenis !== 'pendidikan') ? Evaluasi::token($jenis, $gid) : null,
+                'token' => ($gid && in_array($jenis, ['pelatihan', 'penelitian'], true)) ? Evaluasi::token($jenis, $gid) : null,
             ];
         }
         usort($out, function ($a, $b) { return $b['responden'] <=> $a['responden']; });

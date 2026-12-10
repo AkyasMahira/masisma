@@ -34,8 +34,11 @@
                 <div class="info-item"><div class="lbl">Jenis Evaluasi</div><div class="val">{{ \App\Models\MasterEvaluasi::JENIS[$evaluasi->jenis] ?? $evaluasi->jenis }}</div></div>
                 @if($evaluasi->jenis === 'pelatihan')
                 <div class="info-item"><div class="lbl">Pelatihan</div><div class="val">{{ optional($evaluasi->kegiatan)->nama_kegiatan ?: ($evaluasi->nama_kegiatan ?: '-') }}</div></div>
-                @elseif($evaluasi->jenis === 'pendidikan')
-                <div class="info-item"><div class="lbl">Kampus</div><div class="val">{{ optional($evaluasi->mou)->nama_instansi ?: '-' }}</div></div>
+                @elseif(in_array($evaluasi->jenis, ['pendidikan', 'instansi'], true))
+                <div class="info-item"><div class="lbl">{{ $evaluasi->jenis === 'instansi' ? 'Instansi' : 'Kampus' }}</div><div class="val">{{ optional($evaluasi->mou)->nama_instansi ?: '-' }}</div></div>
+                @elseif($evaluasi->jenis === 'karu')
+                <div class="info-item"><div class="lbl">Ruangan</div><div class="val">{{ optional($evaluasi->ruangan)->nm_ruangan ?: '-' }}</div></div>
+                <div class="info-item"><div class="lbl">Kampus</div><div class="val">{{ optional($evaluasi->mou)->nama_instansi ?: ($evaluasi->instansi ?: '-') }}</div></div>
                 @else
                 <div class="info-item"><div class="lbl">Penelitian</div><div class="val">{{ optional($evaluasi->praPenelitian)->judul ?: '-' }}</div></div>
                 @endif

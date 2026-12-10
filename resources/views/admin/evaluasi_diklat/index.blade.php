@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
 @php
-    $judulJenis = ['pelatihan' => 'Evaluasi Pelatihan', 'pendidikan' => 'Evaluasi Pendidikan', 'penelitian' => 'Evaluasi Penelitian'][$jenis];
-    $grupLabel  = ['pelatihan' => 'Pelatihan', 'pendidikan' => 'Kampus / Instansi', 'penelitian' => 'Penelitian'][$jenis];
-    $grupParam  = ['pelatihan' => 'kegiatan_id', 'pendidikan' => 'mou_id', 'penelitian' => 'pra_penelitian_id'][$jenis];
-    $ikonJenis  = ['pelatihan' => 'bi-easel2', 'pendidikan' => 'bi-mortarboard', 'penelitian' => 'bi-journal-text'][$jenis];
+    $judulJenis = ['pelatihan' => 'Evaluasi Pelatihan', 'pendidikan' => 'Evaluasi Pendidikan', 'penelitian' => 'Evaluasi Penelitian', 'instansi' => 'Evaluasi Instansi Mitra → RSUD', 'karu' => 'Evaluasi Mahasiswa → Ruangan/Karu'][$jenis];
+    $grupLabel  = ['pelatihan' => 'Pelatihan', 'pendidikan' => 'Kampus / Instansi', 'penelitian' => 'Penelitian', 'instansi' => 'Instansi Mitra', 'karu' => 'Ruangan'][$jenis];
+    $grupParam  = ['pelatihan' => 'kegiatan_id', 'pendidikan' => 'mou_id', 'penelitian' => 'pra_penelitian_id', 'instansi' => 'mou_id', 'karu' => 'ruangan_id'][$jenis];
+    $ikonJenis  = ['pelatihan' => 'bi-easel2', 'pendidikan' => 'bi-mortarboard', 'penelitian' => 'bi-journal-text', 'instansi' => 'bi-building', 'karu' => 'bi-hospital'][$jenis];
     $qs = request()->except('page');
     $mutuWarna = ['A' => '#15803d', 'B' => '#7c1316', 'C' => '#b45309', 'D' => '#b91c1c', '-' => '#94a3b8'];
 @endphp
@@ -67,6 +67,8 @@
         <a href="{{ route('admin.evaluasi.index', ['jenis' => 'pelatihan']) }}" class="{{ $jenis === 'pelatihan' ? 'on' : '' }}"><i class="bi bi-easel2"></i> Pelatihan</a>
         <a href="{{ route('admin.evaluasi.index', ['jenis' => 'pendidikan']) }}" class="{{ $jenis === 'pendidikan' ? 'on' : '' }}"><i class="bi bi-mortarboard"></i> Pendidikan</a>
         <a href="{{ route('admin.evaluasi.index', ['jenis' => 'penelitian']) }}" class="{{ $jenis === 'penelitian' ? 'on' : '' }}"><i class="bi bi-journal-text"></i> Penelitian</a>
+        <a href="{{ route('admin.evaluasi.index', ['jenis' => 'instansi']) }}" class="{{ $jenis === 'instansi' ? 'on' : '' }}"><i class="bi bi-building"></i> Instansi → RSUD</a>
+        <a href="{{ route('admin.evaluasi.index', ['jenis' => 'karu']) }}" class="{{ $jenis === 'karu' ? 'on' : '' }}"><i class="bi bi-hospital"></i> Mahasiswa → Karu</a>
     </div>
 
     @if(session('success'))<div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button class="btn-close" data-bs-dismiss="alert"></button></div>@endif
@@ -286,7 +288,11 @@
         @elseif($jenis === 'penelitian')
             <div class="px-3 py-2 small text-muted border-top"><i class="bi bi-info-circle me-1"></i>Link evaluasi tiap penelitian juga tampil di halaman detail penelitian dan di halaman presentasi peneliti.</div>
         @else
-            <div class="px-3 py-2 small text-muted border-top"><i class="bi bi-info-circle me-1"></i>Evaluasi pendidikan diisi mahasiswa magang sebelum mengunduh sertifikat.</div>
+            <div class="px-3 py-2 small text-muted border-top"><i class="bi bi-info-circle me-1"></i>
+                @if($jenis === 'instansi') Diisi akun instansi mitra dari menu <b>Evaluasi RSUD</b> di portal instansi (satu kali per semester).
+                @elseif($jenis === 'karu') Diisi mahasiswa dari menu <b>Evaluasi Saya</b>, satu kali untuk tiap ruangan praktik. Hasil tidak ditampilkan ke kepala ruangan.
+                @else Evaluasi pendidikan diisi mahasiswa magang sebelum mengunduh sertifikat. @endif
+            </div>
         @endif
     </div>
 
@@ -300,7 +306,8 @@
                 @forelse($evaluasi as $ev)
                     @php
                         $g = $jenis === 'pelatihan' ? (optional($ev->kegiatan)->nama_kegiatan ?: $ev->nama_kegiatan)
-                           : ($jenis === 'pendidikan' ? (optional($ev->mou)->nama_instansi ?: $ev->instansi) : optional($ev->praPenelitian)->judul);
+                           : (in_array($jenis, ['pendidikan', 'instansi'], true) ? (optional($ev->mou)->nama_instansi ?: $ev->instansi)
+                           : ($jenis === 'karu' ? optional($ev->ruangan)->nm_ruangan : optional($ev->praPenelitian)->judul));
                     @endphp
                     <tr>
                         <td class="small text-nowrap">{{ optional($ev->created_at)->isoFormat('D MMM YYYY') }}<div class="text-muted" style="font-size:.7rem;">{{ optional($ev->created_at)->format('H:i') }}</div></td>

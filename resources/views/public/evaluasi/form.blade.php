@@ -5,11 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @php
         $jenisForm = $jenis ?? 'pelatihan';
-        $judulForm = ['pelatihan' => 'Evaluasi Pelatihan', 'pendidikan' => 'Evaluasi Layanan Pendidikan', 'penelitian' => 'Evaluasi Layanan Penelitian'][$jenisForm] ?? 'Evaluasi Layanan';
+        $judulForm = ['pelatihan' => 'Evaluasi Pelatihan', 'pendidikan' => 'Evaluasi Layanan Pendidikan', 'penelitian' => 'Evaluasi Layanan Penelitian',
+                      'instansi' => 'Evaluasi Instansi Mitra terhadap RSUD', 'karu' => 'Evaluasi Ruangan & Kepala Ruangan'][$jenisForm] ?? 'Evaluasi Layanan';
         $descForm = [
             'pelatihan' => 'Sampaikan penilaian, kritik, dan saran Anda terhadap penyelenggaraan pelatihan RSUD Simpang Lima Gumul.',
             'pendidikan' => 'Sampaikan penilaian Anda terhadap layanan praktik/magang (pendidikan) di RSUD Simpang Lima Gumul.',
             'penelitian' => 'Sampaikan penilaian Anda terhadap layanan izin dan pelaksanaan penelitian di RSUD Simpang Lima Gumul.',
+            'instansi' => 'Sampaikan penilaian instansi Anda terhadap layanan kerja sama pendidikan (MoU, booking, praktik, pembimbingan) di RSUD Simpang Lima Gumul.',
+            'karu' => 'Sampaikan penilaian Anda terhadap bimbingan kepala ruangan/CI dan suasana praktik di ruangan ini.',
         ][$jenisForm] ?? '';
     @endphp
     <title>{{ $judulForm }} - RSUD Simpang Lima Gumul</title>
@@ -73,7 +76,7 @@
 </head>
 <body>
     <div class="form-container">
-        <a href="{{ route('landing') }}" class="back-link"><i class="fas fa-arrow-left"></i> Kembali ke Beranda</a>
+        <a href="{{ $kembaliUrl ?? route('landing') }}" class="back-link"><i class="fas fa-arrow-left"></i> {{ $kembaliLabel ?? 'Kembali ke Beranda' }}</a>
 
         <div class="header-card animate__animated animate__fadeInDown">
             <div class="header-inner">
@@ -97,6 +100,27 @@
             </div>
         @endif
 
+        @if(session('success'))
+            <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-left:5px solid #10b981; border-radius:14px; padding:14px 18px; margin-bottom:18px; color:#065f46; font-size:.92rem;">
+                <i class="fas fa-check-circle me-1"></i> {{ session('success') }}
+            </div>
+        @endif
+
+        @if(!empty($catatanAtas) && empty($selesai))
+            <div style="background:#eff6ff; border:1px solid #bfdbfe; border-left:5px solid #3b82f6; border-radius:14px; padding:14px 18px; margin-bottom:18px; color:#1e3a8a; font-size:.9rem;">
+                <i class="fas fa-user-shield me-1"></i> {{ $catatanAtas }}
+            </div>
+        @endif
+
+        @if(!empty($selesai))
+            <div class="input-card text-center" style="padding:36px 24px;">
+                <div style="width:72px;height:72px;border-radius:50%;background:#ecfdf5;color:#10b981;display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto 14px;"><i class="fas fa-check"></i></div>
+                <div style="font-weight:700;font-size:18px;margin-bottom:6px;">Evaluasi sudah diisi</div>
+                <div style="color:var(--text-muted);font-size:14px;max-width:520px;margin:0 auto 18px;">{{ $selesai }}</div>
+                <a href="{{ $kembaliUrl ?? route('landing') }}" class="btn btn-outline-secondary" style="border-radius:10px;"><i class="fas fa-arrow-left me-1"></i> {{ $kembaliLabel ?? 'Kembali' }}</a>
+            </div>
+        @else
+
         @if(!empty($gateNote))
             <div style="background:#fffbeb; border:1px solid #fde68a; border-left:5px solid #f59e0b; border-radius:14px; padding:14px 18px; margin-bottom:18px; color:#92400e; font-size:.9rem;">
                 <strong><i class="fas fa-lock me-1"></i> Wajib diisi:</strong> {{ $gateNote }}
@@ -108,6 +132,7 @@
 
             {{-- Identitas responden (pelatihan: disembunyikan, klik untuk mengisi) --}}
             @php $respLipat = ($jenis ?? '') === 'pelatihan' && !empty($konteks); @endphp
+            @if(empty($tanpaResponden))
             @if($respLipat)
             <details class="resp-toggle" {{ old('instansi') || old('kontak') || old('jenis_kelamin') || old('pendidikan') || old('umur') ? 'open' : '' }}>
                 <summary><i class="fas fa-user"></i> Data Responden <span class="opt">opsional — klik bila ingin mengisi</span><i class="fas fa-chevron-down chev"></i></summary>
@@ -158,6 +183,7 @@
             @if($respLipat)
             </details>
             @endif
+            @endif
 
             {{-- Penilaian unsur --}}
             <div class="section-title"><i class="fas fa-star-half-alt"></i> Penilaian Unsur Pelayanan</div>
@@ -195,6 +221,7 @@
 
             <button type="submit" class="btn-submit-ultra"><i class="fas fa-paper-plane me-2"></i> Kirim Evaluasi</button>
         </form>
+        @endif
     </div>
 </body>
 </html>
