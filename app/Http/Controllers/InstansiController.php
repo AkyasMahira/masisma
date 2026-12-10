@@ -890,38 +890,48 @@ class InstansiController extends Controller
             });
         }
 
-        // ===== Sorting per kolom =====
+        // ===== Dikelompokkan per kampus: yang dipaginasi adalah kampus (mou_id), bukan rincian =====
         $sort = $request->get('sort', 'prioritas');
+        if (!in_array($sort, ['prioritas', 'created', 'instansi', 'periode'], true)) $sort = 'prioritas';
         $dir  = $request->get('dir', 'desc') === 'asc' ? 'asc' : 'desc';
-        switch ($sort) {
-            case 'prioritas':
-                // Menunggu dulu (booking menunggu / pengajuan perubahan), lalu yang terbaru diajukan;
-                // rincian satu booking kampus tetap berdampingan.
-                $query->orderByRaw("CASE WHEN booking_ruangans.status = 'pending' OR booking_ruangans.perubahan_status = 'menunggu' THEN 0 WHEN booking_ruangans.status = 'approved' THEN 1 ELSE 2 END")
-                      ->orderBy('booking_ruangans.created_at', $dir)
-                      ->orderBy('booking_ruangans.grup_id')->orderBy('booking_ruangans.id');
-                break;
-            case 'instansi':
-                $query->leftJoin('mous', 'mous.id', '=', 'booking_ruangans.mou_id')
-                      ->orderByRaw('COALESCE(mous.nama_instansi, mous.nama_universitas) ' . $dir);
-                break;
-            case 'ruangan':
-                $query->leftJoin('ruangans', 'ruangans.id', '=', 'booking_ruangans.ruangan_id')
-                      ->orderBy('ruangans.nm_ruangan', $dir);
-                break;
-            case 'kuota':    $query->orderBy('jumlah_peserta', $dir); break;
-            case 'peserta':  $query->orderBy('pesertas_count', $dir); break;
-            case 'periode':  $query->orderBy('tanggal_mulai', $dir); break;
-            case 'status':   $query->orderBy('status', $dir); break;
-            default:         $query->orderBy('booking_ruangans.created_at', $dir); $sort = 'created';
-        }
 
-        $bookings = $query->paginate(15)->withQueryString();
+        $kampusQ = (clone $query)->reorder()->setEagerLoads([])
+            ->leftJoin('mous', 'mous.id', '=', 'booking_ruangans.mou_id')
+            ->select('booking_ruangans.mou_id')
+            ->selectRaw("SUM(booking_ruangans.status = 'pending' OR booking_ruangans.perubahan_status = 'menunggu') AS n_tunggu")
+            ->selectRaw('MAX(booking_ruangans.created_at) AS terakhir')
+            ->selectRaw('MIN(booking_ruangans.tanggal_mulai) AS mulai_awal')
+            ->selectRaw('MAX(COALESCE(mous.nama_instansi, mous.nama_universitas)) AS nama_kampus')
+            ->groupBy('booking_ruangans.mou_id');
+        switch ($sort) {
+            case 'instansi': $kampusQ->orderBy('nama_kampus', $dir); break;
+            case 'created':  $kampusQ->orderBy('terakhir', $dir); break;
+            case 'periode':  $kampusQ->orderBy('mulai_awal', $dir); break;
+            default:         $kampusQ->orderByRaw('n_tunggu > 0 DESC')->orderBy('terakhir', $dir); // menunggu dulu
+        }
+        $kampus = $kampusQ->orderBy('booking_ruangans.mou_id')->paginate(8)->withQueryString();
+
+        $mouIds = $kampus->getCollection()->pluck('mou_id');
+        $rincian = $mouIds->isEmpty() ? collect() : (clone $query)
+            ->where(function ($w) use ($mouIds) {
+                $w->whereIn('mou_id', $mouIds->filter()->all());
+                if ($mouIds->contains(null)) $w->orWhereNull('mou_id');
+            })
+            ->orderByRaw('COALESCE(booking_ruangans.grup_id, 0) DESC')
+            ->orderBy('booking_ruangans.tanggal_mulai')->orderBy('booking_ruangans.id')
+            ->get();
+        // kampus -> booking (grup / tunggal) -> rincian; booking yang masih menunggu tampil di atas
+        $perKampus = $rincian->groupBy(fn ($b) => (int) $b->mou_id)->map(function ($rs) {
+            return $rs->groupBy(fn ($b) => $b->grup_id ? 'g' . $b->grup_id : 'b' . $b->id)
+                ->sortBy(fn ($g) => [$g->contains(fn ($b) => $b->status === 'pending' || $b->perubahan_status === 'menunggu') ? 0 : 1, -optional($g->max('created_at'))->timestamp]);
+        });
+        $bookings = $rincian; // dipakai _preview & mhsMap
+
         $jmlPending = BookingRuangan::where('status', 'pending')->count();
         $jmlPerubahan = BookingRuangan::where('perubahan_status', 'menunggu')->count();
-        $mhsMap = $this->mahasiswaPerBooking($bookings->getCollection());
+        $mhsMap = $this->mahasiswaPerBooking($rincian);
         // Per induk: jumlah rincian & yang masih menunggu (untuk tombol "Setujui semua rincian")
-        $grupIds = $bookings->getCollection()->pluck('grup_id')->filter()->unique();
+        $grupIds = $rincian->pluck('grup_id')->filter()->unique();
         $infoGrup = $grupIds->isEmpty() ? collect() : BookingRuangan::whereIn('grup_id', $grupIds)
             ->selectRaw("grup_id, COUNT(*) AS n, SUM(status = 'pending') AS pending, SUM(CASE WHEN status != 'rejected' THEN jumlah_peserta ELSE 0 END) AS dirinci")
             ->groupBy('grup_id')->get()->keyBy('grup_id');
@@ -930,7 +940,7 @@ class InstansiController extends Controller
         $jenjangOptions = BookingRuangan::whereNotNull('jenjang')->where('jenjang', '!=', '')
             ->distinct()->orderBy('jenjang')->pluck('jenjang');
 
-        return view('admin.booking.index', compact('bookings', 'jmlPending', 'jmlPerubahan', 'infoGrup', 'ruanganOptions', 'jenjangOptions', 'sort', 'dir', 'mhsMap'));
+        return view('admin.booking.index', compact('bookings', 'kampus', 'perKampus', 'jmlPending', 'jmlPerubahan', 'infoGrup', 'ruanganOptions', 'jenjangOptions', 'sort', 'dir', 'mhsMap'));
     }
 
     public function adminApprove(Request $request, $id)

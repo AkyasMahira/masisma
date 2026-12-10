@@ -88,6 +88,69 @@
     .ps-table th { background:#f1f3f5; color:#475569; font-size:.68rem; text-transform:uppercase; letter-spacing:.3px; border:none; padding:7px 10px; }
     .ps-table td { padding:7px 10px; vertical-align:middle; }
 
+    /* ===== Kelompok per kampus ===== */
+    .btn-mini { border:1px solid #e5e7eb; background:#fff; color:#64748b; border-radius:8px; font-size:.74rem; font-weight:700; padding:4px 10px; display:inline-flex; align-items:center; gap:5px; }
+    .btn-mini:hover { background:var(--maroon-subtle); color:var(--maroon); }
+    .kp-list { padding:0 16px 8px; }
+    .kp-card { border:1px solid #eef2f7; border-radius:14px; margin-bottom:12px; background:#fff; overflow:hidden; box-shadow:0 2px 10px rgba(15,23,42,.03); }
+    .kp-card.kp-tunggu { border-color:#fde68a; box-shadow:0 4px 16px rgba(245,158,11,.10); }
+    .kp-head { width:100%; display:flex; align-items:center; gap:12px; padding:13px 16px; background:#fff; border:none; text-align:left; }
+    .kp-card.kp-tunggu .kp-head { background:linear-gradient(90deg,#fffbeb,#fff 70%); }
+    .kp-ic { width:40px; height:40px; border-radius:12px; background:var(--maroon-subtle); color:var(--maroon); display:flex; align-items:center; justify-content:center; font-size:1.15rem; flex-shrink:0; }
+    .kp-tunggu .kp-ic { background:#fef3c7; color:#b45309; }
+    .kp-nm { flex:1; min-width:0; }
+    .kp-nm b { display:block; font-size:.98rem; color:#1f2937; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .kp-nm small { color:#64748b; font-size:.76rem; font-weight:600; }
+    .kp-st { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+    .kp-chev { color:#94a3b8; font-size:1rem; }
+    .kp-head[aria-expanded="true"] .kp-chev { transform:rotate(180deg); }
+    .kp-body { border-top:1px solid #f1f3f5; background:#fafbfc; }
+    .kp-body > .bgk:first-child { margin-top:12px; }
+    .bgk { margin:0 12px 12px; background:#fff; border:1px solid #eef2f7; border-left:4px solid #cbd5e1; border-radius:12px; overflow:hidden; }
+    .bgk-pending { border-left-color:#f59e0b; } .bgk-approved { border-left-color:#16a34a; } .bgk-rejected { border-left-color:#dc2626; }
+    .bgk-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:10px 12px; border-bottom:1px solid #f1f5f9; }
+    .bgk-tt { min-width:0; flex:1; }
+    .bgk-no { font-weight:800; color:#1f2937; font-size:.88rem; display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+    .bgk-no > i { color:var(--maroon); }
+    .bgk-meta { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:.75rem; color:#64748b; margin-top:3px; }
+    .bgk-meta i { margin-right:4px; color:#94a3b8; }
+    .bgk-aksi { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+    .btn-ok, .btn-pv2 { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; border-radius:9px; font-weight:700; font-size:.78rem; padding:6px 12px; line-height:1.2; }
+    .btn-ok { background:#16a34a; color:#fff; border:none; box-shadow:0 3px 10px rgba(22,163,74,.25); }
+    .btn-ok:hover { background:#15803d; }
+    .btn-pv2 { background:#fff; color:#0f766e; border:1px solid #cdeae6; }
+    .btn-pv2:hover { background:#f0fdfa; }
+    .rc { border-bottom:1px solid #f1f5f9; }
+    .rc:last-child { border-bottom:none; }
+    .rc-row { display:grid; grid-template-columns:10px minmax(110px,170px) minmax(0,1fr) 150px 92px 92px 74px; gap:10px; align-items:center; padding:8px 12px; }
+    .rc-dot { width:9px; height:9px; border-radius:50%; background:#cbd5e1; }
+    .rc-dot.st-pending { background:#f59e0b; } .rc-dot.st-approved { background:#16a34a; } .rc-dot.st-rejected { background:#dc2626; }
+    .rc-pr { font-size:.78rem; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .rc-per { font-size:.76rem; color:#475569; white-space:nowrap; }
+    .rc-per .fase { display:table; margin:2px 0 0; }
+    .rc-org { font-size:.76rem; color:#64748b; white-space:nowrap; }
+    .rc-org b { color:var(--maroon); font-size:.9rem; }
+    .rc-org small { display:block; font-size:.64rem; color:#94a3b8; font-weight:600; }
+    .rc-org small.ok { color:#15803d; }
+    .rc-aksi { display:flex; gap:5px; justify-content:flex-end; }
+    .ic-ok { color:#16a34a; border-color:#bbf7d0; background:#f0fdf4; }
+    .ic-ok:hover { background:#16a34a; color:#fff; border-color:#16a34a; }
+    @media (max-width: 1280px) {
+        .rc-row { grid-template-columns:10px minmax(0,1fr) auto auto; row-gap:3px; column-gap:12px; }
+        .rc-dot { grid-row:1 / span 3; align-self:start; margin-top:8px; }
+        .rc-row > .bl-room { grid-column:2; grid-row:1; justify-self:start; }
+        .rc-pr { grid-column:2; grid-row:2; }
+        .rc-per { grid-column:2; grid-row:3; }
+        .rc-per .fase { display:inline-block; margin:0 0 0 6px; }
+        .rc-org { grid-column:3; grid-row:1 / span 2; text-align:right; }
+        .rc-st { grid-column:3; grid-row:3; text-align:right; }
+        .rc-aksi { grid-column:4; grid-row:1 / span 3; align-self:center; }
+    }
+    @media (max-width: 992px) {
+        .kp-head { flex-wrap:wrap; }
+        .kp-st { width:100%; justify-content:flex-start; order:3; }
+    }
+
     @media (max-width: 992px) {
         .bl-row { grid-template-columns: 4px minmax(0,1fr) auto; row-gap:6px; }
         .bl-bar { grid-row:1 / span 4; }
@@ -102,7 +165,7 @@
     <div class="hero d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
             <h4><i class="bi bi-calendar-check me-2"></i>Booking Ruangan Instansi</h4>
-            <p>Permintaan kuota ruangan dari instansi mitra · {{ $bookings->total() }} booking</p>
+            <p>Permintaan kuota ruangan dari instansi mitra · {{ $kampus->total() }} kampus</p>
         </div>
         <div class="d-flex align-items-center gap-2">
             <span class="wait-pill"><i class="bi bi-hourglass-split me-1"></i>{{ $jmlPending }} menunggu</span>
@@ -183,9 +246,13 @@
 
     <div class="panel">
         {{-- TOOLBAR --}}
-        @php $sortOpts = ['prioritas'=>'Menunggu dulu','created'=>'Tanggal diajukan','instansi'=>'Instansi','ruangan'=>'Ruangan','kuota'=>'Kuota','periode'=>'Periode','status'=>'Status']; @endphp
+        @php $sortOpts = ['prioritas'=>'Menunggu dulu','created'=>'Terakhir diajukan','instansi'=>'Nama kampus','periode'=>'Periode mulai']; @endphp
         <div class="toolbar">
-            <span class="text-muted small fw-semibold"><i class="bi bi-list-ul me-1"></i>{{ $bookings->firstItem() ?? 0 }}–{{ $bookings->lastItem() ?? 0 }} dari {{ $bookings->total() }} booking</span>
+            <span class="text-muted small fw-semibold"><i class="bi bi-buildings me-1"></i>{{ $kampus->total() }} kampus · {{ $bookings->count() }} rincian di halaman ini</span>
+            <span class="d-inline-flex gap-1">
+                <button type="button" class="btn-mini" data-kp-semua="buka"><i class="bi bi-arrows-expand"></i> Buka semua</button>
+                <button type="button" class="btn-mini" data-kp-semua="tutup"><i class="bi bi-arrows-collapse"></i> Tutup semua</button>
+            </span>
             <div class="sort-mini">
                 <span class="text-muted small fw-semibold">Urutkan</span>
                 <select onchange="location.href=this.value">
@@ -199,195 +266,136 @@
             </div>
         </div>
 
-        <div class="bl-list">
-            @php $palette = ['#7c1316','#a3191d','#b45309','#92400e','#c2410c','#a16207','#475569','#374151','#be123c','#78350f']; @endphp
-            @forelse($bookings as $b)
+        <div class="kp-list">
             @php
-                $isImpor = \Illuminate\Support\Str::contains((string)$b->keterangan, '[IMPOR-MAPPING]');
-                $ketBersih = trim(str_replace('[IMPOR-MAPPING]', '', (string)$b->keterangan));
-                $rclr = $b->status === 'pending' ? '#f59e0b' : ($b->status === 'rejected' ? '#dc2626' : $palette[($b->ruangan_id ?? 0) % count($palette)]);
-                $pr = \App\Http\Controllers\InstansiController::prodiLabel($b);
-                $m = optional($b->tanggal_mulai); $s = optional($b->tanggal_selesai); $tdy = now()->startOfDay();
-                $fase = (!$b->tanggal_mulai || !$b->tanggal_selesai) ? null : ($s->lt($tdy) ? ['Selesai','selesai'] : ($m->gt($tdy) ? ['Akan Datang','akan'] : ['Berjalan','berjalan']));
-                $mhs = $mhsMap[$b->id] ?? [];
-                $terisi = $b->pesertas->count();
-                $namaInstansi = optional($b->mou)->nama_instansi ?? optional($b->mou)->nama_universitas ?? '-';
-                $namaRuangan = optional($b->ruangan)->nm_ruangan ?? '-';
+                $palette = ['#7c1316','#a3191d','#b45309','#92400e','#c2410c','#a16207','#475569','#374151','#be123c','#78350f'];
+                $stLbl = ['pending'=>'Menunggu','approved'=>'Disetujui','rejected'=>'Ditolak'];
+                $bukaSemua = $kampus->total() <= 3 || request()->filled('q');
             @endphp
-            <div class="bl-item">
-                <div class="bl-row">
-                    <span class="bl-bar" style="background:{{ $rclr }};"></span>
-                    <div style="min-width:0;">
-                        <div class="bl-ins">{{ $namaInstansi }}@if($isImpor)<span class="imp" title="Dari impor mapping manual">IMPOR</span>@endif</div>
-                        <div class="bl-sub">{{ $pr ?: '-' }}
-                            @if($b->grup)
-                                @php $ig = $infoGrup[$b->grup_id] ?? null; @endphp
-                                · <span class="gr-tag" title="Satu booking kampus berisi beberapa rincian prodi">Booking #{{ $b->grup_id }} · {{ $ig->n ?? 1 }} rincian · {{ (int) ($ig->dirinci ?? 0) }}/{{ $b->grup->total_peserta }} org · {{ $b->grup->tanggal_mulai->format('d/m') }}–{{ $b->grup->tanggal_selesai->format('d/m/y') }}</span>
-                            @endif
-                        </div>
-                        @if($b->adaPerubahanMenunggu())<span class="pill mt-1" style="background:#e0f2fe;color:#075985;"><i class="bi bi-pencil-square me-1"></i>Perubahan diajukan kampus</span>@endif
-                    </div>
-                    <div class="bl-c-room" style="min-width:0;">
-                        <span class="bl-room"><i style="background:{{ $palette[($b->ruangan_id ?? 0) % count($palette)] }};"></i>{{ $namaRuangan }}</span>
-                    </div>
-                    <div class="bl-c-per">
-                        <div class="bl-per">{{ $b->tanggal_mulai ? $m->format('d M') : '-' }} – {{ $b->tanggal_selesai ? $s->format('d M y') : '-' }}</div>
-                        @if($fase)<span class="fase fase-{{ $fase[1] }}">{{ $fase[0] }}</span>@endif
-                    </div>
-                    <div class="bl-ppl">
-                        <b>{{ $b->jumlah_peserta }}</b> <span class="text-muted small">org</span>
-                        <small class="{{ count($mhs) ? 'ok' : '' }}">@if(count($mhs))<i class="bi bi-person-check"></i> {{ count($mhs) }} tercatat @else belum tercatat @endif</small>
-                    </div>
-                    <div class="bl-c-st text-lg-center"><span class="pill b-{{ $b->status }}">{{ ['pending'=>'Menunggu','approved'=>'Disetujui','rejected'=>'Ditolak'][$b->status] ?? $b->status }}</span>
-                        <span class="bl-tgl" title="Tanggal diajukan">@if($b->created_at)<i class="bi bi-send me-1"></i>{{ $b->created_at->translatedFormat('d M y, H:i') }}@endif</span></div>
-                    <div class="bl-aksi">
-                        @if($b->status === 'pending')
-                            <form action="{{ route('admin.booking.approve', $b->id) }}" method="POST" onsubmit="return confirm('Setujui rincian ini?');">
-                                @csrf<button class="btn-acc" title="Setujui rincian ini"><i class="bi bi-check-lg"></i></button>
-                            </form>
-                            @if($b->grup_id && (int) (($infoGrup[$b->grup_id]->pending ?? 0)) > 1)
-                                <form action="{{ route('admin.booking.grup.approve', $b->grup_id) }}" method="POST" onsubmit="return confirm('Setujui semua {{ (int) $infoGrup[$b->grup_id]->pending }} rincian yang menunggu di booking #{{ $b->grup_id }}? Kuota tiap rincian dicek.');">
-                                    @csrf<button class="btn-acc" style="width:auto;padding:0 8px;" title="Setujui semua rincian booking ini"><i class="bi bi-check-all"></i> {{ (int) $infoGrup[$b->grup_id]->pending }}</button>
-                                </form>
-                            @endif
-                        @endif
-                        <button type="button" class="ic-btn btn-pv" data-pv="{{ $b->id }}" title="Preview data yang dikirim"><i class="bi bi-eye"></i></button>
-                        <button class="ic-btn" data-bs-toggle="collapse" data-bs-target="#dw-{{ $b->id }}" aria-expanded="false" title="Detail & aksi"><i class="bi bi-chevron-down chev"></i></button>
-                    </div>
-                </div>
+            @forelse($kampus as $kp)
+            @php
+                $grups = $perKampus[(int) $kp->mou_id] ?? collect();
+                $semua = $grups->flatten(1);
+                if ($semua->isEmpty()) continue;
+                $mou0 = optional($semua->first()->mou);
+                $namaInstansi = $mou0->nama_instansi ?: ($mou0->nama_universitas ?: '-');
+                $kTunggu = $semua->where('status', 'pending')->count();
+                $kUbah = $semua->filter(fn ($x) => $x->adaPerubahanMenunggu())->count();
+                $kBkTunggu = $grups->filter(fn ($rs) => $rs->contains('status', 'pending'))->count();
+                $kOrg = $semua->where('status', '!=', 'rejected')->sum('jumlah_peserta');
+                $kRuang = $semua->pluck('ruangan_id')->filter()->unique()->count();
+                $buka = $bukaSemua || $kTunggu || $kUbah;
+                $kid = 'kp-' . (int) $kp->mou_id;
+            @endphp
+            <div class="kp-card {{ $kTunggu || $kUbah ? 'kp-tunggu' : '' }}">
+                <button type="button" class="kp-head" data-bs-toggle="collapse" data-bs-target="#{{ $kid }}" aria-expanded="{{ $buka ? 'true' : 'false' }}">
+                    <span class="kp-ic"><i class="bi bi-building"></i></span>
+                    <span class="kp-nm">
+                        <b>{{ $namaInstansi }}</b>
+                        <small>{{ $grups->count() }} booking · {{ $semua->count() }} rincian · {{ $kRuang }} ruangan · {{ $kOrg }} org</small>
+                    </span>
+                    <span class="kp-st">
+                        @if($kTunggu)<span class="pill b-pending"><i class="bi bi-hourglass-split me-1"></i>{{ $kBkTunggu }} booking menunggu</span>@endif
+                        @if($kUbah)<span class="pill" style="background:#e0f2fe;color:#075985;"><i class="bi bi-pencil-square me-1"></i>{{ $kUbah }} perubahan</span>@endif
+                        @if(!$kTunggu && !$kUbah)<span class="pill b-approved"><i class="bi bi-check2-circle me-1"></i>Tidak ada yang menunggu</span>@endif
+                    </span>
+                    <i class="bi bi-chevron-down chev kp-chev"></i>
+                </button>
 
-                @include('admin.booking._preview', ['b' => $b, 'namaInstansi' => $namaInstansi, 'ig' => $b->grup_id ? ($infoGrup[$b->grup_id] ?? null) : null])
-
-                {{-- DRAWER --}}
-                <div class="collapse dw" id="dw-{{ $b->id }}">
-                    <div class="dw-in">
-                        <div class="dw-grid">
-                            <div>
-                                <div class="dw-lbl"><i class="bi bi-people-fill"></i>Mahasiswa di ruangan ini <span class="c">{{ count($mhs) }}</span></div>
-                                @if(count($mhs))
-                                    <div class="dw-box py-1">
-                                        @foreach($mhs as $x)
-                                        <div class="mh-row">
-                                            <div class="mh-av">{{ strtoupper(collect(preg_split('/\s+/', trim((string)$x['nama'])))->take(2)->map(function ($w) { return mb_substr($w, 0, 1); })->implode('')) }}</div>
-                                            <div class="mh-tx"><b>{{ $x['nama'] }}</b><small>{{ $x['prodi'] ?: '-' }}{{ $x['mulai'] ? ' · '.$x['mulai'].' – '.$x['selesai'] : '' }}</small></div>
-                                            <span class="mh-st {{ $x['status'] }}">{{ ucfirst($x['status'] ?: '-') }}</span>
-                                        </div>
-                                        @endforeach
-                                    </div>
-                                @else
-                                    <div class="md-empty"><i class="bi bi-person-dash me-1"></i>Belum ada mahasiswa dari instansi ini yang tercatat di ruangan ini pada periode tersebut.</div>
-                                @endif
-                            </div>
-
-                            <div>
-                                <div class="dw-lbl"><i class="bi bi-info-circle"></i>Detail &amp; aksi</div>
-                                <div class="dw-box mini-form">
-                                    <div class="dw-ket mb-2">
-                                        <div><i class="bi bi-calendar3 me-1 text-muted"></i>{{ $b->tanggal_mulai ? $m->format('d/m/Y') : '-' }} – {{ $b->tanggal_selesai ? $s->format('d/m/Y') : '-' }}</div>
-                                        @if($ketBersih)<div class="mt-1 text-muted" style="font-size:.78rem;"><i class="bi bi-chat-left-text me-1"></i>{{ $ketBersih }}</div>@endif
-                                        @if($b->status==='rejected' && $b->catatan_admin)<div class="mt-1 text-danger" style="font-size:.78rem;"><i class="bi bi-x-circle me-1"></i>{{ $b->catatan_admin }}</div>@endif
-                                    </div>
-
-                                    @if($b->adaPerubahanMenunggu())
-                                        @php $pj = $b->perubahan_json; $rBaru = \App\Models\Ruangan::find($pj['ruangan_id'] ?? 0); @endphp
-                                        <div class="mb-2 p-2" style="background:#f0f9ff;border-radius:10px;font-size:.8rem;">
-                                            <div class="fw-bold mb-1" style="color:#075985;"><i class="bi bi-pencil-square me-1"></i>Pengajuan perubahan dari kampus</div>
-                                            <div>Sekarang: <b>{{ $b->jumlah_peserta }} org</b> · {{ $namaRuangan }} · {{ $m->format('d/m') }}–{{ $s->format('d/m/Y') }}</div>
-                                            <div>Diajukan: <b>{{ $pj['jumlah_peserta'] }} org</b> · {{ optional($rBaru)->nm_ruangan }} · {{ \Carbon\Carbon::parse($pj['tanggal_mulai'])->format('d/m') }}–{{ \Carbon\Carbon::parse($pj['tanggal_selesai'])->format('d/m/Y') }}</div>
-                                            @if(!empty($pj['total_baru']))<div class="text-muted">Total booking ikut naik menjadi {{ $pj['total_baru'] }} orang.</div>@endif
-                                            @if(!empty($pj['alasan']))<div class="text-muted">Alasan: {{ $pj['alasan'] }}</div>@endif
-                                            <div class="text-muted">Saat disetujui, jatah lama rincian ini dilepas lalu kuota dicek ulang. Peserta terdaftar: {{ $terisi }}.</div>
-                                            <div class="d-flex gap-2 mt-2 flex-wrap">
-                                                <form action="{{ route('admin.booking.perubahan.setujui', $b->id) }}" method="POST">@csrf<button class="btn btn-sm btn-success fw-semibold"><i class="bi bi-check-lg me-1"></i>Setujui perubahan</button></form>
-                                                <form action="{{ route('admin.booking.perubahan.tolak', $b->id) }}" method="POST" class="d-flex gap-1">@csrf
-                                                    <input type="text" name="catatan" class="form-control form-control-sm" placeholder="Alasan tolak..." required>
-                                                    <button class="btn btn-sm btn-outline-danger">Tolak</button>
-                                                </form>
-                                            </div>
-                                        </div>
-                                    @endif
-                                    @if($b->status === 'pending')
-                                        <form action="{{ route('admin.booking.approve', $b->id) }}" method="POST" class="mb-2">
-                                            @csrf
-                                            <label class="small fw-semibold mb-1">Setujui — batas pengisian peserta <span class="text-muted">(opsional)</span></label>
-                                            <div class="input-group input-group-sm">
-                                                <input type="date" name="batas_pengisian" class="form-control">
-                                                <button class="btn btn-success fw-semibold"><i class="bi bi-check-lg me-1"></i>Setujui</button>
-                                            </div>
-                                        </form>
-                                        <form action="{{ route('admin.booking.reject', $b->id) }}" method="POST" class="mb-2">
-                                            @csrf
-                                            <label class="small fw-semibold mb-1">Tolak — alasan</label>
-                                            <div class="input-group input-group-sm">
-                                                <input type="text" name="catatan_admin" class="form-control" placeholder="Alasan penolakan..." required>
-                                                <button class="btn btn-outline-danger fw-semibold">Tolak</button>
-                                            </div>
-                                        </form>
-                                    @elseif($b->status === 'approved')
-                                        <form action="{{ route('admin.booking.batas', $b->id) }}" method="POST" class="mb-2">
-                                            @csrf
-                                            <label class="small fw-semibold mb-1">Batas pengisian peserta <span class="text-muted">(saat ini: {{ optional($b->batas_pengisian)->format('d/m/Y') ?: 'tidak dibatasi' }})</span></label>
-                                            <div class="input-group input-group-sm">
-                                                <input type="date" name="batas_pengisian" class="form-control" value="{{ optional($b->batas_pengisian)->format('Y-m-d') }}">
-                                                <button class="btn btn-outline-dark fw-semibold">Simpan</button>
-                                            </div>
-                                        </form>
-                                    @endif
-
-                                    <div class="d-flex gap-2 pt-1">
-                                        <a href="{{ route('admin.booking.edit', $b->id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit</a>
-                                        <form action="{{ route('admin.booking.destroy', $b->id) }}" method="POST" onsubmit="return confirm('Hapus booking ini beserta daftar pesertanya?');">
-                                            @csrf @method('DELETE')
-                                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Hapus</button>
-                                        </form>
-                                    </div>
+                <div class="collapse kp-body {{ $buka ? 'show' : '' }}" id="{{ $kid }}">
+                    @foreach($grups as $rs)
+                    @php
+                        $b0 = $rs->first(); $g = $b0->grup;
+                        $ig = $g ? ($infoGrup[$g->id] ?? null) : null;
+                        $gPending = $g ? (int) ($ig->pending ?? 0) : ($b0->status === 'pending' ? 1 : 0);
+                        $gMulai = $g ? $g->tanggal_mulai : $b0->tanggal_mulai;
+                        $gSelesai = $g ? $g->tanggal_selesai : $b0->tanggal_selesai;
+                        $gDiajukan = $g->created_at ?? $b0->created_at;
+                        $gIsImpor = $rs->contains(fn ($x) => \Illuminate\Support\Str::contains((string) $x->keterangan, '[IMPOR-MAPPING]'));
+                        $gSt = $gPending ? 'pending' : ($rs->every(fn ($x) => $x->status === 'rejected') ? 'rejected' : 'approved');
+                        $gProdi = $rs->map(fn ($x) => trim((string) $x->prodi))->filter()->unique()->implode(', ');
+                    @endphp
+                    <div class="bgk bgk-{{ $gSt }}">
+                        <div class="bgk-head">
+                            <div class="bgk-tt">
+                                <div class="bgk-no">
+                                    <i class="bi bi-journal-bookmark-fill"></i>{{ $g ? 'Booking #' . $g->id : 'Booking tunggal' }}
+                                    <span class="pill b-{{ $gSt }}">{{ $gPending ? $gPending . ' rincian menunggu' : $stLbl[$gSt] }}</span>
+                                    @if($gIsImpor)<span class="imp" title="Dari impor mapping manual">IMPOR</span>@endif
+                                </div>
+                                <div class="bgk-meta">
+                                    <span><i class="bi bi-mortarboard"></i>{{ $gProdi ?: '-' }}</span>
+                                    <span><i class="bi bi-calendar-range"></i>{{ $gMulai ? $gMulai->format('d M') : '-' }} – {{ $gSelesai ? $gSelesai->format('d M Y') : '-' }}</span>
+                                    <span><i class="bi bi-people"></i>@if($g){{ (int) ($ig->dirinci ?? 0) }}/{{ $g->total_peserta }}@else{{ $b0->jumlah_peserta }}@endif org</span>
+                                    <span><i class="bi bi-list-check"></i>{{ $g ? (int) ($ig->n ?? $rs->count()) : 1 }} rincian</span>
+                                    @if($gDiajukan)<span><i class="bi bi-send"></i>{{ $gDiajukan->translatedFormat('d M y, H:i') }}</span>@endif
                                 </div>
                             </div>
-                        </div>
-
-                        @if($terisi)
-                        <div class="mt-3">
-                            <div class="dw-lbl"><i class="bi bi-person-lines-fill"></i>Peserta didaftarkan instansi <span class="c">{{ $terisi }}</span></div>
-                            <div class="table-responsive dw-box p-0">
-                                <table class="table table-sm ps-table align-middle mb-0">
-                                    <thead><tr><th>No</th><th>Nama</th><th>NIM</th><th>Prodi</th><th>JK</th><th>No. HP</th><th class="text-center">Status</th><th class="text-center">Aksi (ACC → akun mahasiswa)</th></tr></thead>
-                                    <tbody>
-                                        @foreach($b->pesertas as $i => $p)
-                                        <tr>
-                                            <td>{{ $i+1 }}</td><td>{{ $p->nama }}</td><td>{{ $p->nim ?: '-' }}</td><td>{{ $p->prodi ?: '-' }}</td><td>{{ $p->jenis_kelamin ?: '-' }}</td><td>{{ $p->no_hp ?: '-' }}</td>
-                                            <td class="text-center"><span class="pill b-{{ $p->status ?? 'pending' }}">{{ ['pending'=>'Menunggu','approved'=>'Jadi Mahasiswa','rejected'=>'Ditolak'][$p->status ?? 'pending'] ?? $p->status }}</span></td>
-                                            <td class="text-center">
-                                                @if(($p->status ?? 'pending') === 'pending')
-                                                    <form action="{{ route('admin.booking.peserta.approve', $p->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Setujui & buat akun mahasiswa untuk {{ $p->nama }}?');">
-                                                        @csrf<button class="btn btn-sm btn-success"><i class="bi bi-person-check"></i> ACC</button>
-                                                    </form>
-                                                    <button class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#rejp-{{ $p->id }}"><i class="bi bi-x-lg"></i></button>
-                                                    <div class="collapse mt-1 text-start" id="rejp-{{ $p->id }}">
-                                                        <form action="{{ route('admin.booking.peserta.reject', $p->id) }}" method="POST">
-                                                            @csrf
-                                                            <textarea name="catatan_admin" class="form-control form-control-sm mb-1" rows="1" placeholder="Alasan..." required></textarea>
-                                                            <button class="btn btn-sm btn-danger w-100">Tolak</button>
-                                                        </form>
-                                                    </div>
-                                                @else
-                                                    <span class="text-muted small">{{ $p->catatan_admin ?: '-' }}</span>
-                                                @endif
-                                            </td>
-                                        </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
+                            <div class="bgk-aksi">
+                                <button type="button" class="btn-pv2" data-pv="{{ $b0->id }}"><i class="bi bi-eye"></i><span>Lihat pengajuan</span></button>
+                                @if($gPending)
+                                    @if($g)
+                                        <form action="{{ route('admin.booking.grup.approve', $g->id) }}" method="POST" data-pesan="Setujui Booking #{{ $g->id }} ({{ $gPending }} rincian menunggu)? Kuota tiap rincian dicek." onsubmit="return confirm(this.dataset.pesan)">
+                                            @csrf<button class="btn-ok"><i class="bi bi-check2-all"></i><span>Setujui booking ini</span></button>
+                                        </form>
+                                    @else
+                                        <form action="{{ route('admin.booking.approve', $b0->id) }}" method="POST" data-pesan="Setujui booking ini?" onsubmit="return confirm(this.dataset.pesan)">
+                                            @csrf<button class="btn-ok"><i class="bi bi-check2-all"></i><span>Setujui booking ini</span></button>
+                                        </form>
+                                    @endif
+                                @endif
                             </div>
                         </div>
-                        @endif
+
+                        @include('admin.booking._preview', ['b' => $b0, 'namaInstansi' => $namaInstansi, 'ig' => $ig])
+
+                        <div class="rc-list">
+                            @foreach($rs as $b)
+                            @php
+                                $ketBersih = trim(str_replace('[IMPOR-MAPPING]', '', (string)$b->keterangan));
+                                $pr = \App\Http\Controllers\InstansiController::prodiLabel($b);
+                                $m = optional($b->tanggal_mulai); $s = optional($b->tanggal_selesai); $tdy = now()->startOfDay();
+                                $fase = (!$b->tanggal_mulai || !$b->tanggal_selesai) ? null : ($s->lt($tdy) ? ['Selesai','selesai'] : ($m->gt($tdy) ? ['Akan Datang','akan'] : ['Berjalan','berjalan']));
+                                $mhs = $mhsMap[$b->id] ?? [];
+                                $terisi = $b->pesertas->count();
+                                $namaRuangan = optional($b->ruangan)->nm_ruangan ?? '-';
+                            @endphp
+                            <div class="rc">
+                                <div class="rc-row">
+                                    <span class="rc-dot st-{{ $b->status }}" title="{{ $stLbl[$b->status] ?? $b->status }}"></span>
+                                    <span class="bl-room"><i style="background:{{ $palette[($b->ruangan_id ?? 0) % count($palette)] }};"></i>{{ $namaRuangan }}</span>
+                                    <span class="rc-pr" title="{{ $pr }}">{{ $pr ?: '-' }}
+                                        @if($b->adaPerubahanMenunggu())<span class="pill ms-1" style="background:#e0f2fe;color:#075985;"><i class="bi bi-pencil-square me-1"></i>Perubahan</span>@endif
+                                    </span>
+                                    <span class="rc-per">{{ $b->tanggal_mulai ? $m->format('d M') : '-' }} – {{ $b->tanggal_selesai ? $s->format('d M y') : '-' }}
+                                        @if($fase)<span class="fase fase-{{ $fase[1] }}">{{ $fase[0] }}</span>@endif
+                                    </span>
+                                    <span class="rc-org"><b>{{ $b->jumlah_peserta }}</b> org
+                                        <small class="{{ count($mhs) ? 'ok' : '' }}">{{ count($mhs) ? count($mhs) . ' tercatat' : 'belum tercatat' }}</small>
+                                    </span>
+                                    <span class="rc-st"><span class="pill b-{{ $b->status }}">{{ $stLbl[$b->status] ?? $b->status }}</span></span>
+                                    <span class="rc-aksi">
+                                        @if($b->status === 'pending' && $rs->count() > 1)
+                                            <form action="{{ route('admin.booking.approve', $b->id) }}" method="POST" data-pesan="Setujui rincian {{ $namaRuangan }} ini saja?" onsubmit="return confirm(this.dataset.pesan)">
+                                                @csrf<button class="ic-btn ic-ok" title="Setujui rincian ini saja"><i class="bi bi-check-lg"></i></button>
+                                            </form>
+                                        @endif
+                                        <button type="button" class="ic-btn" data-bs-toggle="collapse" data-bs-target="#dw-{{ $b->id }}" aria-expanded="false" title="Detail, tolak, edit & peserta"><i class="bi bi-chevron-down chev"></i></button>
+                                    </span>
+                                </div>
+                                @include('admin.booking._drawer')
+                            </div>
+                            @endforeach
+                        </div>
                     </div>
+                    @endforeach
                 </div>
             </div>
             @empty
             <div class="text-center text-muted py-5"><i class="bi bi-inbox fs-3 d-block mb-2"></i>Belum ada booking.</div>
             @endforelse
         </div>
-        <div class="px-3 pb-3">{{ $bookings->appends(request()->except('page'))->links() }}</div>
+        <div class="px-3 pb-3">{{ $kampus->appends(request()->except('page'))->links() }}</div>
     </div>
 </div>
 
@@ -412,6 +420,14 @@ document.addEventListener('click', function (e) {
     document.getElementById('pvIsi').innerHTML = tpl.innerHTML;
     document.getElementById('pvJudul').textContent = tpl.dataset.judul || 'Preview pengajuan';
     bootstrap.Modal.getOrCreateInstance(document.getElementById('modalPreview')).show();
+});
+document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-kp-semua]');
+    if (!t) return;
+    var buka = t.dataset.kpSemua === 'buka';
+    document.querySelectorAll('.kp-body').forEach(function (el) {
+        bootstrap.Collapse.getOrCreateInstance(el, { toggle: false })[buka ? 'show' : 'hide']();
+    });
 });
 </script>
 @endsection
