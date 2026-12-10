@@ -66,6 +66,36 @@
             transform: scale(1.02);
         }
 
+        .alur-box {
+            background: #fff;
+            border-radius: var(--card-radius);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            padding: 1.25rem 1.25rem .5rem;
+            margin-bottom: 1.5rem;
+        }
+        .alur-judul { border-bottom: 1px solid #f0e3e4; padding-bottom: .75rem; margin-bottom: .9rem; color: var(--custom-maroon); }
+        .alur-moa {
+            display: flex; gap: .6rem; align-items: flex-start;
+            background: var(--custom-maroon-subtle); color: #5b1a1c;
+            border-radius: 10px; padding: .75rem .9rem; font-size: .85rem; line-height: 1.5; margin-bottom: 1rem;
+        }
+        .alur-moa i { color: var(--custom-maroon); margin-top: 2px; }
+        .alur-langkah { list-style: none; padding: 0; margin: 0; }
+        .alur-langkah li { display: flex; gap: .85rem; position: relative; padding-bottom: 1rem; }
+        .alur-langkah li:not(:last-child)::before {
+            content: ""; position: absolute; left: 16px; top: 34px; bottom: 2px;
+            width: 2px; background: #ecd3d5;
+        }
+        .alur-no {
+            flex: 0 0 34px; height: 34px; border-radius: 50%;
+            background: var(--custom-maroon); color: #fff; font-weight: 700;
+            display: flex; align-items: center; justify-content: center; font-size: .95rem;
+            box-shadow: 0 3px 8px rgba(124,19,22,.25);
+        }
+        .alur-nama { font-weight: 700; color: var(--text-dark); margin-bottom: .15rem; }
+        .alur-nama i { color: var(--custom-maroon); margin-right: .25rem; }
+        .alur-teks { font-size: .875rem; color: #4b5563; line-height: 1.5; }
+
         .contact-box {
             background-color: #fff;
             border-left: 5px solid var(--custom-maroon);
@@ -164,7 +194,7 @@
             
             {{-- KOLOM KIRI: INFO & ALUR --}}
             <div class="col-lg-5 order-1 order-lg-1">
-                <div class="info-card sticky-top" style="top: 2rem; z-index: 1;">
+                <div class="info-card">
                     
                     {{-- Teks Pengantar --}}
                     <div class="mb-4">
@@ -179,9 +209,35 @@
                     {{-- Gambar Alur --}}
                     <div class="mb-4">
                         <label class="form-label text-uppercase text-muted small fw-bold ls-1">Alur Pengajuan</label>
-                        <div class="alur-image-container">
-                            {{-- Pastikan file alur.png ada di folder public --}}
-                            <img src="{{ asset('alur.png') }}" alt="Alur Pengajuan Kerjasama">
+                        <div class="alur-box">
+                            <div class="alur-judul">
+                                <div class="fw-bold">Alur Pengajuan Nota Kesepahaman (MoU)</div>
+                                <div class="small text-muted">Unit Diklat RSUD SLG Kediri</div>
+                            </div>
+                            <div class="alur-moa">
+                                <i class="bi bi-info-circle-fill"></i>
+                                <div><strong>Perjanjian Kerja Sama (MoA)</strong> dapat diajukan bersamaan dengan proses pengajuan MoU. Draf MoA dapat dikomunikasikan dan disesuaikan terlebih dahulu bersama pihak instansi yang mengajukan, untuk memastikan keselarasan isi dan ruang lingkup kerja sama.</div>
+                            </div>
+                            @php
+                                $alurMou = [
+                                    ['bi-telephone-fill', 'Menghubungi PIC MoU', 'Instansi pemohon menghubungi PIC MoU Diklat RSUD SLG untuk koordinasi awal.'],
+                                    ['bi-ui-checks', 'Mengisi Formulir', 'Mengisi formulir pengajuan MoU dan melengkapi berkas melalui sistem SINDIKAT.'],
+                                    ['bi-shield-check', 'Review Legal', 'Draf diterima oleh PIC MoU Diklat RSUD SLG untuk diteruskan dan diperiksa oleh Bagian Legal.'],
+                                    ['bi-pen-fill', 'Penandatanganan MoU', 'Setelah proses review Legal selesai, PIC menghubungi instansi pemohon untuk penandatanganan MoU.'],
+                                    ['bi-archive-fill', 'Arsip MoU', 'Berkas yang telah ditandatangani diarsipkan oleh Bagian Legal, lalu salinannya diberikan kepada Unit Diklat dan instansi terkait.'],
+                                ];
+                            @endphp
+                            <ol class="alur-langkah">
+                                @foreach ($alurMou as $i => [$ikon, $judul, $isi])
+                                    <li>
+                                        <div class="alur-no">{{ $i + 1 }}</div>
+                                        <div class="alur-isi">
+                                            <div class="alur-nama"><i class="bi {{ $ikon }}"></i> {{ $judul }}</div>
+                                            <div class="alur-teks">{{ $isi }}</div>
+                                        </div>
+                                    </li>
+                                @endforeach
+                            </ol>
                         </div>
                     </div>
 
