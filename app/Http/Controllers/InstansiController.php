@@ -907,7 +907,7 @@ class InstansiController extends Controller
             case 'instansi': $kampusQ->orderBy('nama_kampus', $dir); break;
             case 'created':  $kampusQ->orderBy('terakhir', $dir); break;
             case 'periode':  $kampusQ->orderBy('mulai_awal', $dir); break;
-            default:         $kampusQ->orderByRaw('n_tunggu > 0 DESC')->orderBy('terakhir', $dir); // menunggu dulu
+            default:         $kampusQ->orderByRaw("SUM(booking_ruangans.status = 'pending' OR booking_ruangans.perubahan_status = 'menunggu') > 0 DESC")->orderBy('terakhir', $dir); // menunggu dulu
         }
         $kampus = $kampusQ->orderBy('booking_ruangans.mou_id')->paginate(8)->withQueryString();
 
