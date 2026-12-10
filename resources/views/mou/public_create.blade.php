@@ -66,35 +66,99 @@
             transform: scale(1.02);
         }
 
+        /* ===== Alur pengajuan MoU: step-by-step berwarna + animasi ===== */
         .alur-box {
-            background: #fff;
-            border-radius: var(--card-radius);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
-            padding: 1.25rem 1.25rem .5rem;
-            margin-bottom: 1.5rem;
+            position: relative; overflow: hidden;
+            background: linear-gradient(160deg, #ffffff 0%, #fff7f7 55%, #f5f7ff 100%);
+            border-radius: 20px; box-shadow: 0 12px 30px rgba(124,19,22,.10);
+            padding: 1.4rem 1.3rem .6rem; margin-bottom: 1.5rem;
         }
-        .alur-judul { border-bottom: 1px solid #f0e3e4; padding-bottom: .75rem; margin-bottom: .9rem; color: var(--custom-maroon); }
+        .alur-box::before, .alur-box::after {
+            content: ""; position: absolute; border-radius: 50%; filter: blur(2px); opacity: .5; pointer-events: none;
+            animation: alurMelayang 9s ease-in-out infinite;
+        }
+        .alur-box::before { width: 140px; height: 140px; right: -50px; top: -50px; background: radial-gradient(circle, #ffd6d8, transparent 70%); }
+        .alur-box::after  { width: 120px; height: 120px; left: -40px; bottom: -40px; background: radial-gradient(circle, #d7e3ff, transparent 70%); animation-delay: -4s; }
+        @keyframes alurMelayang { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-12px, 14px); } }
+
+        .alur-judul { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem; position: relative; z-index: 1; }
+        .alur-judul-ikon {
+            width: 48px; height: 48px; flex: 0 0 48px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: #fff;
+            background: linear-gradient(135deg, #7c1316, #e0484d);
+            box-shadow: 0 8px 18px rgba(124,19,22,.35);
+            animation: alurDenyut 2.6s ease-in-out infinite;
+        }
+        @keyframes alurDenyut { 0%,100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.07) rotate(-4deg); } }
+        .alur-judul-teks .t1 { font-weight: 800; color: var(--custom-maroon); line-height: 1.25; }
+        .alur-judul-teks .t2 { font-size: .8rem; color: #6b7280; letter-spacing: .3px; }
+
         .alur-moa {
-            display: flex; gap: .6rem; align-items: flex-start;
-            background: var(--custom-maroon-subtle); color: #5b1a1c;
-            border-radius: 10px; padding: .75rem .9rem; font-size: .85rem; line-height: 1.5; margin-bottom: 1rem;
+            position: relative; z-index: 1; display: flex; gap: .75rem; align-items: flex-start;
+            background: linear-gradient(135deg, #fff4e5, #ffe9ec); border: 1px dashed #f3a6ad;
+            border-radius: 14px; padding: .85rem 1rem; font-size: .85rem; line-height: 1.55; color: #5b1a1c; margin-bottom: 1.2rem;
         }
-        .alur-moa i { color: var(--custom-maroon); margin-top: 2px; }
-        .alur-langkah { list-style: none; padding: 0; margin: 0; }
-        .alur-langkah li { display: flex; gap: .85rem; position: relative; padding-bottom: 1rem; }
+        .alur-moa-ikon {
+            flex: 0 0 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #f59e0b, #f97316); color: #fff; font-size: 1rem;
+            box-shadow: 0 4px 10px rgba(249,115,22,.35);
+        }
+
+        .alur-langkah { list-style: none; padding: 0; margin: 0; position: relative; z-index: 1; }
+        .alur-langkah li {
+            --w1: #7c1316; --w2: #e0484d;
+            display: flex; gap: .9rem; position: relative; padding-bottom: 1rem;
+            opacity: 0; transform: translateX(-18px);
+        }
+        .alur-langkah.tampil li { animation: alurMasuk .6s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--i) * .15s); }
+        @keyframes alurMasuk { to { opacity: 1; transform: none; } }
+        .alur-langkah li:nth-child(1) { --w1: #2563eb; --w2: #38bdf8; }
+        .alur-langkah li:nth-child(2) { --w1: #7c3aed; --w2: #c084fc; }
+        .alur-langkah li:nth-child(3) { --w1: #d97706; --w2: #fbbf24; }
+        .alur-langkah li:nth-child(4) { --w1: #059669; --w2: #34d399; }
+        .alur-langkah li:nth-child(5) { --w1: #be123c; --w2: #fb7185; }
+
         .alur-langkah li:not(:last-child)::before {
-            content: ""; position: absolute; left: 16px; top: 34px; bottom: 2px;
-            width: 2px; background: #ecd3d5;
+            content: ""; position: absolute; left: 25px; top: 54px; bottom: 4px; width: 3px; border-radius: 3px;
+            background: linear-gradient(var(--w2), #e5e7eb);
+            transform-origin: top; transform: scaleY(0);
         }
+        .alur-langkah.tampil li:not(:last-child)::before { animation: alurGaris .5s ease forwards; animation-delay: calc(var(--i) * .15s + .35s); }
+        @keyframes alurGaris { to { transform: scaleY(1); } }
+
+        .alur-ikon {
+            position: relative; flex: 0 0 52px; height: 52px; border-radius: 16px;
+            display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.35rem;
+            background: linear-gradient(135deg, var(--w1), var(--w2));
+            box-shadow: 0 8px 16px -4px var(--w1);
+            transition: transform .3s ease;
+        }
+        .alur-ikon::after {
+            content: ""; position: absolute; inset: -5px; border-radius: 20px; border: 2px solid var(--w2);
+            opacity: 0; animation: alurRiak 2.8s ease-out infinite; animation-delay: calc(var(--i) * .5s);
+        }
+        @keyframes alurRiak { 0% { opacity: .7; transform: scale(.9); } 70%,100% { opacity: 0; transform: scale(1.25); } }
         .alur-no {
-            flex: 0 0 34px; height: 34px; border-radius: 50%;
-            background: var(--custom-maroon); color: #fff; font-weight: 700;
-            display: flex; align-items: center; justify-content: center; font-size: .95rem;
-            box-shadow: 0 3px 8px rgba(124,19,22,.25);
+            position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%;
+            background: #fff; color: var(--w1); font-size: .72rem; font-weight: 800;
+            display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.18);
         }
-        .alur-nama { font-weight: 700; color: var(--text-dark); margin-bottom: .15rem; }
-        .alur-nama i { color: var(--custom-maroon); margin-right: .25rem; }
-        .alur-teks { font-size: .875rem; color: #4b5563; line-height: 1.5; }
+        .alur-isi {
+            flex: 1; background: #fff; border-radius: 14px; padding: .7rem .9rem;
+            border: 1px solid #f1f1f4; border-left: 4px solid var(--w1);
+            box-shadow: 0 3px 10px rgba(17,24,39,.05);
+            transition: transform .25s ease, box-shadow .25s ease;
+        }
+        .alur-langkah li:hover .alur-isi { transform: translateX(4px); box-shadow: 0 10px 22px -6px rgba(17,24,39,.18); }
+        .alur-langkah li:hover .alur-ikon { transform: translateY(-3px) rotate(-6deg) scale(1.05); }
+        .alur-label { font-size: .68rem; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--w1); }
+        .alur-nama { font-weight: 800; color: var(--text-dark); margin: .05rem 0 .2rem; }
+        .alur-teks { font-size: .86rem; color: #4b5563; line-height: 1.5; }
+        .alur-teks b { color: var(--w1); }
+        @media (prefers-reduced-motion: reduce) {
+            .alur-langkah li, .alur-langkah li::before { opacity: 1 !important; transform: none !important; animation: none !important; }
+            .alur-ikon::after, .alur-judul-ikon, .alur-box::before, .alur-box::after { animation: none !important; }
+        }
 
         .contact-box {
             background-color: #fff;
@@ -211,33 +275,48 @@
                         <label class="form-label text-uppercase text-muted small fw-bold ls-1">Alur Pengajuan</label>
                         <div class="alur-box">
                             <div class="alur-judul">
-                                <div class="fw-bold">Alur Pengajuan Nota Kesepahaman (MoU)</div>
-                                <div class="small text-muted">Unit Diklat RSUD SLG Kediri</div>
+                                <div class="alur-judul-ikon"><i class="bi bi-diagram-3-fill"></i></div>
+                                <div class="alur-judul-teks">
+                                    <div class="t1">Alur Pengajuan Nota Kesepahaman (MoU)</div>
+                                    <div class="t2">Unit Diklat RSUD SLG Kediri &middot; 5 langkah</div>
+                                </div>
                             </div>
                             <div class="alur-moa">
-                                <i class="bi bi-info-circle-fill"></i>
+                                <div class="alur-moa-ikon"><i class="bi bi-lightbulb-fill"></i></div>
                                 <div><strong>Perjanjian Kerja Sama (MoA)</strong> dapat diajukan bersamaan dengan proses pengajuan MoU. Draf MoA dapat dikomunikasikan dan disesuaikan terlebih dahulu bersama pihak instansi yang mengajukan, untuk memastikan keselarasan isi dan ruang lingkup kerja sama.</div>
                             </div>
                             @php
                                 $alurMou = [
-                                    ['bi-telephone-fill', 'Menghubungi PIC MoU', 'Instansi pemohon menghubungi PIC MoU Diklat RSUD SLG untuk koordinasi awal.'],
-                                    ['bi-ui-checks', 'Mengisi Formulir', 'Mengisi formulir pengajuan MoU dan melengkapi berkas melalui sistem SINDIKAT.'],
-                                    ['bi-shield-check', 'Review Legal', 'Draf diterima oleh PIC MoU Diklat RSUD SLG untuk diteruskan dan diperiksa oleh Bagian Legal.'],
-                                    ['bi-pen-fill', 'Penandatanganan MoU', 'Setelah proses review Legal selesai, PIC menghubungi instansi pemohon untuk penandatanganan MoU.'],
-                                    ['bi-archive-fill', 'Arsip MoU', 'Berkas yang telah ditandatangani diarsipkan oleh Bagian Legal, lalu salinannya diberikan kepada Unit Diklat dan instansi terkait.'],
+                                    ['bi-telephone-forward-fill', 'Menghubungi PIC MoU', 'Instansi pemohon menghubungi <b>PIC MoU Diklat RSUD SLG</b> untuk koordinasi awal.'],
+                                    ['bi-ui-checks', 'Mengisi Formulir', 'Mengisi formulir pengajuan MoU dan melengkapi berkas melalui <b>sistem SINDIKAT</b>.'],
+                                    ['bi-shield-fill-check', 'Review Legal', 'Draf diterima oleh PIC MoU Diklat RSUD SLG untuk diteruskan dan diperiksa oleh <b>Bagian Legal</b>.'],
+                                    ['bi-pen-fill', 'Penandatanganan MoU', 'Setelah proses review Legal selesai, PIC menghubungi instansi pemohon untuk <b>penandatanganan MoU</b>.'],
+                                    ['bi-archive-fill', 'Arsip MoU', 'Berkas yang telah ditandatangani diarsipkan oleh Bagian Legal, lalu salinannya diberikan kepada <b>Unit Diklat</b> dan <b>instansi terkait</b>.'],
                                 ];
                             @endphp
-                            <ol class="alur-langkah">
+                            <ol class="alur-langkah" id="alurLangkah">
                                 @foreach ($alurMou as $i => [$ikon, $judul, $isi])
-                                    <li>
-                                        <div class="alur-no">{{ $i + 1 }}</div>
+                                    <li style="--i: {{ $i }}">
+                                        <div class="alur-ikon"><i class="bi {{ $ikon }}"></i><span class="alur-no">{{ $i + 1 }}</span></div>
                                         <div class="alur-isi">
-                                            <div class="alur-nama"><i class="bi {{ $ikon }}"></i> {{ $judul }}</div>
-                                            <div class="alur-teks">{{ $isi }}</div>
+                                            <div class="alur-label">Langkah {{ $i + 1 }}</div>
+                                            <div class="alur-nama">{{ $judul }}</div>
+                                            <div class="alur-teks">{!! $isi !!}</div>
                                         </div>
                                     </li>
                                 @endforeach
                             </ol>
+                            <script>
+                                (function () {
+                                    var el = document.getElementById('alurLangkah');
+                                    if (!el) return;
+                                    if (!('IntersectionObserver' in window)) { el.classList.add('tampil'); return; }
+                                    var io = new IntersectionObserver(function (en) {
+                                        if (en[0].isIntersecting) { el.classList.add('tampil'); io.disconnect(); }
+                                    }, { threshold: 0.15 });
+                                    io.observe(el);
+                                })();
+                            </script>
                         </div>
                     </div>
 
