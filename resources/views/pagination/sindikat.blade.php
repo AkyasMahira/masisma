@@ -2,7 +2,7 @@
 @if ($paginator->hasPages())
 <nav class="sd-pager" aria-label="Navigasi halaman">
     @if (method_exists($paginator, 'total'))
-        <div class="sd-pager-info">Menampilkan <b>{{ $paginator->firstItem() }}–{{ $paginator->lastItem() }}</b> dari <b>{{ number_format($paginator->total(), 0, ',', '.') }}</b> data</div>
+        <div class="sd-pager-info">Menampilkan <b>{{ $paginator->firstItem() ?? 0 }}–{{ $paginator->lastItem() ?? 0 }}</b> dari <b>{{ number_format($paginator->total(), 0, ',', '.') }}</b> data</div>
     @else
         <div class="sd-pager-info">Halaman <b>{{ $paginator->currentPage() }}</b></div>
     @endif

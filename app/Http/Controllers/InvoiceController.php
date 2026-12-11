@@ -31,7 +31,7 @@ class InvoiceController extends Controller
         $sortDir = $request->get('sort_dir', 'desc');
 
         // Setup Pagination Manual
-        $page    = (int) $request->get('page', 1);
+        $page    = max(1, (int) $request->get('page', 1));
         $perPage = 10;
         $offset  = ($page - 1) * $perPage;
 
@@ -63,9 +63,12 @@ class InvoiceController extends Controller
                           ->offset($offset)
                           ->limit($perPage)
                           ->get();
+        // Paginator standar agar tampilan pagination seragam dengan halaman lain
+        $pager = new \Illuminate\Pagination\LengthAwarePaginator($invoices, $totalData, $perPage, $page,
+            ['path' => $request->url(), 'query' => $request->except('page')]);
 
         return view('admin.invoices.index', compact(
-            'invoices', 'totalPages', 'page', 'search', 'totalData', 
+            'invoices', 'pager', 'totalPages', 'page', 'search', 'totalData', 
             'status', 'jenis', 'bulan', 'tahun', 'sortBy', 'sortDir'
         ));
     }

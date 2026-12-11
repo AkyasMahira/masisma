@@ -247,54 +247,7 @@
                     @endforelse
                 </tbody>
             </table>
-            @if($totalPages > 1)
-            <div class="d-flex justify-content-between align-items-center px-4 py-3 border-top bg-light">
-                <div class="text-muted small fw-bold">
-                    Menampilkan Halaman {{ $page }} dari {{ $totalPages }} (Total: {{ $totalData }} Data)
-                </div>
-                <ul class="pagination pagination-sm mb-0 custom-pagination">
-                    {{-- Tombol Previous --}}
-                    <li class="page-item {{ $page <= 1 ? 'disabled' : '' }}">
-                        <a class="page-link" href="{{ request()->fullUrlWithQuery(['page' => $page - 1]) }}">
-                            <i class="bi bi-chevron-left"></i>
-                        </a>
-                    </li>
-
-                    {{-- Logic Angka Halaman (Menampilkan max 5 angka berdekatan) --}}
-                    @php
-                        $startPage = max(1, $page - 2);
-                        $endPage = min($totalPages, $page + 2);
-                    @endphp
-
-                    @if($startPage > 1)
-                        <li class="page-item"><a class="page-link" href="{{ request()->fullUrlWithQuery(['page' => 1]) }}">1</a></li>
-                        @if($startPage > 2)
-                            <li class="page-item disabled"><span class="page-link">...</span></li>
-                        @endif
-                    @endif
-
-                    @for ($i = $startPage; $i <= $endPage; $i++)
-                        <li class="page-item {{ $page == $i ? 'active' : '' }}">
-                            <a class="page-link" href="{{ request()->fullUrlWithQuery(['page' => $i]) }}">{{ $i }}</a>
-                        </li>
-                    @endfor
-
-                    @if($endPage < $totalPages)
-                        @if($endPage < $totalPages - 1)
-                            <li class="page-item disabled"><span class="page-link">...</span></li>
-                        @endif
-                        <li class="page-item"><a class="page-link" href="{{ request()->fullUrlWithQuery(['page' => $totalPages]) }}">{{ $totalPages }}</a></li>
-                    @endif
-
-                    {{-- Tombol Next --}}
-                    <li class="page-item {{ $page >= $totalPages ? 'disabled' : '' }}">
-                        <a class="page-link" href="{{ request()->fullUrlWithQuery(['page' => $page + 1]) }}">
-                            <i class="bi bi-chevron-right"></i>
-                        </a>
-                    </li>
-                </ul>
-            </div>
-            @endif
+            <div class="px-4 pb-3">{{ $pager->links() }}</div>
         </div>
     </div>
 </div>
