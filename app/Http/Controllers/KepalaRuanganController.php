@@ -319,7 +319,14 @@ class KepalaRuanganController extends Controller
         });
 
         // 3. Urutkan Mutlak Berdasarkan Atribut Prioritas (4, 3, 2, lalu 1)
-        $sortedData = $filteredData->sortByDesc('sort_priority')->values();
+        // Yang SEDANG bertugas di ruangan ini selalu paling atas, lalu yang akan masuk,
+        // baru yang sudah pindah/selesai (yang belum dinilai di atas yang sudah).
+        $rankRolling = ['sini' => 0, 'akan' => 1];
+        $sortedData = $filteredData->sortBy([
+            fn ($a, $b) => ($rankRolling[$a->rolling['tipe'] ?? ''] ?? 2) <=> ($rankRolling[$b->rolling['tipe'] ?? ''] ?? 2),
+            fn ($a, $b) => $b->sort_priority <=> $a->sort_priority,
+            fn ($a, $b) => strcasecmp($a->nm_mahasiswa ?? '', $b->nm_mahasiswa ?? ''),
+        ])->values();
         // 3. Urutkan Mutlak Berdasarkan Atribut Prioritas (4, 3, 2, lalu 1)
         // $sortedData = $processedData->sortByDesc('sort_priority')->values();
         // Target Global Stat
