@@ -102,21 +102,6 @@
     }
     .btn-maroon:hover { background: var(--maroon-dark); color: var(--white); transform: translateY(-2px); box-shadow: 0 5px 12px rgba(124, 19, 22, 0.2); }
 
-    /* --- Pagination Styling --- */
-    .pagination-container { padding: 25px; display: flex; justify-content: space-between; align-items: center; background: #fafafa; }
-    .custom-pagination { display: flex; list-style: none; gap: 7px; margin: 0; padding: 0; }
-    .page-link-m {
-        padding: 8px 16px;
-        border-radius: 8px;
-        background: var(--white);
-        color: var(--maroon);
-        text-decoration: none;
-        font-weight: 700;
-        border: 1px solid #eee;
-        transition: 0.2s;
-    }
-    .page-link-m:hover { background: var(--maroon-light); }
-    .page-item-m.active .page-link-m { background: var(--maroon); color: var(--white); border-color: var(--maroon); }
 </style>
 
 <div class="content-wrapper">
@@ -283,26 +268,7 @@
         </div>
 
         {{-- Pagination --}}
-        <div class="pagination-container">
-            <div class="small text-muted fw-bold">
-                Data <span class="text-maroon">{{ $allUsers->firstItem() ?? 0 }}-{{ $allUsers->lastItem() ?? 0 }}</span> dari total <span class="text-maroon">{{ $allUsers->total() }}</span> entri
-            </div>
-            <nav>
-                <ul class="custom-pagination">
-                    <li class="page-item-m {{ $allUsers->onFirstPage() ? 'disabled' : '' }}">
-                        <a class="page-link-m" href="{{ $allUsers->previousPageUrl() }}"><i class="bi bi-chevron-left"></i></a>
-                    </li>
-                    @foreach ($allUsers->getUrlRange(max(1, $allUsers->currentPage() - 2), min($allUsers->lastPage(), $allUsers->currentPage() + 2)) as $page => $url)
-                        <li class="page-item-m {{ $page == $allUsers->currentPage() ? 'active' : '' }}">
-                            <a class="page-link-m" href="{{ $url }}">{{ $page }}</a>
-                        </li>
-                    @endforeach
-                    <li class="page-item-m {{ $allUsers->hasMorePages() ? '' : 'disabled' }}">
-                        <a class="page-link-m" href="{{ $allUsers->nextPageUrl() }}"><i class="bi bi-chevron-right"></i></a>
-                    </li>
-                </ul>
-            </nav>
-        </div>
+        <div class="px-4 pb-3">{{ $allUsers->links() }}</div>
     </div>
 </div>
 

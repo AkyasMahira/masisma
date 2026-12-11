@@ -275,7 +275,7 @@
     </div>
 
     <div class="d-flex justify-content-center mt-4 animate-up">
-        {{ $absensi->appends(request()->query())->links('pagination.custom') }}
+        {{ $absensi->appends(request()->query())->links() }}
     </div>
 </div>
 

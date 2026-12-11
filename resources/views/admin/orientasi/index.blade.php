@@ -87,16 +87,6 @@
         text-transform: uppercase;
     }
 
-    /* Manual Pagination Styling */
-    .pagination-manual {
-        display: flex; justify-content: center; list-style: none; padding: 0; gap: 5px;
-    }
-    .pagination-manual li a, .pagination-manual li span {
-        padding: 8px 15px; border: 1px solid #ddd; background: white;
-        color: var(--maroon-slg); text-decoration: none; border-radius: 5px; font-weight: 600;
-    }
-    .pagination-manual li.active span { background: var(--maroon-slg); color: white; border-color: var(--maroon-slg); }
-    .pagination-manual li.disabled span { color: #ccc; cursor: not-allowed; }
 
     .btn-outline-secondary-custom {
         border-radius: 50px;
@@ -290,34 +280,7 @@
         </div>
     </div>
 
-    @if($results->hasPages())
-    <div class="mt-4 d-flex justify-content-between align-items-center">
-        <div class="small text-muted fw-bold">
-            Menampilkan {{ $results->firstItem() ?? 0 }} - {{ $results->lastItem() ?? 0 }} dari {{ $results->total() }} data
-        </div>
-        <ul class="pagination-manual">
-            @if ($results->onFirstPage())
-                <li class="disabled"><span><i class="fas fa-chevron-left"></i></span></li>
-            @else
-                <li><a href="{{ $results->previousPageUrl() }}"><i class="fas fa-chevron-left"></i></a></li>
-            @endif
-
-            @foreach ($results->getUrlRange(max(1, $results->currentPage() - 2), min($results->lastPage(), $results->currentPage() + 2)) as $page => $url)
-                @if ($page == $results->currentPage())
-                    <li class="active"><span>{{ $page }}</span></li>
-                @else
-                    <li><a href="{{ $url }}">{{ $page }}</a></li>
-                @endif
-            @endforeach
-
-            @if ($results->hasMorePages())
-                <li><a href="{{ $results->nextPageUrl() }}"><i class="fas fa-chevron-right"></i></a></li>
-            @else
-                <li class="disabled"><span><i class="fas fa-chevron-right"></i></span></li>
-            @endif
-        </ul>
-    </div>
-    @endif
+    <div class="mt-4">{{ $results->withQueryString()->links() }}</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>

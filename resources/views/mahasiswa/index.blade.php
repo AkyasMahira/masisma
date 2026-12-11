@@ -419,7 +419,7 @@
     </div>
 
     <div class="d-flex justify-content-center mt-4 animate-up" style="animation-delay: 0.4s;">
-        {{ $mahasiswas->links('pagination.custom') }}
+        {{ $mahasiswas->links() }}
     </div>
 
 @endsection

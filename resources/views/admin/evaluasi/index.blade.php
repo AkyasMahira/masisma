@@ -110,19 +110,6 @@
         }
         @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
 
-        /* Pagination Custom */
-        .page-item.active .page-link {
-            background-color: var(--custom-maroon);
-            border-color: var(--custom-maroon);
-        }
-        .page-link {
-            color: var(--custom-maroon);
-            font-size: 0.85rem;
-            padding: 0.3rem 0.6rem;
-        }
-        .page-link:hover {
-            color: var(--custom-maroon-light);
-        }
     </style>
 
     <div class="container-fluid py-3">

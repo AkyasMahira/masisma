@@ -401,7 +401,7 @@
     </div>
 
     <div class="d-flex justify-content-center mt-5 animate-up">
-        {{ $ruangan->links('pagination.custom') }}
+        {{ $ruangan->links() }}
     </div>
 
     {{-- MODAL DETAIL MAHASISWA --}}

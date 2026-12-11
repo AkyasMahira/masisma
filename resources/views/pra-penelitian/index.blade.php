@@ -457,7 +457,7 @@
                 'status' => request('status'),
                 'jenis_penelitian' => request('jenis_penelitian'),
                 'jenis_mahasiswa' => request('jenis_mahasiswa'),
-            ])->links('pagination.custom') }}
+            ])->links() }}
     </div>
 
     {{-- 7. Notifikasi SweetAlert --}}

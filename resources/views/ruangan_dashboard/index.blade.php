@@ -64,10 +64,6 @@
     .status-out { background: #fee2e2; color: #a3191d; border: 1px solid #fecaca; }
     .status-idle { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
 
-    /* --- Pagination --- */
-    .pagination { margin: 0; gap: 5px; }
-    .page-item .page-link { border-radius: 8px; font-weight: 600; color: var(--primary-maroon); border: 1px solid #e2e8f0; }
-    .page-item.active .page-link { background: var(--primary-maroon); border-color: var(--primary-maroon); color: white; }
 
     /* --- Form Controls & Utils --- */
     .filter-input { border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: none; font-size: 0.9rem; }
@@ -384,14 +380,7 @@
             </table>
         </div>
 
-        <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center bg-light gap-3">
-            <div class="small fw-semibold text-muted">
-                Menampilkan <span class="text-dark">{{ $mahasiswas->firstItem() ?? 0 }}</span> - <span class="text-dark">{{ $mahasiswas->lastItem() ?? 0 }}</span> dari total <span class="text-dark">{{ $mahasiswas->total() }}</span> mahasiswa
-            </div>
-            <div class="custom-pagination">
-                {{ $mahasiswas->appends(request()->query())->links() }}
-            </div>
-        </div>
+        <div class="px-3 pb-3">{{ $mahasiswas->appends(request()->query())->links() }}</div>
     </div>
 </div>
 

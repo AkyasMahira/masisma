@@ -21,9 +21,6 @@
     .avatar-initial { width:40px; height:40px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.05rem; background:linear-gradient(135deg,var(--maroon),var(--maroon-light)); color:#fff; flex-shrink:0; }
     .min-w-0 { min-width:0; }
     .empty-state { background:#fff; border:1.5px dashed #d8dee6; border-radius:16px; padding:48px 20px; text-align:center; color:#94a3b8; }
-    .custom-pagination .pagination { margin:0; gap:5px; justify-content:center; }
-    .custom-pagination .page-link { border-radius:8px; font-weight:600; color:var(--maroon); border:1px solid #e2e8f0; }
-    .custom-pagination .page-item.active .page-link { background:var(--maroon); border-color:var(--maroon); color:#fff; }
 </style>
 
 <div class="container-fluid pb-4">

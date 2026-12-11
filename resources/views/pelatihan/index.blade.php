@@ -227,7 +227,7 @@
     </div>
 
     <div class="d-flex justify-content-center mt-4">
-        {{ $pelatihans->links('pagination::bootstrap-4') }}
+        {{ $pelatihans->links() }}
     </div>
 
     <!-- MODAL RIWAYAT (DIRENDER UNTUK SEMUA) -->

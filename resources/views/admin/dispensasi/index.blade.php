@@ -32,10 +32,6 @@
     .progress-bar.bg-maroon { background-color: var(--custom-maroon) !important; }
     .status-badge { padding: 5px 12px; border-radius: 50px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; }
 
-    /* Pagination Styling */
-    .pagination .page-item.active .page-link { background-color: var(--custom-maroon); border-color: var(--custom-maroon); }
-    .pagination .page-link { color: var(--custom-maroon); }
-    .pagination .page-link:hover { background-color: #fff5f5; color: #5a0e10; }
 
     /* Action Buttons */
     .btn-action { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 0.85rem; }
@@ -270,14 +266,7 @@
             
             {{-- Footer Pagination --}}
             <div class="card-footer bg-white p-3 p-md-4 border-0">
-                <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
-                    <small class="text-muted text-center text-md-start">
-                        Menampilkan data ke-{{ $dispensasis->firstItem() ?? 0 }} s.d {{ $dispensasis->lastItem() ?? 0 }} dari total {{ $dispensasis->total() }} data
-                    </small>
-                    <div class="overflow-auto custom-scroll" style="max-width: 100%;">
-                        {{ $dispensasis->withQueryString()->links('pagination::bootstrap-4') }}
-                    </div>
-                </div>
+                {{ $dispensasis->withQueryString()->links() }}
             </div>
         </div>
     </div>

@@ -82,16 +82,6 @@
         color: white;
     }
 
-    /* Manual Pagination */
-    .pagination-manual {
-        display: flex; justify-content: center; list-style: none; padding: 0; gap: 5px;
-    }
-    .pagination-manual li a, .pagination-manual li span {
-        padding: 8px 15px; border: 1px solid #ddd; background: white;
-        color: var(--maroon-slg); text-decoration: none; border-radius: 5px; font-weight: 600;
-    }
-    .pagination-manual li.active span { background: var(--maroon-slg); color: white; border-color: var(--maroon-slg); }
-    .pagination-manual li.disabled span { color: #ccc; cursor: not-allowed; }
 </style>
 
 <div class="container-fluid py-4">
@@ -200,29 +190,7 @@
         @endforelse
     </div>
 
-    <div class="mt-4">
-        <ul class="pagination-manual">
-            @if ($packages->onFirstPage())
-                <li class="disabled"><span><i class="fas fa-chevron-left"></i></span></li>
-            @else
-                <li><a href="{{ $packages->previousPageUrl() }}"><i class="fas fa-chevron-left"></i></a></li>
-            @endif
-
-            @foreach ($packages->getUrlRange(1, $packages->lastPage()) as $page => $url)
-                @if ($page == $packages->currentPage())
-                    <li class="active"><span>{{ $page }}</span></li>
-                @else
-                    <li><a href="{{ $url }}">{{ $page }}</a></li>
-                @endif
-            @endforeach
-
-            @if ($packages->hasMorePages())
-                <li><a href="{{ $packages->nextPageUrl() }}"><i class="fas fa-chevron-right"></i></a></li>
-            @else
-                <li class="disabled"><span><i class="fas fa-chevron-right"></i></span></li>
-            @endif
-        </ul>
-    </div>
+    <div class="mt-4">{{ $packages->links() }}</div>
 </div>
 
 <div class="modal fade" id="qrModal" tabindex="-1">

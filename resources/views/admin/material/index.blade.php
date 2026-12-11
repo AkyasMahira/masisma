@@ -80,16 +80,6 @@
         border-bottom: 1px solid #f0f0f0;
     }
 
-    /* Manual Pagination Styling */
-    .pagination-manual {
-        display: flex; justify-content: center; list-style: none; padding: 0; gap: 5px;
-    }
-    .pagination-manual li a, .pagination-manual li span {
-        padding: 8px 15px; border: 1px solid #ddd; background: white;
-        color: var(--maroon-slg); text-decoration: none; border-radius: 5px; font-weight: 600;
-    }
-    .pagination-manual li.active span { background: var(--maroon-slg); color: white; border-color: var(--maroon-slg); }
-    .pagination-manual li.disabled span { color: #ccc; cursor: not-allowed; }
     
     .badge-external {
         background-color: #fff5f5;
@@ -207,33 +197,6 @@
         </div>
     </div>
 
-    @if($materials->hasPages())
-    <div class="mt-4 d-flex justify-content-between align-items-center">
-        <div class="small text-muted fw-bold">
-            Menampilkan {{ $materials->firstItem() }} - {{ $materials->lastItem() }} dari {{ $materials->total() }} data
-        </div>
-        <ul class="pagination-manual">
-            @if ($materials->onFirstPage())
-                <li class="disabled"><span><i class="fas fa-chevron-left"></i></span></li>
-            @else
-                <li><a href="{{ $materials->previousPageUrl() }}"><i class="fas fa-chevron-left"></i></a></li>
-            @endif
-
-            @foreach ($materials->getUrlRange(max(1, $materials->currentPage() - 2), min($materials->lastPage(), $materials->currentPage() + 2)) as $page => $url)
-                @if ($page == $materials->currentPage())
-                    <li class="active"><span>{{ $page }}</span></li>
-                @else
-                    <li><a href="{{ $url }}">{{ $page }}</a></li>
-                @endif
-            @endforeach
-
-            @if ($materials->hasMorePages())
-                <li><a href="{{ $materials->nextPageUrl() }}"><i class="fas fa-chevron-right"></i></a></li>
-            @else
-                <li class="disabled"><span><i class="fas fa-chevron-right"></i></span></li>
-            @endif
-        </ul>
-    </div>
-    @endif
+    <div class="mt-4">{{ $materials->withQueryString()->links() }}</div>
 </div>
 @endsection

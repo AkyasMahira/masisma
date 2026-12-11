@@ -336,7 +336,7 @@
                 </div>
 
                 <div class="mt-4 d-flex justify-content-center">
-                    {{ $peserta->links('pagination::bootstrap-4') }}
+                    {{ $peserta->links() }}
                 </div>
             </div>
         </div>

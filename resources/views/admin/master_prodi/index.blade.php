@@ -46,11 +46,6 @@
     .btn-delete { background:#fee2e2; color:#b91c1c; } .btn-delete:hover { background:#b91c1c; color:#fff; }
 
     .table-foot { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:14px 16px; border-top:1px solid var(--line); }
-    .pagination { margin:0; gap:4px; }
-    .pagination .page-link { border:none; border-radius:9px !important; color:var(--maroon); font-weight:700; font-size:.85rem; padding:7px 13px; }
-    .pagination .page-link:hover { background:var(--maroon-subtle); }
-    .pagination .page-item.active .page-link { background:var(--maroon); color:#fff; box-shadow:0 3px 10px rgba(124,19,22,.3); }
-    .pagination .page-item.disabled .page-link { color:#c3c7ce; background:transparent; }
 
     @media (max-width:576px) { .stat-grid { grid-template-columns:1fr; } .filter-select { flex:1 1 45%; } }
 </style>
@@ -157,46 +152,10 @@
         </div>
 
      <div class="table-foot">
-    <small class="text-muted">
-        @if($prodis->total())
-            Menampilkan <b>{{ $prodis->firstItem() }}–{{ $prodis->lastItem() }}</b> dari <b>{{ $prodis->total() }}</b> prodi
-        @else
-            Tidak ada data
-        @endif
-    </small>
-
-    {{-- PAGINASI LANGSUNG DI DALAM BLADE --}}
-    @if ($prodis->hasPages())
-        <nav aria-label="Navigasi halaman">
-            <ul class="pagination">
-                {{-- Tombol Previous --}}
-                @if ($prodis->onFirstPage())
-                    <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i></span></li>
-                @else
-                    <li class="page-item"><a class="page-link" href="{{ $prodis->previousPageUrl() }}" rel="prev"><i class="bi bi-chevron-left"></i></a></li>
-                @endif
-
-                {{-- Nomor Halaman (Menggunakan linkCollection agar aman & rapi) --}}
-                @foreach ($prodis->linkCollection() as $link)
-                    @if ($link['url'] === null)
-                        <li class="page-item disabled"><span class="page-link">{!! $link['label'] !!}</span></li>
-                    @else
-                        @if ($link['active'])
-                            <li class="page-item active"><span class="page-link">{{ $link['label'] }}</span></li>
-                        @else
-                            <li class="page-item"><a class="page-link" href="{{ $link['url'] }}">{{ $link['label'] }}</a></li>
-                        @endif
-                    @endif
-                @endforeach
-
-                {{-- Tombol Next --}}
-                @if ($prodis->hasMorePages())
-                    <li class="page-item"><a class="page-link" href="{{ $prodis->nextPageUrl() }}" rel="next"><i class="bi bi-chevron-right"></i></a></li>
-                @else
-                    <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-right"></i></span></li>
-                @endif
-            </ul>
-        </nav>
+    @if($prodis->hasPages())
+        {{ $prodis->links() }}
+    @else
+        <small class="text-muted">{{ $prodis->total() ? 'Menampilkan ' . $prodis->total() . ' prodi' : 'Tidak ada data' }}</small>
     @endif
 </div>
     </div>

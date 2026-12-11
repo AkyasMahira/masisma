@@ -351,7 +351,7 @@
 
         <!-- Pagination -->
         <div class="d-flex justify-content-center mt-4 animate-up" style="animation-delay: 0.3s;">
-            {{ $presentasi->withQueryString()->links('pagination.custom') }}
+            {{ $presentasi->withQueryString()->links() }}
         </div>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>

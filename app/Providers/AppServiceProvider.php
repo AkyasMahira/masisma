@@ -26,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Laravel 8+ default pagination = Tailwind; aplikasi ini memakai Bootstrap (seperti Laravel 7)
         Paginator::useBootstrapFour();
+        // Satu tampilan pagination seragam untuk semua halaman (info jumlah data + tombol halaman bergaya Sindikat)
+        Paginator::defaultView('pagination.sindikat');
+        Paginator::defaultSimpleView('pagination.sindikat');
 
         // Semua URL (termasuk link reset password di email) selalu memakai alamat resmi dari APP_URL,
         // bukan Host/X-Forwarded-Host kiriman klien yang bisa dipalsukan.

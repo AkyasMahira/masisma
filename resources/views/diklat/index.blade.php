@@ -410,41 +410,9 @@
         max-width: 100%;
     }
 
-    /* --- PAGINATION CUSTOM STYLE --- */
-    .pagination {
-        margin-bottom: 0;
-        gap: 5px;
-    }
-    
-    .page-item .page-link {
-        border: none;
-        border-radius: 8px;
-        color: var(--text-dark);
-        font-weight: 500;
-        padding: 8px 16px;
-        transition: all 0.2s;
-        background: white;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-    }
 
-    .page-item.active .page-link {
-        background: var(--primary-color) !important;
-        color: white !important;
-        box-shadow: 0 4px 10px rgba(124, 19, 22, 0.3);
-        border: none;
-    }
 
-    .page-item.disabled .page-link {
-        background: transparent;
-        color: #ccc;
-        box-shadow: none;
-    }
 
-    .page-item .page-link:hover:not(.active) {
-        background: var(--primary-light);
-        color: var(--primary-color);
-        transform: translateY(-2px);
-    }
 </style>
 
 <div class="">
@@ -569,14 +537,7 @@
         </div>
         
         {{-- BAGIAN PAGINATION --}}
-        <div class="d-flex justify-content-between align-items-center px-4 py-3 border-top" style="background: #fafbfe;">
-            <div class="text-muted small">
-                Menampilkan {{ $forms->firstItem() }} s/d {{ $forms->lastItem() }} dari {{ $forms->total() }} data
-            </div>
-            <div>
-                {{ $forms->withQueryString()->links('pagination::bootstrap-4') }}
-            </div>
-        </div>
+        <div class="px-4 pb-3">{{ $forms->withQueryString()->links() }}</div>
         {{-- AKHIR PAGINATION --}}
 
         @else

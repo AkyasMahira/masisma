@@ -63,8 +63,5 @@
     .ins-grp { display:flex; justify-content:space-between; align-items:center; padding:12px 18px; background:linear-gradient(90deg,var(--mr-s),#fff); border-bottom:1px solid var(--line); font-weight:800; color:var(--mr); }
     .ins-materi { display:flex; align-items:center; gap:8px; padding:5px 0; font-size:.8rem; border-bottom:1px dashed var(--line); }
     .ins-materi:last-child { border-bottom:0; }
-    .pagination { margin-bottom:0; }
-    .pagination .page-link { border-radius:9px !important; margin:0 2px; color:var(--mr); border-color:var(--line); }
-    .pagination .active .page-link { background:var(--mr); border-color:var(--mr); color:#fff; }
     @media (max-width: 575px) { .ins-hero { padding:20px; } .ins-search input { min-width:0; width:100%; } }
 </style>

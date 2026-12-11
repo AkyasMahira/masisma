@@ -71,10 +71,7 @@
         <div class="ins-card">
             @include('instansi._rekap_table', ['list' => $pg->getCollection(), 'mulai' => $pg->firstItem() ?: 1])
             @if($pg->hasPages())
-                <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span class="small text-muted">Menampilkan {{ $pg->firstItem() }}–{{ $pg->lastItem() }} dari {{ $pg->total() }} peserta</span>
-                    {{ $pg->links() }}
-                </div>
+                <div class="px-3 pb-3">{{ $pg->links() }}</div>
             @endif
         </div>
     @else
