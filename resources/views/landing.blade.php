@@ -1230,7 +1230,6 @@
             <a href="#peraturan-penelitian">Peraturan Penelitian</a>
              <a  href="#peraturan-magang">Peraturan Magang/PKL</a>
               <a  href="#pelatihan-tersedia">Pelatihan Tersedia</a>
-              <a href="{{ route('evaluasi.public.form') }}">Evaluasi</a>
         </nav>
         <div class="d-flex gap-2">
             <!--<a class="btn btn-ghost" href="#fitur">Fitur</a>-->

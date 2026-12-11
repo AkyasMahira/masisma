@@ -38,30 +38,14 @@
 <div class="wrap">
     <a href="{{ route('landing') }}" class="back-link"><i class="fas fa-arrow-left"></i> Kembali ke Beranda</a>
 
-    <div class="head">
-        <h1><i class="fas fa-clipboard-check me-2"></i>Evaluasi Pelatihan</h1>
-        <p>Pilih pelatihan yang Anda ikuti, lalu isi penilaian, kritik, dan saran. Penilaian setiap pelatihan dicatat terpisah.</p>
+    <div class="head text-center">
+        <div class="ic mx-auto mb-3" style="width:64px;height:64px;font-size:26px;"><i class="fas fa-link"></i></div>
+        <h1>Evaluasi Pelatihan</h1>
+        <p>Form evaluasi setiap pelatihan dibuka melalui <b>link khusus yang dibagikan panitia</b> kepada peserta
+           (lewat grup WhatsApp, email, atau QR code saat pelatihan).</p>
     </div>
-
-    <form method="GET" class="search">
-        <i class="fas fa-search"></i>
-        <input type="search" name="q" value="{{ $q }}" placeholder="Cari nama pelatihan..." autofocus>
-    </form>
-
-    @forelse($kegiatan as $k)
-        <a class="item" href="{{ route('evaluasi.pelatihan.form', [$k->id, $k->token_eval]) }}">
-            <div class="ic"><i class="fas fa-chalkboard-teacher"></i></div>
-            <div class="tx">
-                <b>{{ $k->nama_kegiatan }}</b>
-                <small><i class="far fa-calendar me-1"></i>{{ $k->tanggal_mulai ? \Carbon\Carbon::parse($k->tanggal_mulai)->isoFormat('D MMM YYYY') : '-' }}@if($k->tanggal_selesai && $k->tanggal_selesai != $k->tanggal_mulai) – {{ \Carbon\Carbon::parse($k->tanggal_selesai)->isoFormat('D MMM YYYY') }}@endif</small>
-            </div>
-            <i class="fas fa-chevron-right go"></i>
-        </a>
-    @empty
-        <div class="empty"><i class="fas fa-search d-block mb-2" style="font-size:22px;"></i>{{ $q !== '' ? 'Pelatihan tidak ditemukan.' : 'Belum ada pelatihan dalam 4 bulan terakhir.' }} Coba cari dengan nama pelatihan.</div>
-    @endforelse
-
-    <div class="lain">Pelatihan Anda tidak ada di daftar? <a href="{{ route('evaluasi.public.form', ['q' => ' ']) }}" onclick="document.querySelector('.search input').focus();return false;">Cari dengan nama</a> atau hubungi panitia untuk link evaluasinya.</div>
+    <div class="empty"><i class="fas fa-info-circle d-block mb-2" style="font-size:22px;color:var(--primary-color);"></i>
+        Belum menerima link evaluasi? Silakan hubungi panitia pelatihan Anda.</div>
 </div>
 </body>
 </html>

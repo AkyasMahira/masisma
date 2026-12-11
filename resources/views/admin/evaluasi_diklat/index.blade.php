@@ -284,7 +284,7 @@
             </table>
         </div>
         @if($jenis === 'pelatihan')
-            <div class="px-3 py-2 small text-muted border-top"><i class="bi bi-info-circle me-1"></i>Link evaluasi untuk pelatihan yang belum ada tanggapan bisa diambil dari menu <a href="{{ route('admin.master_evaluasi.index', ['jenis' => 'pelatihan']) }}">Pertanyaan</a> → pilih pelatihan. Form publik: <a href="{{ route('evaluasi.public.form') }}" target="_blank">{{ route('evaluasi.public.form') }}</a></div>
+            <div class="px-3 py-2 small text-muted border-top"><i class="bi bi-info-circle me-1"></i>Link form evaluasi tiap pelatihan (salin, kirim WA, QR) ada di menu <a href="{{ route('admin.evaluasi.link_pelatihan') }}">Link Evaluasi Pelatihan</a>.</div>
         @elseif($jenis === 'penelitian')
             <div class="px-3 py-2 small text-muted border-top"><i class="bi bi-info-circle me-1"></i>Link evaluasi tiap penelitian juga tampil di halaman detail penelitian dan di halaman presentasi peneliti.</div>
         @else

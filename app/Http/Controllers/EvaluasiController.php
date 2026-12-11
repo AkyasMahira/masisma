@@ -28,15 +28,35 @@ class EvaluasiController extends Controller
     /* ===================== PUBLIK ===================== */
 
     /** Halaman pilih pelatihan yang akan dievaluasi. */
+    /**
+     * /evaluasi (publik): daftar pelatihan TIDAK lagi ditampilkan ke umum - peserta cukup menerima link
+     * form dari panitia. Admin diarahkan ke halaman Link Evaluasi Pelatihan di dalam aplikasi.
+     */
     public function publicForm(Request $request)
+    {
+        if (auth()->check() && auth()->user()->role === 'admin') {
+            return redirect()->route('admin.evaluasi.link_pelatihan');
+        }
+        return view('public.evaluasi.pilih');
+    }
+
+    /** Admin: daftar pelatihan beserta link form evaluasi untuk dibagikan ke peserta. */
+    public function linkPelatihan(Request $request)
     {
         $q = trim((string) $request->get('q', ''));
         $kegiatan = Kegiatan::query()
             ->when($q !== '', function ($w) use ($q) { $w->where('nama_kegiatan', 'like', "%{$q}%"); })
-            ->when($q === '', function ($w) { $w->where('tanggal_mulai', '>=', now()->subDays(120)->toDateString()); })
-            ->orderBy('tanggal_mulai', 'desc')->limit(60)->get(['id', 'nama_kegiatan', 'tanggal_mulai', 'tanggal_selesai']);
-        $kegiatan->each(function ($k) { $k->token_eval = Evaluasi::token('pelatihan', $k->id); });
-        return view('public.evaluasi.pilih', compact('kegiatan', 'q'));
+            ->withCount('fasilitator')
+            ->orderBy('tanggal_mulai', 'desc')->orderByDesc('id')
+            ->paginate(20)->withQueryString();
+        $tanggapan = Evaluasi::where('jenis', 'pelatihan')->whereIn('kegiatan_id', $kegiatan->pluck('id'))
+            ->selectRaw('kegiatan_id, COUNT(*) AS n')->groupBy('kegiatan_id')->pluck('n', 'kegiatan_id');
+        $kegiatan->getCollection()->each(function ($k) use ($tanggapan) {
+            $k->link_eval = route('evaluasi.pelatihan.form', [$k->id, Evaluasi::token('pelatihan', $k->id)]);
+            $k->link_narasumber = $k->fasilitator_count ? EvaluasiNarasumberController::link($k) : null;
+            $k->jml_tanggapan = (int) ($tanggapan[$k->id] ?? 0);
+        });
+        return view('admin.evaluasi_diklat.link_pelatihan', compact('kegiatan', 'q'));
     }
 
     /** Form umum lama (tanpa memilih pelatihan) — disimpan sebagai evaluasi pelatihan umum. */

@@ -198,7 +198,8 @@
                         <a class="nav-link {{ request()->is('admin/linktree*') ? 'active' : '' }}" href="{{ route('admin.linktree.index') }}">Paket Link</a>
                         <a class="nav-link {{ request()->is('admin/galeri*') ? 'active' : '' }}" href="{{ route('admin.galeri.index') }}">Galeri</a>
                         <a class="nav-link {{ request()->is('admin/cari-sertifikat*') ? 'active' : '' }}" href="{{ route('admin.cari_sertifikat') }}">Cari Sertifikat</a>
-                        <a class="nav-link {{ $evJenis === 'pelatihan' && !request()->is('admin/master-evaluasi*') ? 'active' : '' }}" href="{{ route('admin.evaluasi.index', ['jenis' => 'pelatihan']) }}">Evaluasi Pelatihan (IKM)</a>
+                        <a class="nav-link {{ request()->routeIs('admin.evaluasi.link_pelatihan') ? 'active' : '' }}" href="{{ route('admin.evaluasi.link_pelatihan') }}">Link Evaluasi Pelatihan</a>
+                        <a class="nav-link {{ $evJenis === 'pelatihan' && !request()->is('admin/master-evaluasi*') && !request()->routeIs('admin.evaluasi.link_pelatihan') ? 'active' : '' }}" href="{{ route('admin.evaluasi.index', ['jenis' => 'pelatihan']) }}">Evaluasi Pelatihan (IKM)</a>
                         <a class="nav-link {{ $evJenis === 'pelatihan' && request()->is('admin/master-evaluasi*') ? 'active' : '' }}" href="{{ route('admin.master_evaluasi.index', ['jenis' => 'pelatihan']) }}">Master Evaluasi Pelatihan</a>
                         <a class="nav-link {{ request()->is('admin/evaluasi-narasumber*') || $evJenis === 'narasumber' ? 'active' : '' }}" href="{{ route('admin.evaluasi_narasumber.index') }}">Evaluasi Narasumber</a>
                     </div>
@@ -393,13 +394,6 @@
                 </a>
             @endif
 
-            {{-- Evaluasi Pelatihan (publik): tidak ditampilkan untuk mahasiswa, CI (ruangan), dan instansi --}}
-            @if (auth()->check() && !in_array(auth()->user()->role, ['user', 'ruangan', 'instansi']))
-                <a class="nav-link animate-item {{ request()->is('evaluasi*') ? 'active' : '' }}" href="{{ route('evaluasi.public.form') }}" target="_blank">
-                    <i class="bi bi-clipboard2-check"></i>
-                    <span class="sidebar-text">Evaluasi Pelatihan</span>
-                </a>
-            @endif
         </nav>
     </div>
 

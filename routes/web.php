@@ -328,6 +328,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/', [\App\Http\Controllers\EvaluasiController::class, 'index'])->name('index');
         Route::get('/export/csv', [\App\Http\Controllers\EvaluasiController::class, 'exportCsv'])->name('export.csv');
         Route::get('/export/pdf', [\App\Http\Controllers\EvaluasiController::class, 'exportPdf'])->name('export.pdf');
+        Route::get('/link-pelatihan', [\App\Http\Controllers\EvaluasiController::class, 'linkPelatihan'])->name('link_pelatihan');
         Route::get('/{id}', [\App\Http\Controllers\EvaluasiController::class, 'show'])->name('show');
         Route::delete('/{id}', [\App\Http\Controllers\EvaluasiController::class, 'destroy'])->name('destroy');
     });
