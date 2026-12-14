@@ -24,6 +24,14 @@
         .chat-message.user { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; border-radius: 16px 2px 16px 16px; margin-bottom: 15px;}
         
         /* Quick Replies */
+        .chat-persona { display: flex; gap: 10px; margin-bottom: 15px; }
+        .chat-persona-btn { flex: 1; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; transition: .2s; }
+        .chat-persona-btn:hover { border-color: var(--primary); box-shadow: 0 6px 16px rgba(124,19,22,.12); transform: translateY(-2px); }
+        .chat-persona-btn img { width: 64px; height: 64px; object-fit: contain; }
+        .chat-persona-btn .nm { font-weight: 800; font-size: 14px; color: #0f172a; }
+        .chat-persona-btn small { font-size: 10.5px; color: var(--muted); }
+        .chat-message.bot a { color: var(--primary); font-weight: 700; text-decoration: underline; }
+        .chat-card-btn[aria-disabled="true"] { background: #f1f5f9; color: #94a3b8; cursor: default; }
         .chat-suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
         .chat-suggestion-btn { background: #fff; border: 1px solid var(--primary); color: var(--primary); padding: 6px 12px; border-radius: 50px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s;}
         .chat-suggestion-btn:hover { background: var(--primary); color: #fff; }
@@ -1446,15 +1454,15 @@
                         <div class="feature-item">
                             <div class="feature-index">1</div>
                             <div>
-                                <div class="feature-item-title">Ringkasan data cepat</div>
-                                <div class="feature-item-text">Chatbot bisa menyajikan ringkasan jumlah mahasiswa, pengajuan, pelatihan, dan mitra langsung dari data di sistem.</div>
+                                <div class="feature-item-title">Cari pelatihan per kompetensi</div>
+                                <div class="feature-item-text">Tanya pelatihan sesuai kompetensi, keahlian, atau profesi Anda; hasilnya muncul sebagai kartu lengkap dengan tombol daftar.</div>
                             </div>
                         </div>
                         <div class="feature-item">
                             <div class="feature-index">2</div>
                             <div>
-                                <div class="feature-item-title">Pertanyaan umum dijawab otomatis</div>
-                                <div class="feature-item-text">Intent seperti “status pengajuan”, “ruangan kosong”, atau “absensi hari ini” dipetakan ke jawaban yang konsisten.</div>
+                                <div class="feature-item-title">Magang, ruangan &amp; penelitian</div>
+                                <div class="feature-item-text">Pertanyaan seputar alur magang, ruangan praktik, prodi yang diterima, dan izin penelitian dijawab dari data terbaru di Sindikat.</div>
                             </div>
                         </div>
                         <div class="feature-item">
@@ -1468,7 +1476,7 @@
                             <div class="feature-index">4</div>
                             <div>
                                 <div class="feature-item-title">Aman di dalam aplikasi</div>
-                                <div class="feature-item-text">Chatbot berjalan di server Sindikat dan hanya mengakses data yang memang sudah ada di sistem, bukan layanan eksternal.</div>
+                                <div class="feature-item-text">Sindi/Dika hanya diberi data publik (pelatihan, kompetensi, ruangan, prodi) — tidak pernah data pribadi peserta. Untuk urusan pribadi, silakan login ke dashboard.</div>
                             </div>
                         </div>
                         <div class="feature-item">
@@ -2229,37 +2237,37 @@
 <div class="chat-panel" id="chat-panel">
     <div class="chat-header">
         <div class="d-flex align-items-center gap-2">
-            <img src="{{ asset('icon.png') }}" alt="Maskot Sindikat" style="height:32px;width:32px;border-radius:10px;object-fit:cover;">
+            <img src="{{ asset('icon.png') }}" id="chat-avatar" alt="Maskot Sindikat" style="height:36px;width:36px;object-fit:contain;">
             <div>
-                <div class="fw-bold">Sindi - Asisten AI</div>
-                <small class="text-white-50" id="chat-status">Pilih Mode Interaksi</small>
+                <div class="fw-bold" id="chat-nama-bot">Asisten Sindikat</div>
+                <small class="text-white-50" id="chat-status">Pilih teman ngobrolmu</small>
             </div>
         </div>
-        <button type="button" id="chat-close" class="btn btn-sm btn-light text-dark py-0" style="border-radius:10px; font-size:12px;">Tutup</button>
+        <div class="d-flex gap-1">
+            <button type="button" id="chat-ulang" class="btn btn-sm btn-outline-light py-0 d-none" style="border-radius:10px; font-size:12px;" title="Mulai percakapan baru">Ulang</button>
+            <button type="button" id="chat-close" class="btn btn-sm btn-light text-dark py-0" style="border-radius:10px; font-size:12px;">Tutup</button>
+        </div>
     </div>
-    
-    <div class="chat-body" id="chat-messages">
-        <!-- Welcoming Mode Selection -->
-        <div class="chat-message bot" id="welcome-msg">
-            Halo! Saya Sindi. Ada yang bisa saya bantu hari ini?<br><br>
-            Pilih layanan di bawah ini:
-        </div>
-        <div class="chat-suggestions" id="mode-selection">
-            <button class="chat-suggestion-btn" onclick="setChatMode('general')">❓ Tanya Informasi Umum</button>
-            <button class="chat-suggestion-btn" onclick="setChatMode('pelatihan')">🎯 Cari Rekomendasi Pelatihan</button>
-        </div>
 
-        <!-- Form Identitas (Hidden by default) -->
-        <div id="form-identitas" style="display: none;" class="bg-light p-3 border rounded-3 mb-3">
-            <p class="small fw-bold mb-2">Sebelum lanjut, mohon isi data diri Kakak:</p>
-            <input type="text" id="chat-nama" class="form-control form-control-sm mb-2" placeholder="Nama Panggilan" required>
-            <input type="text" id="chat-profesi" class="form-control form-control-sm mb-2" placeholder="Profesi (Contoh: Perawat)" required>
-            <button type="button" class="btn btn-sm w-100 text-white fw-bold" style="background: var(--primary);" onclick="startPelatihanMode()">Mulai Konsultasi AI</button>
+    <div class="chat-body" id="chat-messages">
+        <div class="chat-message bot" id="welcome-msg">
+            Halo Kak! 👋 Mau tanya soal <b>pelatihan per kompetensi</b>, <b>magang/praktik klinik</b>, <b>ruangan</b>, atau <b>izin penelitian</b> di RSUD SLG?<br><br>
+            Pilih dulu mau ngobrol dengan siapa:
+        </div>
+        <div class="chat-persona" id="persona-selection">
+            <button type="button" class="chat-persona-btn" data-persona="sindi">
+                <img src="{{ asset('images/chatbot/sindi.png') }}" alt="Sindi">
+                <span class="nm">Sindi</span><small>Si Paling Administrasi</small>
+            </button>
+            <button type="button" class="chat-persona-btn" data-persona="dika">
+                <img src="{{ asset('images/chatbot/dika.png') }}" alt="Dika">
+                <span class="nm">Dika</span><small>Si Paling Disiplin</small>
+            </button>
         </div>
     </div>
-    
+
     <form class="chat-input" id="chat-form" style="display: none;">
-        <input type="text" id="chat-input-text" placeholder="Ketik pesan..." autocomplete="off" required>
+        <input type="text" id="chat-input-text" placeholder="Tanya pelatihan, kompetensi, magang..." autocomplete="off" maxlength="500" required>
         <button type="submit"><i class="bi bi-send-fill"></i></button>
     </form>
 </div>
@@ -2335,57 +2343,57 @@ $(document).ready(function() {
     const chatInput = document.getElementById('chat-input-text');
     const chatMessages = document.getElementById('chat-messages');
     
-    let currentMode = null; // 'general' atau 'pelatihan'
-    let userNama = '';
-    let userProfesi = '';
+    const PERSONA = {
+        sindi: { nama: 'Sindi', foto: "{{ asset('images/chatbot/sindi.png') }}", sapa: 'Halo Kak, aku <b>Sindi</b> ✨ Si Paling Administrasi. Tanyakan saja soal pelatihan per kompetensi, syarat magang, ruangan, atau izin penelitian ya!' },
+        dika:  { nama: 'Dika',  foto: "{{ asset('images/chatbot/dika.png') }}",  sapa: 'Halo Kak, aku <b>Dika</b> 💪 Si Paling Disiplin. Mau cari pelatihan sesuai kompetensi, info magang, ruangan praktik, atau izin penelitian? Gas tanya!' },
+    };
+    const SARAN = ['Pelatihan apa saja yang buka sekarang?', 'Kompetensi apa saja yang ada pelatihannya?', 'Saya perawat, pelatihan apa yang cocok?', 'Cara daftar magang di RSUD SLG', 'Ruangan praktik apa saja?', 'Syarat izin penelitian'];
+    let persona = null;
+    try { persona = localStorage.getItem('sindikat_chat_persona'); } catch (e) {}
+    if (!PERSONA[persona]) persona = null;
 
     // Mengambil endpoint route dan CSRF token
     const endpoint = "{{ route('chatbot.ask') }}";
+    const endpointReset = "{{ route('chatbot.reset') }}";
     const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
     function toggleChat() {
         chatPanel.classList.toggle('open');
+        if (chatPanel.classList.contains('open') && persona && chatForm.style.display === 'none') pilihPersona(persona);
     }
-    
+
     if(chatToggle) chatToggle.addEventListener('click', toggleChat);
     if(chatClose) chatClose.addEventListener('click', toggleChat);
 
-    // FUNGSI GANTI MODE OLEH USER
-    window.setChatMode = function(mode) {
-        document.getElementById('mode-selection').style.display = 'none';
-        
-        if (mode === 'general') {
-            currentMode = 'general';
-            document.getElementById('chat-status').innerText = 'Mode: Informasi Umum';
-            chatForm.style.display = 'flex';
-            appendMessage("Baik, Kak! Silakan tanyakan informasi seputar pengajuan, absensi, atau peraturan di Sindikat.", 'bot');
-            appendSuggestions(['Ringkasan data', 'Status pengajuan', 'Ruangan tersedia', 'Peraturan penelitian']);
-        } else if (mode === 'pelatihan') {
-            currentMode = 'pelatihan';
-            document.getElementById('chat-status').innerText = 'Mode: Rekomendasi Pelatihan (AI)';
-            document.getElementById('form-identitas').style.display = 'block';
-        }
-    };
-
-    // MULAI MODE PELATIHAN SETELAH ISI NAMA
-    window.startPelatihanMode = function() {
-        const n = document.getElementById('chat-nama').value.trim();
-        const p = document.getElementById('chat-profesi').value.trim();
-        
-        if(!n || !p) { 
-            alert("Nama dan Profesi wajib diisi ya Kak!"); 
-            return; 
-        }
-        
-        userNama = n; 
-        userProfesi = p;
-        
-        document.getElementById('form-identitas').style.display = 'none';
+    function pilihPersona(p) {
+        persona = p;
+        try { localStorage.setItem('sindikat_chat_persona', p); } catch (e) {}
+        const d = PERSONA[p];
+        document.getElementById('chat-avatar').src = d.foto;
+        document.getElementById('chat-nama-bot').innerText = d.nama;
+        document.getElementById('chat-status').innerText = 'Asisten Sindikat · online';
+        document.getElementById('persona-selection').style.display = 'none';
+        document.getElementById('welcome-msg').style.display = 'none';
+        document.getElementById('chat-ulang').classList.remove('d-none');
         chatForm.style.display = 'flex';
-        
-        // Pancing trigger pertama ke server untuk memunculkan pesan sapaan AI
-        sendToServer('cari pelatihan');
-    };
+        appendMessage(d.sapa, 'bot');
+        appendSuggestions(SARAN);
+        chatInput.focus();
+    }
+    document.querySelectorAll('.chat-persona-btn').forEach(b => b.addEventListener('click', () => pilihPersona(b.dataset.persona)));
+
+    // Mulai ulang: hapus riwayat percakapan di server & layar, pilih teman ngobrol lagi
+    document.getElementById('chat-ulang').addEventListener('click', function () {
+        fetch(endpointReset, { method: 'POST', headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json' } }).catch(() => {});
+        chatMessages.querySelectorAll(':scope > :not(#welcome-msg):not(#persona-selection)').forEach(el => el.remove());
+        document.getElementById('welcome-msg').style.display = '';
+        document.getElementById('persona-selection').style.display = '';
+        document.getElementById('chat-avatar').src = "{{ asset('icon.png') }}";
+        document.getElementById('chat-nama-bot').innerText = 'Asisten Sindikat';
+        document.getElementById('chat-status').innerText = 'Pilih teman ngobrolmu';
+        this.classList.add('d-none');
+        chatForm.style.display = 'none';
+    });
 
     function appendMessage(text, sender = 'bot') {
         const bubble = document.createElement('div');
@@ -2403,7 +2411,8 @@ $(document).ready(function() {
     function sanitizeBotHTML(text) {
         return escAI(text)
             .replace(/&amp;(#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi, '&$1;')
-            .replace(/&lt;(\/?)(b|strong|i|em|br|ul|ol|li|p)\s*\/?&gt;/gi, '<$1$2>');
+            .replace(/&lt;(\/?)(b|strong|i|em|br|ul|ol|li|p)\s*\/?&gt;/gi, '<$1$2>')
+            .replace(/&lt;a href=&quot;(\/login)&quot;&gt;/gi, '<a href="$1">').replace(/&lt;\/a&gt;/gi, '</a>');
     }
 
     function appendSuggestions(suggestions) {
@@ -2444,7 +2453,9 @@ $(document).ready(function() {
                     <div class="chat-card-skill"><i class="bi bi-star-fill"></i> Target: ${escAI(c.keahlian)}</div>
                     <div class="chat-card-actions">
                         <button type="button" class="chat-card-btn chat-btn-detail" data-ai-idx="${idx}"><i class="bi bi-info-circle"></i> Detail</button>
-                        <a href="${escAI(c.url_daftar)}" class="chat-card-btn chat-btn-daftar" target="_blank"><i class="bi bi-pencil-square"></i> Daftar</a>
+                        ${c.url_daftar
+                            ? `<a href="${escAI(c.url_daftar)}" class="chat-card-btn chat-btn-daftar" target="_blank"><i class="bi bi-pencil-square"></i> Daftar</a>`
+                            : `<span class="chat-card-btn" aria-disabled="true" title="Pelatihan internal khusus pegawai RSUD"><i class="bi bi-lock"></i> Khusus pegawai</span>`}
                     </div>
                 </div>
             `;
@@ -2472,7 +2483,7 @@ $(document).ready(function() {
             const loading = document.createElement('div');
             loading.className = 'chat-message bot';
             loading.id = 'chat-loading';
-            loading.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Menganalisa...';
+            loading.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> ' + ((PERSONA[persona] || PERSONA.sindi).nama) + ' sedang mengetik...';
             chatMessages.appendChild(loading);
             chatMessages.scrollTop = chatMessages.scrollHeight;
 
@@ -2488,12 +2499,7 @@ $(document).ready(function() {
                 'X-CSRF-TOKEN': token, 
                 'Accept': 'application/json' 
             },
-            body: JSON.stringify({ 
-                message: message, 
-                mode: currentMode, 
-                nama: userNama, 
-                profesi: userProfesi 
-            })
+            body: JSON.stringify({ message: message, persona: persona || 'sindi' })
         })
         .then(response => response.json())
         .then(data => {
@@ -2532,7 +2538,7 @@ $(document).ready(function() {
         
         // Render List Tujuan
         let tujuanHtml = data.tujuan && data.tujuan.length > 0 
-            ? '<ul class="small text-muted ps-3 mb-0">' + data.tujuan.map(t => `<li>${t}</li>`).join('') + '</ul>' 
+            ? '<ul class="small text-muted ps-3 mb-0">' + data.tujuan.map(t => `<li>${escAI(t)}</li>`).join('') + '</ul>' 
             : '<p class="small text-muted mb-0">-</p>';
 
         // Render Table Kompetensi
@@ -2540,7 +2546,7 @@ $(document).ready(function() {
         if(data.kompetensi && data.kompetensi.length > 0) {
             kompHtml = '<table class="table table-sm table-bordered mt-2 mb-0"><thead class="bg-light"><tr><th>Kompetensi Dasar</th><th>Indikator Target</th></tr></thead><tbody>';
             data.kompetensi.forEach(k => {
-                kompHtml += `<tr><td class="small fw-bold">${k.nama}</td><td class="small text-muted">${k.indikator || '-'}</td></tr>`;
+                kompHtml += `<tr><td class="small fw-bold">${escAI(k.nama)}</td><td class="small text-muted">${escAI(k.indikator || '-')}</td></tr>`;
             });
             kompHtml += '</tbody></table>';
         } else {
@@ -2552,18 +2558,18 @@ $(document).ready(function() {
                 <div class="col-6">
                     <div class="p-3 bg-light rounded border h-100">
                         <small class="text-muted d-block text-uppercase fw-bold mb-1">Jadwal Pelaksanaan</small>
-                        <span class="fw-bold text-danger">${data.tanggal}</span>
+                        <span class="fw-bold text-danger">${escAI(data.tanggal)}</span>
                     </div>
                 </div>
                 <div class="col-6">
                     <div class="p-3 bg-light rounded border h-100">
                         <small class="text-muted d-block text-uppercase fw-bold mb-1">Total Waktu</small>
-                        <span class="fw-bold text-dark">${data.jpl || 0} Jam Pelajaran (JPL)</span>
+                        <span class="fw-bold text-dark">${escAI(data.jpl || 0)} Jam Pelajaran (JPL)</span>
                     </div>
                 </div>
                 <div class="col-12 mt-4">
                     <h6 class="fw-bold border-bottom pb-2">Deskripsi Pelatihan</h6>
-                    <p class="small text-muted mb-0">${data.deskripsi || 'Tidak ada deskripsi spesifik.'}</p>
+                    <p class="small text-muted mb-0">${escAI(data.deskripsi || 'Tidak ada deskripsi spesifik.')}</p>
                 </div>
                 <div class="col-12 mt-4">
                     <h6 class="fw-bold border-bottom pb-2">Tujuan yang Diharapkan</h6>
@@ -2577,11 +2583,11 @@ $(document).ready(function() {
         `;
 
         document.getElementById('aiModalBody').innerHTML = bodyHtml;
-        document.getElementById('aiModalFooter').innerHTML = `
-            <a href="${urlDaftar}" class="btn text-white fw-bold w-100" style="background:var(--primary);" target="_blank">
+        document.getElementById('aiModalFooter').innerHTML = urlDaftar ? `
+            <a href="${escAI(urlDaftar)}" class="btn text-white fw-bold w-100" style="background:var(--primary);" target="_blank">
                 Lanjutkan Pendaftaran <i class="bi bi-arrow-right ms-1"></i>
             </a>
-        `;
+        ` : '<div class="small text-muted w-100 text-center"><i class="bi bi-lock me-1"></i>Pelatihan internal, khusus pegawai RSUD SLG.</div>';
 
         const modalAI = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDetailAI'));
         modalAI.show();

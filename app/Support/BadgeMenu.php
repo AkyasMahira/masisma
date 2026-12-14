@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\BookingRuangan;
-use App\Models\DiklatPeserta;
 use App\Models\Dispensasi;
 use App\Models\Invoice;
 use App\Models\Mahasiswa;
@@ -51,7 +50,6 @@ class BadgeMenu
                     'booking' => ['admin.booking.index', fn ($s) => $baru(BookingRuangan::query(), $s)],
                     'mahasiswa' => ['mahasiswa.index', fn ($s) => $baru(Mahasiswa::query(), $s, 'created_at')],
                     'dispensasi' => ['admin.dispensasi.index', fn ($s) => $baru(Dispensasi::query(), $s)],
-                    'diklat' => ['diklat.index', fn ($s) => $baru(DiklatPeserta::query(), $s, 'created_at')],
                     'pra_penelitian' => ['pra-penelitian.index', fn ($s) => $baru(PraPenelitian::query(), $s)],
                     'surat_balasan' => ['surat-balasan.index', fn ($s) => $baru(SuratBalasan::query(), $s, 'created_at')],
                     'presentasi' => ['admin.presentasi.index', fn ($s) => $baru(Presentasi::query(), $s)],

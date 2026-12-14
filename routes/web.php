@@ -66,7 +66,9 @@ Route::post('/forms/{slug}', [CustomFormController::class, 'submitPublic'])->nam
 Route::view('/sosmed', 'public.sosmed')->name('sosmed');
 Route::get('/galeri', [\App\Http\Controllers\GaleriController::class, 'publik'])->name('galeri.publik');
 Route::get('/', [PublicController::class, 'landing'])->name('landing');
-Route::post('/chatbot', [PublicController::class, 'chatbot'])->name('chatbot.ask')->middleware('throttle:20,1');
+// Chatbot halaman depan (publik). Batas per sesi & harian diatur di controller (bukan per IP: 1 NAT).
+Route::post('/chatbot', [\App\Http\Controllers\ChatbotPublikController::class, 'kirim'])->name('chatbot.ask');
+Route::post('/chatbot/reset', [\App\Http\Controllers\ChatbotPublikController::class, 'reset'])->name('chatbot.reset');
 
 // Evaluasi Publik (kritik, saran & IKM diklat) - dari landing
 Route::get('/evaluasi', [\App\Http\Controllers\EvaluasiController::class, 'publicForm'])->name('evaluasi.public.form');
@@ -104,9 +106,6 @@ Route::get('/sertifikat/download/{token}', [AbsensiController::class, 'generateS
 Route::get('/validasi-sertifikat/{token}', [AbsensiController::class, 'validasiSertifikat'])->name('sertifikat.validasi');
 Route::get('/kegiatan/absen/{token}', [KegiatanController::class, 'publicFormAbsen'])->name('public.kegiatan.absen');
 Route::post('/kegiatan/absen/{token}', [KegiatanController::class, 'submitAbsen'])->name('public.kegiatan.absen.submit')->middleware('throttle:30,1');
-Route::get('/daftar-diklat/{public_link}', [\App\Http\Controllers\DiklatPesertaController::class, 'publicForm'])->name('diklat.public.form');
-Route::post('/daftar-diklat/{public_link}', [\App\Http\Controllers\DiklatPesertaController::class, 'register'])->name('diklat.public.register')->middleware('throttle:10,1');
-Route::get('/daftar-diklat/{public_link}/sukses', [\App\Http\Controllers\DiklatPesertaController::class, 'publicSuccess'])->name('diklat.public.success');
 Route::get('/sertifikat/peserta/{id}/{hash}', [KegiatanPesertaController::class, 'publicSertifikat'])->name('public.sertifikat.peserta');
 
 // ROUTE ABSENSI (PUBLIK - TANPA LOGIN)
@@ -657,17 +656,6 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::put('/admin/pengaturan-chatbot', [\App\Http\Controllers\AsistenChatController::class, 'simpanPengaturan'])->name('admin.pengaturan_chatbot.update')->middleware('throttle:10,1');
 });
 
-Route::middleware(['auth', 'admin'])->prefix('diklat')->name('diklat.')->group(function () {
-    Route::get('/', [\App\Http\Controllers\DiklatFormController::class, 'index'])->name('index');
-    Route::get('/create', [\App\Http\Controllers\DiklatFormController::class, 'create'])->name('create');
-    Route::post('/', [\App\Http\Controllers\DiklatFormController::class, 'store'])->name('store');
-    Route::get('/{id}', [\App\Http\Controllers\DiklatFormController::class, 'show'])->name('show');
-    Route::get('/{id}/edit', [\App\Http\Controllers\DiklatFormController::class, 'edit'])->name('edit');
-    Route::put('/{id}', [\App\Http\Controllers\DiklatFormController::class, 'update'])->name('update');
-    Route::delete('/{id}', [\App\Http\Controllers\DiklatFormController::class, 'destroy'])->name('destroy');
-    Route::get('/{id}/rekap', [\App\Http\Controllers\DiklatPesertaController::class, 'rekap'])->name('rekap');
-    Route::delete('/peserta/{id}', [\App\Http\Controllers\DiklatFormController::class, 'destroyPeserta'])->name('peserta.destroy');
-});
 
 // =========================================================================
 // 3. ROUTES KHUSUS KARU

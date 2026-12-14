@@ -171,7 +171,6 @@
                     <a class="nav-link {{ $isPelatihanActive ? 'active-parent' : '' }}" data-bs-toggle="collapse" href="#menuPelatihan">
                         <i class="bi bi-people"></i>
                         <span class="sidebar-text">Pelatihan</span>
-                        {{ \App\Support\BadgeMenu::html('diklat') }}
                         <i class="bi bi-chevron-down sidebar-arrow"></i>
                     </a>
                     <div class="collapse sub-menu {{ $isPelatihanActive ? 'show' : '' }}" id="menuPelatihan">
@@ -193,7 +192,6 @@
                         {{-- ============================== --}}
 
                         <a class="nav-link {{ request()->is('pelatihan') ? 'active' : '' }}" href="{{ route('pelatihan.index') }}">Database SDM</a>
-                        <a class="nav-link {{ request()->is('diklat*') ? 'active' : '' }}" href="{{ route('diklat.index') }}">Pendaftaran{{ \App\Support\BadgeMenu::html('diklat') }}</a>
                         <a class="nav-link {{ request()->is('admin/forms*') ? 'active' : '' }}" href="{{ route('admin.forms.index') }}">Buat Formulir</a>
                         <a class="nav-link {{ request()->is('admin/linktree*') ? 'active' : '' }}" href="{{ route('admin.linktree.index') }}">Paket Link</a>
                         <a class="nav-link {{ request()->is('admin/galeri*') ? 'active' : '' }}" href="{{ route('admin.galeri.index') }}">Galeri</a>
