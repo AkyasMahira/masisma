@@ -63,6 +63,8 @@
     .status-in { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
     .status-out { background: #fee2e2; color: #a3191d; border: 1px solid #fecaca; }
     .status-idle { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .status-wait { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .shift-hari-ini { font-size: .68rem; font-weight: 600; color: #64748b; margin-top: 4px; }
 
 
     /* --- Form Controls & Utils --- */
@@ -216,10 +218,17 @@
                                 <div class="status-badge status-in text-warning bg-warning bg-opacity-10 border-warning"><i class="bi bi-clock-history"></i> Sedang Dinas</div>
                             @elseif($mhs->status_badge == 'Belum Hadir')
                                 <div class="status-badge status-out"><i class="bi bi-exclamation-circle"></i> Belum Absen</div>
+                            @elseif($mhs->status_badge == 'Menunggu Shift')
+                                <div class="status-badge status-wait"><i class="bi bi-hourglass-split"></i> Menunggu Shift</div>
+                            @elseif($mhs->status_badge == 'Izin/Dispensasi')
+                                <div class="status-badge status-wait"><i class="bi bi-envelope-paper"></i> Izin / Dispensasi</div>
                             @elseif($mhs->status_badge == 'Libur')
                                 <div class="status-badge status-idle"><i class="bi bi-cup-hot"></i> Jadwal Libur</div>
                             @else
                                 <div class="status-badge status-idle"><i class="bi bi-calendar-minus"></i> Bukan Jadwal</div>
+                            @endif
+                            @if(!empty($mhs->shift_hari_ini) && strtolower($mhs->shift_hari_ini['nama']) !== 'libur')
+                                <div class="shift-hari-ini"><i class="bi bi-clock"></i> Shift {{ $mhs->shift_hari_ini['nama'] }}@if($mhs->shift_hari_ini['mulai']) · {{ $mhs->shift_hari_ini['mulai'] }}–{{ $mhs->shift_hari_ini['selesai'] }}@endif</div>
                             @endif
                             @if(!empty($mhs->foto_hari_ini) && $mhs->foto_hari_ini->isNotEmpty())
                                 <div class="d-flex gap-1 mt-1">

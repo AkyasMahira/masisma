@@ -69,6 +69,7 @@ class KepalaRuanganController extends Controller
         $processedData = collect();
         $globalHadir = 0;
 
+        $jamShiftCache = []; // jam shift per nama shift (ruangan sama)
      foreach ($allMahasiswas as $mhs) {
             $logs = [];
             $countHadir = 0; 
@@ -233,6 +234,22 @@ class KepalaRuanganController extends Controller
                 }
             } else {
                 $mhs->status_badge = 'Bukan Jadwal';
+            }
+
+            // Shift hari ini + jamnya, agar karu tahu kapan mahasiswa seharusnya datang.
+            // Belum absen tetapi jam shift belum mulai = "Menunggu Shift" (bukan alpha).
+            $mhs->shift_hari_ini = null;
+            if ($todayLog && isset($assignedDates[$todayStr])) {
+                $shiftHariIni = $shiftMap[$todayStr] ?? 'Reguler';
+                $jam = $jamShiftCache[$shiftHariIni] ??= app(\App\Http\Controllers\AbsensiController::class)->getShiftTimes($shiftHariIni, now(), $ruangan->id);
+                $mhs->shift_hari_ini = [
+                    'nama'    => $shiftHariIni,
+                    'mulai'   => $jam['start'] ? $jam['start']->format('H:i') : null,
+                    'selesai' => $jam['end'] ? $jam['end']->format('H:i') : null,
+                ];
+                if ($mhs->status_badge === 'Belum Hadir' && $jam['start'] && now()->lt($jam['start'])) {
+                    $mhs->status_badge = 'Menunggu Shift';
+                }
             }
 
             // Selfie absen wajah hari ini (masuk/pulang) untuk dicek karu — hanya bila HARI INI
