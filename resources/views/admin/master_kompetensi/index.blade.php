@@ -43,13 +43,13 @@
                     <p class="mb-0 small text-muted">Kelola daftar standar kompetensi yang akan digunakan di berbagai kegiatan.</p>
                 </div>
                 <div class="d-flex gap-2">
-                    <button type="button" class="btn-outline-custom shadow-sm" onclick="downloadTemplateCSV()">
+                    <button type="button" class="btn-outline-custom shadow-sm" onclick="unduhTemplate()">
                         <i class="bi bi-download"></i> Template
                     </button>
                     <button type="button" class="btn-outline-custom shadow-sm" data-bs-toggle="modal" data-bs-target="#importModal">
                         <i class="bi bi-file-earmark-excel"></i> Import
                     </button>
-                    <button type="button" class="btn-outline-custom shadow-sm" onclick="exportTableToExcel()">
+                    <button type="button" class="btn-outline-custom shadow-sm" onclick="exportKompetensi()">
                         <i class="bi bi-box-arrow-up-right"></i> Export
                     </button>
                     <a href="{{ route('admin.master_kompetensi.create') }}" class="btn-maroon shadow-sm">
@@ -136,7 +136,14 @@
                     <div class="modal-body p-4">
                         <label class="form-label fw-bold">Pilih File (.xlsx / .csv)</label>
                         <input type="file" id="excel_file" class="form-control mb-3" accept=".xlsx, .xls, .csv" required>
-                        <small class="text-muted">Pastikan ada kolom header: <strong>Nama Kompetensi</strong> dan <strong>Deskripsi</strong> (opsional).</small>
+                        <div class="small text-muted" style="line-height:1.6">
+                            Pakai file dari tombol <strong>Template</strong> atau <strong>Export</strong>, lalu tambah/ubah barisnya di Excel.
+                            <ul class="mb-0 ps-3 mt-1">
+                                <li>Kolom wajib: <strong>Nama Kompetensi</strong>. <strong>Deskripsi / Standar</strong> boleh kosong.</li>
+                                <li>Baris yang punya <strong>ID</strong> (hasil Export) akan <strong>diperbarui</strong>; baris baru biarkan ID kosong.</li>
+                                <li>Nama yang sudah ada tidak dobel — deskripsinya saja yang diperbarui. Tidak ada data yang dihapus.</li>
+                            </ul>
+                        </div>
                     </div>
                     <div class="modal-footer bg-light p-3">
                         <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Batal</button>
@@ -149,6 +156,10 @@
 @endsection
 
 @section('scripts')
+    @php
+        $dataExport = $kompetensi->sortBy('nama_kompetensi', SORT_NATURAL | SORT_FLAG_CASE)->values()
+            ->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama_kompetensi, 'deskripsi' => (string) $k->deskripsi_default]);
+    @endphp
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -217,49 +228,106 @@
 
             updateTableDisplay();
 
-            // Fitur Import JS (Mengambil Kolom)
+            // Import: baca Excel di browser, kenali judul kolom secara longgar, kirim ke server
             document.getElementById('importForm').addEventListener('submit', function(e) {
                 e.preventDefault();
                 const file = document.getElementById('excel_file').files[0]; if (!file) return;
-                const btnSubmit = document.getElementById('btnSubmitImport'); btnSubmit.disabled = true; btnSubmit.innerText = 'Memproses...';
+                const btn = document.getElementById('btnSubmitImport');
+                const selesai = () => { btn.disabled = false; btn.innerText = 'Proses Import'; };
+                btn.disabled = true; btn.innerText = 'Memproses...';
 
                 const reader = new FileReader();
-                reader.onload = function(e) {
-                    const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-                    const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
-                    
-                    const formattedData = jsonData.map(row => ({
-                        nama_kompetensi: row['Nama Kompetensi'] || row['nama_kompetensi'],
-                        deskripsi_default: row['Deskripsi'] || row['deskripsi'] || row['deskripsi_default'] || ''
-                    })).filter(row => row.nama_kompetensi);
-
-                    if (formattedData.length === 0) {
-                        Swal.fire('Format Salah', 'Pastikan ada kolom "Nama Kompetensi".', 'error');
-                        btnSubmit.disabled = false; btnSubmit.innerText = 'Proses Import'; return;
+                reader.onload = function(ev) {
+                    let rows;
+                    try {
+                        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+                        const ws = wb.Sheets[wb.SheetNames.find(n => !/petunjuk/i.test(n)) || wb.SheetNames[0]];
+                        rows = bacaBaris(ws);
+                    } catch (err) {
+                        Swal.fire('File tidak terbaca', 'Pastikan file berformat .xlsx, .xls atau .csv.', 'error'); selesai(); return;
                     }
+                    if (rows === null) {
+                        Swal.fire('Kolom tidak ditemukan', 'Baris judul harus memuat kolom "Nama Kompetensi". Gunakan tombol Template agar formatnya pas.', 'error'); selesai(); return;
+                    }
+                    if (!rows.length) { Swal.fire('Kosong', 'Tidak ada baris kompetensi yang terisi.', 'warning'); selesai(); return; }
 
                     fetch("{{ route('admin.master_kompetensi.import') }}", {
-                        method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": "{{ csrf_token() }}" },
-                        body: JSON.stringify({ data: formattedData })
-                    }).then(res => res.json()).then(res => {
-                        if (res.success) Swal.fire('Sukses!', res.message, 'success').then(() => location.reload());
-                    }).catch(err => Swal.fire('Error', 'Gagal memproses ke server.', 'error')).finally(() => { btnSubmit.disabled = false; btnSubmit.innerText = 'Proses Import'; });
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-TOKEN": "{{ csrf_token() }}" },
+                        body: JSON.stringify({ data: rows })
+                    }).then(async res => {
+                        let j = {}; try { j = await res.json(); } catch (x) {}
+                        if (res.status === 419) throw new Error('Sesi login habis. Muat ulang halaman lalu coba lagi.');
+                        if (!res.ok || !j.success) throw new Error(j.message || ('Server menolak (kode ' + res.status + ').'));
+                        const det = (j.dilewati || []).length
+                            ? '<div style="text-align:left;font-size:.85rem;max-height:180px;overflow:auto;margin-top:8px">' + j.dilewati.map(x => '• ' + x.replace(/</g, '&lt;')).join('<br>') + '</div>' : '';
+                        return Swal.fire({ icon: 'success', title: 'Import selesai', html: j.message + det }).then(() => location.reload());
+                    }).catch(err => Swal.fire('Import gagal', err.message || 'Gagal terhubung ke server.', 'error')).finally(selesai);
                 };
                 reader.readAsArrayBuffer(file);
             });
         });
 
-        function exportTableToExcel() {
-            let table = document.getElementById('kompetensiTable').cloneNode(true);
-            table.querySelectorAll('[data-exclude="true"]').forEach(el => el.remove());
-            XLSX.writeFile(XLSX.utils.table_to_book(table), "Data_Kompetensi.xlsx");
+        const DATA_KOMPETENSI = @json($dataExport);
+        const JUDUL = ['ID', 'Nama Kompetensi', 'Deskripsi / Standar'];
+        const PETUNJUK = [
+            ['PETUNJUK IMPORT KOMPETENSI'], [],
+            ['1. Isi data di sheet "Kompetensi". Jangan ubah baris judul (baris pertama).'],
+            ['2. Kolom ID: biarkan KOSONG untuk kompetensi baru. Baris ber-ID (hasil Export) akan diperbarui.'],
+            ['3. Nama Kompetensi wajib diisi. Deskripsi / Standar boleh kosong.'],
+            ['4. Nama yang sudah ada tidak akan dobel; deskripsinya saja yang diperbarui.'],
+            ['5. Menghapus baris di Excel TIDAK menghapus data di Sindikat (hapus lewat tombol di halaman).'],
+            ['6. Deskripsi juga dipakai chatbot Sindi/Dika di halaman depan untuk menjawab pertanyaan pengunjung.'],
+        ];
+
+        function bukuKompetensi(baris, nama) {
+            const ws = XLSX.utils.aoa_to_sheet([JUDUL, ...baris]);
+            ws['!cols'] = [{ wch: 7 }, { wch: 45 }, { wch: 80 }];
+            ws['!autofilter'] = { ref: 'A1:C1' };
+            const wp = XLSX.utils.aoa_to_sheet(PETUNJUK); wp['!cols'] = [{ wch: 100 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Kompetensi');
+            XLSX.utils.book_append_sheet(wb, wp, 'Petunjuk');
+            XLSX.writeFile(wb, nama);
         }
 
-        function downloadTemplateCSV() {
-            const csvContent = "data:text/csv;charset=utf-8,Nama Kompetensi,Deskripsi\nMampu menerapkan Etika Komunikasi,Bersikap sopan dan menghormati pasien.\n";
-            const link = document.createElement("a");
-            link.setAttribute("href", encodeURI(csvContent)); link.setAttribute("download", "Template_Kompetensi.csv");
-            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        function exportKompetensi() {
+            const tgl = new Date().toISOString().slice(0, 10);
+            bukuKompetensi(DATA_KOMPETENSI.map(k => [k.id, k.nama, k.deskripsi]), 'Kompetensi_Sindikat_' + tgl + '.xlsx');
+        }
+
+        function unduhTemplate() {
+            bukuKompetensi([
+                ['', 'Komunikasi Efektif dengan Pasien', 'Mampu menyampaikan informasi dengan jelas, sopan dan memastikan pasien memahami.'],
+                ['', 'Pencegahan dan Pengendalian Infeksi (PPI)', 'Menerapkan kebersihan tangan 5 momen dan penggunaan APD sesuai standar.'],
+            ], 'Template_Kompetensi.xlsx');
+        }
+
+        // Ubah sheet -> [{baris, id, nama_kompetensi, deskripsi_default}]; null bila kolom nama tak ada.
+        function bacaBaris(ws) {
+            const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, blankrows: true });
+            const norm = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
+            let h = -1, cNama = -1, cDesk = -1, cId = -1;
+            for (let r = 0; r < Math.min(aoa.length, 10) && h < 0; r++) {
+                aoa[r].forEach((v, c) => {
+                    const n = norm(v);
+                    if (cNama < 0 && (n === 'namakompetensi' || n === 'kompetensi' || n === 'nama')) cNama = c;
+                    else if (cDesk < 0 && (n.startsWith('deskripsi') || n.startsWith('standar') || n === 'keterangan')) cDesk = c;
+                    else if (cId < 0 && n === 'id') cId = c;
+                });
+                if (cNama >= 0) h = r; else { cDesk = -1; cId = -1; }
+            }
+            if (h < 0) return null;
+            const out = [];
+            for (let r = h + 1; r < aoa.length; r++) {
+                const row = aoa[r];
+                const nama = String(row[cNama] ?? '').trim();
+                const desk = cDesk >= 0 ? String(row[cDesk] ?? '').trim() : '';
+                const id = cId >= 0 ? parseInt(String(row[cId]).trim(), 10) || null : null;
+                if (!nama && !desk) continue;
+                out.push({ baris: r + 1, id: id, nama_kompetensi: nama, deskripsi_default: desk });
+            }
+            return out;
         }
     </script>
 @endsection

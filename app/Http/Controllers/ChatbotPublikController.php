@@ -35,8 +35,11 @@ class ChatbotPublikController extends Controller
         $persona = $data['persona'] ?? 'sindi';
         $nama = $persona === 'dika' ? 'Dika' : 'Sindi';
 
+        $pesan = trim($data['message']);
+
+        // Tanpa AI (dimatikan / token kosong): jawab dari data kompetensi & pelatihan.
         if (!PengaturanChatbot::aktif() || !PengaturanChatbot::token()) {
-            return $this->balas("Maaf Kak, {$nama} sedang istirahat. Untuk informasi diklat silakan hubungi admin Diklat RSUD SLG ya. 🙏", [], 503);
+            return $this->jawabLokal($pesan, $nama);
         }
 
         // Batas per sesi (10 menit) & harian global — melindungi kuota token.
@@ -44,24 +47,24 @@ class ChatbotPublikController extends Controller
         $kunciHari = 'chatbot_publik:hari:' . now()->toDateString();
         $jmlSesi = (int) Cache::get($kunciSesi, 0);
         if ($jmlSesi >= self::MAKS_PER_SESI_10_MENIT) {
-            return $this->balas("Wah, pertanyaannya banyak sekali 😄 Istirahat sebentar ya Kak, coba lagi beberapa menit lagi.", [], 429);
+            return $this->jawabLokal($pesan, $nama);
         }
         if ((int) Cache::get($kunciHari, 0) >= self::MAKS_HARIAN) {
-            return $this->balas("Maaf Kak, kuota tanya-jawab hari ini sudah habis. Silakan coba lagi besok atau hubungi admin Diklat.", [], 429);
+            return $this->jawabLokal($pesan, $nama);
         }
         Cache::put($kunciSesi, $jmlSesi + 1, now()->addMinutes(10));
         Cache::add($kunciHari, 0, now()->endOfDay());
         Cache::increment($kunciHari);
 
         $riwayat = array_slice((array) session(self::SESI, []), -self::MAKS_RIWAYAT);
-        $riwayat[] = ['role' => 'user', 'text' => trim($data['message'])];
+        $riwayat[] = ['role' => 'user', 'text' => $pesan];
 
         $data_publik = $this->dataPublik();
         $hasil = PengaturanChatbot::tanya($this->systemPrompt($persona, $data_publik['teks']), $riwayat);
 
         if (!$hasil['ok']) {
             Log::warning('Chatbot publik gagal: ' . $hasil['error']);
-            return $this->balas("Maaf Kak, {$nama} lagi susah tersambung ke server AI. Coba lagi sebentar lagi ya. 🙏", [], 503);
+            return $this->jawabLokal($pesan, $nama); // token habis / AI gagal -> pakai data kompetensi
         }
 
         $teks = $hasil['text'];
@@ -256,5 +259,75 @@ TXT;
         }, $h);
         $h = preg_replace('/^\s*[-*•]\s+/m', '• ', $h);
         return nl2br($h, false);
+    }
+
+    // ======================================================================
+    // JAWABAN CADANGAN TANPA AI (token Gemini habis / gagal / dimatikan)
+    // ======================================================================
+
+    private const KATA_UMUM = ['apa','apakah','ada','yang','dan','atau','di','ke','dari','untuk','buat','saya','aku','kak','kakak','mau','ingin',
+        'bisa','tidak','gak','ga','nggak','dengan','ini','itu','tentang','bagaimana','gimana','cara','info','informasi','tolong','mohon',
+        'dong','ya','min','admin','sindi','dika','halo','hai','pelatihan','kompetensi','diklat','rsud','slg','jadwal','kapan','berapa',
+        'saja','aja','juga','sih','kah','pun','akan','sudah','belum','punya','tahu','minta','terkait','soal','mengenai','apa saja','pak','bu'];
+
+    /** Cocokkan kata di pertanyaan dengan nama & deskripsi kompetensi, sertakan pelatihan aktif yang terkait. */
+    private function jawabLokal(string $pesan, string $nama)
+    {
+        $kata = collect(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($pesan)))
+            ->filter(fn ($w) => mb_strlen($w) >= 3 && !in_array($w, self::KATA_UMUM, true))->unique()->values();
+        $hariIni = now()->toDateString();
+
+        $sapa = preg_match('/^\s*(hai|halo|hallo|hi|assalam|selamat|pagi|siang|sore|malam)\b/i', $pesan);
+        if ($kata->isEmpty()) {
+            $contoh = MasterKompetensi::orderBy('nama_kompetensi')->take(6)->pluck('nama_kompetensi');
+            $teks = ($sapa ? "Halo Kak! 👋 " : '') . "Aku {$nama}. Kakak bisa tanya kompetensi atau pelatihan yang dicari, misalnya:\n"
+                . $contoh->map(fn ($c) => "- {$c}")->implode("\n")
+                . "\n\nUntuk magang/praktik klinik silakan buat akun di [halaman Masuk/Daftar](/login).";
+            return $this->balas($this->render($teks));
+        }
+
+        $skor = function (string $teks) use ($kata) {
+            $teks = mb_strtolower($teks); $s = 0;
+            foreach ($kata as $w) {
+                if (preg_match('/\b' . preg_quote($w, '/') . '/u', $teks)) $s += 2;
+                elseif (mb_strlen($w) >= 4 && str_contains($teks, mb_substr($w, 0, max(4, mb_strlen($w) - 2)))) $s += 1;
+            }
+            return $s;
+        };
+
+        $komp = MasterKompetensi::with(['kegiatan' => fn ($q) => $q->whereDate('tanggal_selesai', '>=', $hariIni)])->get()
+            ->map(function ($k) use ($skor) {
+                $k->skor = $skor($k->nama_kompetensi) * 2 + $skor((string) $k->deskripsi_default);
+                return $k;
+            })->filter(fn ($k) => $k->skor > 0)->sortByDesc('skor')->values();
+        $puncak = (int) optional($komp->first())->skor;
+        $komp = $komp->filter(fn ($k) => $k->skor * 2 >= $puncak)->take(3)->values(); // buang yang jauh kalah relevan
+
+        $pel = Kegiatan::whereDate('tanggal_selesai', '>=', $hariIni)->get(['id', 'nama_kegiatan', 'deskripsi', 'keahlian'])
+            ->map(function ($p) use ($skor) {
+                $ahli = is_array($p->keahlian) ? implode(' ', $p->keahlian) : '';
+                $p->skor = $skor($p->nama_kegiatan) * 2 + $skor(strip_tags((string) $p->deskripsi) . ' ' . $ahli);
+                return $p;
+            })->filter(fn ($p) => $p->skor > 1)->sortByDesc('skor')->pluck('id');
+
+        if ($komp->isEmpty() && $pel->isEmpty()) {
+            $teks = "Maaf Kak, {$nama} belum menemukan kompetensi atau pelatihan yang cocok dengan \"" . mb_substr($pesan, 0, 60) . "\". "
+                . "Coba pakai kata kunci lain (misalnya nama keahlian atau bidang), atau hubungi admin Diklat RSUD SLG ya. 🙏";
+            return $this->balas($this->render($teks));
+        }
+
+        $baris = [];
+        foreach ($komp as $k) {
+            $desk = trim(strip_tags((string) $k->deskripsi_default));
+            $baris[] = "- **{$k->nama_kompetensi}**" . ($desk !== '' ? ': ' . mb_substr($desk, 0, 220) . (mb_strlen($desk) > 220 ? '…' : '') : '');
+        }
+        $idKartu = $komp->flatMap(fn ($k) => $k->kegiatan->pluck('id'))->merge($pel)->unique()->take(5)->values()->all();
+
+        $teks = ($komp->isNotEmpty() ? "Ini kompetensi yang cocok dengan pertanyaan Kakak:\n" . implode("\n", $baris) : "Ini pelatihan yang cocok dengan pertanyaan Kakak.")
+            . ($idKartu
+                ? ($komp->isNotEmpty() ? "\n\nPelatihan yang sedang/akan berjalan terkait ini ada di kartu di bawah. 👇" : '')
+                : "\n\nSaat ini belum ada jadwal pelatihan aktif untuk kompetensi ini. Pantau terus halaman ini ya Kak.");
+
+        return $this->balas($this->render($teks), $this->kartuPelatihan($idKartu));
     }
 }

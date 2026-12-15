@@ -70,30 +70,64 @@ class MasterKompetensiController extends Controller
         return redirect()->route('admin.master_kompetensi.index')->with('success', 'Data Kompetensi berhasil dihapus.');
     }
 
-    // Fitur Import Canggih: Otomatis deteksi & buat baru
+    /**
+     * Import dari Excel (dibaca di browser, dikirim sebagai JSON).
+     * Baris dengan ID yang ada -> diperbarui; tanpa ID -> dicocokkan dengan nama (tanpa beda huruf besar/kecil):
+     * ada -> deskripsi diperbarui, tidak ada -> dibuat baru. Baris kosong dilewati, bukan menggagalkan semuanya.
+     */
     public function import(Request $request)
     {
-        $request->validate([
-            'data' => 'required|array',
-            'data.*.nama_kompetensi' => 'required|string',
-        ]);
-
-        $inserted = 0;
-        foreach ($request->data as $row) {
-            $kompetensi = MasterKompetensi::firstOrCreate([
-                'nama_kompetensi' => trim($row['nama_kompetensi'])
-            ], [
-                'deskripsi_default' => isset($row['deskripsi_default']) ? trim($row['deskripsi_default']) : null
-            ]);
-
-            if ($kompetensi->wasRecentlyCreated) {
-                $inserted++;
-            }
+        $rows = $request->input('data');
+        if (!is_array($rows) || !$rows) {
+            return response()->json(['success' => false, 'message' => 'File tidak berisi data.'], 422);
+        }
+        if (count($rows) > 3000) {
+            return response()->json(['success' => false, 'message' => 'Maksimal 3.000 baris sekali import.'], 422);
         }
 
-        return response()->json([
-            'success' => true,
-            'message' => "Berhasil mengimpor $inserted data kompetensi baru."
-        ]);
+        $baru = 0; $ubah = 0; $tetap = 0; $lewati = [];
+        \Illuminate\Support\Facades\DB::transaction(function () use ($rows, &$baru, &$ubah, &$tetap, &$lewati) {
+            $semua = MasterKompetensi::all();
+            $perId = $semua->keyBy('id');
+            $perNama = $semua->keyBy(fn ($k) => mb_strtolower(trim($k->nama_kompetensi)));
+
+            foreach (array_values($rows) as $i => $row) {
+                $no = (int) ($row['baris'] ?? ($i + 2));
+                $nama = trim(preg_replace('/\s+/u', ' ', (string) ($row['nama_kompetensi'] ?? '')));
+                $desk = trim((string) ($row['deskripsi_default'] ?? ''));
+                $id = (int) ($row['id'] ?? 0);
+
+                if ($nama === '') { if ($desk !== '' || $id) $lewati[] = "Baris {$no}: nama kompetensi kosong"; continue; }
+                if (mb_strlen($nama) > 255) { $lewati[] = "Baris {$no}: nama lebih dari 255 karakter"; continue; }
+
+                $kunci = mb_strtolower($nama);
+                $pakaiId = $id && $perId->has($id);
+                $k = $pakaiId ? $perId[$id] : ($perNama[$kunci] ?? null);
+
+                if (!$k) {
+                    $k = MasterKompetensi::create(['nama_kompetensi' => $nama, 'deskripsi_default' => $desk !== '' ? $desk : null]);
+                    $perId[$k->id] = $k; $perNama[$kunci] = $k; $baru++;
+                    continue;
+                }
+
+                $lain = $perNama[$kunci] ?? null;
+                if ($lain && $lain->id !== $k->id) { $lewati[] = "Baris {$no}: nama \"{$nama}\" sudah dipakai kompetensi lain"; continue; }
+
+                $data = [];
+                if ($pakaiId && $k->nama_kompetensi !== $nama) $data['nama_kompetensi'] = $nama; // ganti nama hanya lewat ID
+                if ($desk !== '' && trim((string) $k->deskripsi_default) !== $desk) $data['deskripsi_default'] = $desk;
+                if (!$data) { $tetap++; continue; }
+
+                $perNama->forget(mb_strtolower(trim($k->nama_kompetensi)));
+                $k->update($data);
+                $perNama[$kunci] = $k; $ubah++;
+            }
+        });
+
+        $pesan = "{$baru} kompetensi baru, {$ubah} diperbarui, {$tetap} tidak berubah.";
+        if ($lewati) $pesan .= ' ' . count($lewati) . ' baris dilewati.';
+        \Illuminate\Support\Facades\Cache::forget('chatbot_publik:data');
+
+        return response()->json(['success' => true, 'message' => $pesan, 'dilewati' => array_slice($lewati, 0, 30)]);
     }
 }
