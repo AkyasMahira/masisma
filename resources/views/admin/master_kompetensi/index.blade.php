@@ -3,7 +3,8 @@
 @section('title', 'Data Master Kompetensi')
 
 @section('content')
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    {{-- xlsx-js-style: SheetJS + gaya sel (warna judul, garis, wrap) --}}
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 
     <style>
         :root { --custom-maroon: #7c1316; --custom-maroon-light: #a3191d; --custom-maroon-subtle: #fcf0f1; --text-dark: #1f2937; --text-muted: #64748b; --card-radius: 12px; --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.05); --transition: 0.3s ease; }
@@ -33,16 +34,33 @@
         .btn-delete { background: #fef2f2; color: #dc2626; }
         .animate-up { animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards; opacity: 0; transform: translateY(20px); }
         @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+        .header-card .btn-maroon, .header-card .btn-outline-custom { white-space: nowrap; }
+        .km-ringkas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .km-chip { font-size: .75rem; font-weight: 700; border-radius: 20px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px; }
+        .km-chip.total { background: var(--custom-maroon-subtle); color: var(--custom-maroon); }
+        .km-chip.kosong { background: #fff7ed; color: #c2410c; }
+        .km-chip.ok { background: #ecfdf5; color: #047857; }
+        .km-desk-kosong { font-style: italic; color: #c2410c; font-size: .8rem; }
+        .km-pager { padding: 16px 20px; border-top: 1px solid #f1f5f9; display: flex; justify-content: center; }
     </style>
 
     <div class="row animate-up">
         <div class="col-12">
-            <div class="header-card d-flex justify-content-between align-items-center">
+            <div class="header-card d-flex justify-content-between align-items-center flex-wrap gap-3">
                 <div>
                     <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-award me-2"></i>Data Master Kompetensi</h4>
                     <p class="mb-0 small text-muted">Kelola daftar standar kompetensi yang akan digunakan di berbagai kegiatan.</p>
+                    @php $tanpaDesk = $kompetensi->filter(fn ($k) => trim((string) $k->deskripsi_default) === '')->count(); @endphp
+                    <div class="km-ringkas">
+                        <span class="km-chip total"><i class="bi bi-collection"></i> {{ $kompetensi->count() }} kompetensi</span>
+                        @if($tanpaDesk)
+                            <span class="km-chip kosong" title="Deskripsi dipakai chatbot Sindi/Dika untuk menjelaskan kompetensi"><i class="bi bi-exclamation-circle"></i> {{ $tanpaDesk }} belum ada deskripsi</span>
+                        @else
+                            <span class="km-chip ok"><i class="bi bi-check-circle"></i> Semua sudah berdeskripsi</span>
+                        @endif
+                    </div>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex gap-2 flex-wrap">
                     <button type="button" class="btn-outline-custom shadow-sm" onclick="unduhTemplate()">
                         <i class="bi bi-download"></i> Template
                     </button>
@@ -60,6 +78,9 @@
 
             @if(session('success'))
                 <div class="alert alert-success shadow-sm border-0 mb-4 rounded-3"><i class="bi bi-check-circle-fill me-2"></i> {{ session('success') }}</div>
+            @endif
+            @if(session('error'))
+                <div class="alert alert-danger shadow-sm border-0 mb-4 rounded-3"><i class="bi bi-exclamation-triangle-fill me-2"></i> {{ session('error') }}</div>
             @endif
 
             <div class="filter-card">
@@ -89,7 +110,7 @@
                             </tr>
                         </thead>
                         <tbody id="tableBody">
-                            @forelse ($kompetensi as $index => $item)
+                            @foreach ($kompetensi as $index => $item)
                                 <tr class="data-row">
                                     <td class="text-center text-muted fw-bold row-no">{{ $index + 1 }}</td>
                                     <td>
@@ -100,7 +121,11 @@
                                     </td>
                                     <td>
                                         <div class="small text-muted search-target text-wrap" style="max-width: 400px;">
-                                            {{ $item->deskripsi_default ?? 'Tidak ada deskripsi default.' }}
+                                            @if(trim((string) $item->deskripsi_default) !== '')
+                                                {{ $item->deskripsi_default }}
+                                            @else
+                                                <span class="km-desk-kosong"><i class="bi bi-pencil me-1"></i>Belum ada deskripsi</span>
+                                            @endif
                                         </div>
                                     </td>
                                     <td class="text-center" data-exclude="true">
@@ -113,13 +138,12 @@
                                         </div>
                                     </td>
                                 </tr>
-                            @empty
-                                <tr id="emptyRow"><td colspan="4" class="text-center py-5"><i class="bi bi-inbox"></i><h5 class="text-muted">Belum ada data kompetensi</h5></td></tr>
-                            @endforelse
+                            @endforeach
+                            <tr id="emptyRow" style="display:none"><td colspan="4" class="text-center py-5 text-muted"><i class="bi bi-inbox fs-3 d-block mb-2"></i>{{ $kompetensi->isEmpty() ? 'Belum ada data kompetensi. Unduh Template lalu Import, atau klik Tambah Kompetensi.' : 'Tidak ada kompetensi yang cocok dengan pencarian.' }}</td></tr>
                         </tbody>
                     </table>
                 </div>
-                <div class="custom-pagination-wrapper" id="paginationContainer"><ul class="custom-pagination" id="paginationNav"></ul></div>
+                <div class="km-pager" id="paginationContainer"><ul class="pagination" id="paginationNav"></ul></div>
             </div>
         </div>
     </div>
@@ -205,15 +229,15 @@
                 paginationNav.innerHTML = '';
                 if (totalPages <= 1) { document.getElementById('paginationContainer').style.display = 'none'; return; }
 
-                let prevLi = document.createElement('li'); prevLi.className = currentPage === 1 ? 'disabled' : ''; prevLi.innerHTML = `<a href="#">&#8249;</a>`;
+                let prevLi = document.createElement('li'); prevLi.className = 'page-item' + (currentPage === 1 ? ' disabled' : ''); prevLi.innerHTML = `<a class="page-link" href="#">&#8249;</a>`;
                 prevLi.addEventListener('click', (e) => { e.preventDefault(); if(currentPage > 1) { currentPage--; updateTableDisplay(); } }); paginationNav.appendChild(prevLi);
 
                 for (let i = 1; i <= totalPages; i++) {
-                    let pageLi = document.createElement('li'); pageLi.className = currentPage === i ? 'active' : ''; pageLi.innerHTML = `<a href="#">${i}</a>`;
+                    let pageLi = document.createElement('li'); pageLi.className = 'page-item' + (currentPage === i ? ' active' : ''); pageLi.innerHTML = `<a class="page-link" href="#">${i}</a>`;
                     pageLi.addEventListener('click', (e) => { e.preventDefault(); currentPage = i; updateTableDisplay(); }); paginationNav.appendChild(pageLi);
                 }
 
-                let nextLi = document.createElement('li'); nextLi.className = currentPage === totalPages ? 'disabled' : ''; nextLi.innerHTML = `<a href="#">&#8250;</a>`;
+                let nextLi = document.createElement('li'); nextLi.className = 'page-item' + (currentPage === totalPages ? ' disabled' : ''); nextLi.innerHTML = `<a class="page-link" href="#">&#8250;</a>`;
                 nextLi.addEventListener('click', (e) => { e.preventDefault(); if(currentPage < totalPages) { currentPage++; updateTableDisplay(); } }); paginationNav.appendChild(nextLi);
             }
 
@@ -280,11 +304,29 @@
             ['6. Deskripsi juga dipakai chatbot Sindi/Dika di halaman depan untuk menjawab pertanyaan pengunjung.'],
         ];
 
+        const GARIS = { style: 'thin', color: { rgb: 'D9D9D9' } };
+        const KOTAK = { top: GARIS, bottom: GARIS, left: GARIS, right: GARIS };
         function bukuKompetensi(baris, nama) {
             const ws = XLSX.utils.aoa_to_sheet([JUDUL, ...baris]);
-            ws['!cols'] = [{ wch: 7 }, { wch: 45 }, { wch: 80 }];
-            ws['!autofilter'] = { ref: 'A1:C1' };
-            const wp = XLSX.utils.aoa_to_sheet(PETUNJUK); wp['!cols'] = [{ wch: 100 }];
+            ws['!cols'] = [{ wch: 8 }, { wch: 46 }, { wch: 90 }];
+            ws['!rows'] = [{ hpt: 24 }];
+            ws['!autofilter'] = { ref: 'A1:C' + (baris.length + 1) };
+            const rng = XLSX.utils.decode_range(ws['!ref']);
+            for (let r = rng.s.r; r <= rng.e.r; r++) {
+                for (let c = 0; c <= 2; c++) {
+                    const ref = XLSX.utils.encode_cell({ r, c });
+                    if (!ws[ref]) ws[ref] = { t: 's', v: '' };
+                    ws[ref].s = r === 0
+                        ? { font: { bold: true, color: { rgb: 'FFFFFF' }, name: 'Calibri', sz: 11 }, fill: { fgColor: { rgb: '7C1316' } },
+                            alignment: { horizontal: 'center', vertical: 'center' }, border: KOTAK }
+                        : { font: { name: 'Calibri', sz: 11, bold: c === 1, color: { rgb: c === 0 ? '808080' : '1F2937' } },
+                            fill: r % 2 === 0 ? { fgColor: { rgb: 'FCF0F1' } } : undefined,
+                            alignment: { vertical: 'top', wrapText: c !== 0, horizontal: c === 0 ? 'center' : 'left' }, border: KOTAK };
+                }
+            }
+            const wp = XLSX.utils.aoa_to_sheet(PETUNJUK); wp['!cols'] = [{ wch: 110 }];
+            if (wp['A1']) wp['A1'].s = { font: { bold: true, sz: 14, color: { rgb: '7C1316' } } };
+            for (let r = 2; r < PETUNJUK.length; r++) { const ref = 'A' + (r + 1); if (wp[ref]) wp[ref].s = { alignment: { wrapText: true, vertical: 'top' }, font: { sz: 11 } }; }
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Kompetensi');
             XLSX.utils.book_append_sheet(wb, wp, 'Petunjuk');
