@@ -23,6 +23,7 @@ class MasterKompetensiController extends Controller
         $request->validate([
             'nama_kompetensi' => 'required|string|max:255',
             'deskripsi_default' => 'nullable|string',
+            'indikator_keberhasilan' => 'nullable|string|max:5000',
         ], [
             'nama_kompetensi.required' => 'Nama kompetensi tidak boleh kosong.',
         ]);
@@ -30,6 +31,7 @@ class MasterKompetensiController extends Controller
         MasterKompetensi::create([
             'nama_kompetensi' => $request->nama_kompetensi,
             'deskripsi_default' => $request->deskripsi_default,
+            'indikator_keberhasilan' => $this->rapikanIndikator($request->indikator_keberhasilan),
         ]);
 
         return redirect()->route('admin.master_kompetensi.index')->with('success', 'Data Kompetensi berhasil ditambahkan.');
@@ -48,11 +50,13 @@ class MasterKompetensiController extends Controller
         $request->validate([
             'nama_kompetensi' => 'required|string|max:255',
             'deskripsi_default' => 'nullable|string',
+            'indikator_keberhasilan' => 'nullable|string|max:5000',
         ]);
 
         $kompetensi->update([
             'nama_kompetensi' => $request->nama_kompetensi,
             'deskripsi_default' => $request->deskripsi_default,
+            'indikator_keberhasilan' => $this->rapikanIndikator($request->indikator_keberhasilan),
         ]);
 
         return redirect()->route('admin.master_kompetensi.index')->with('success', 'Data Kompetensi berhasil diperbarui.');
@@ -95,6 +99,7 @@ class MasterKompetensiController extends Controller
                 $no = (int) ($row['baris'] ?? ($i + 2));
                 $nama = trim(preg_replace('/\s+/u', ' ', (string) ($row['nama_kompetensi'] ?? '')));
                 $desk = trim((string) ($row['deskripsi_default'] ?? ''));
+                $ind = (string) $this->rapikanIndikator($row['indikator_keberhasilan'] ?? '');
                 $id = (int) ($row['id'] ?? 0);
 
                 if ($nama === '') { if ($desk !== '' || $id) $lewati[] = "Baris {$no}: nama kompetensi kosong"; continue; }
@@ -105,7 +110,7 @@ class MasterKompetensiController extends Controller
                 $k = $pakaiId ? $perId[$id] : ($perNama[$kunci] ?? null);
 
                 if (!$k) {
-                    $k = MasterKompetensi::create(['nama_kompetensi' => $nama, 'deskripsi_default' => $desk !== '' ? $desk : null]);
+                    $k = MasterKompetensi::create(['nama_kompetensi' => $nama, 'deskripsi_default' => $desk !== '' ? $desk : null, 'indikator_keberhasilan' => $ind !== '' ? $ind : null]);
                     $perId[$k->id] = $k; $perNama[$kunci] = $k; $baru++;
                     continue;
                 }
@@ -116,6 +121,7 @@ class MasterKompetensiController extends Controller
                 $data = [];
                 if ($pakaiId && $k->nama_kompetensi !== $nama) $data['nama_kompetensi'] = $nama; // ganti nama hanya lewat ID
                 if ($desk !== '' && trim((string) $k->deskripsi_default) !== $desk) $data['deskripsi_default'] = $desk;
+                if ($ind !== '' && (string) $this->rapikanIndikator($k->indikator_keberhasilan) !== $ind) $data['indikator_keberhasilan'] = $ind;
                 if (!$data) { $tetap++; continue; }
 
                 $perNama->forget(mb_strtolower(trim($k->nama_kompetensi)));
@@ -129,5 +135,14 @@ class MasterKompetensiController extends Controller
         \Illuminate\Support\Facades\Cache::forget('chatbot_publik:data');
 
         return response()->json(['success' => true, 'message' => $pesan, 'dilewati' => array_slice($lewati, 0, 30)]);
+    }
+
+    /** Satu indikator per baris; baris kosong & tanda bullet/nomor di depan dibuang. */
+    private function rapikanIndikator($teks): ?string
+    {
+        $baris = collect(preg_split('/\r\n|\r|\n/', (string) $teks))
+            ->map(fn ($s) => trim(preg_replace('/^\s*(?:[-*•]|\d+[.)])\s*/u', '', $s)))
+            ->filter()->values();
+        return $baris->isEmpty() ? null : $baris->implode("\n");
     }
 }

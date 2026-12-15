@@ -41,6 +41,20 @@
         .km-chip.kosong { background: #fff7ed; color: #c2410c; }
         .km-chip.ok { background: #ecfdf5; color: #047857; }
         .km-desk-kosong { font-style: italic; color: #c2410c; font-size: .8rem; }
+        .km-ind { font-size: .75rem; font-weight: 700; border-radius: 20px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 5px; border: none; white-space: nowrap; }
+        .km-ind.ada { background: #ecfdf5; color: #047857; cursor: pointer; }
+        .km-ind.ada:hover { background: #d1fae5; }
+        .km-ind.nol { background: #f1f5f9; color: #94a3b8; }
+        .btn-detail { background: #eff6ff; color: #1d4ed8; }
+        .km-nama { cursor: pointer; }
+        .km-nama:hover { color: var(--custom-maroon) !important; text-decoration: underline; }
+        .kd-label { font-size: .72rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+        .kd-desk { background: #f8fafc; border-radius: 10px; padding: 12px 14px; color: #334155; white-space: pre-line; font-size: .92rem; }
+        .kd-list { list-style: none; padding: 0; margin: 0; counter-reset: kd; }
+        .kd-list li { counter-increment: kd; display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px dashed #e2e8f0; color: #1f2937; font-size: .92rem; }
+        .kd-list li:last-child { border-bottom: none; }
+        .kd-list li::before { content: counter(kd); flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--custom-maroon-subtle); color: var(--custom-maroon); font-weight: 800; font-size: .75rem; display: inline-flex; align-items: center; justify-content: center; }
+        .kd-kosong { color: #94a3b8; font-style: italic; font-size: .9rem; }
         .km-pager { padding: 16px 20px; border-top: 1px solid #f1f5f9; display: flex; justify-content: center; }
     </style>
 
@@ -50,13 +64,21 @@
                 <div>
                     <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-award me-2"></i>Data Master Kompetensi</h4>
                     <p class="mb-0 small text-muted">Kelola daftar standar kompetensi yang akan digunakan di berbagai kegiatan.</p>
-                    @php $tanpaDesk = $kompetensi->filter(fn ($k) => trim((string) $k->deskripsi_default) === '')->count(); @endphp
+                    @php
+                        $tanpaDesk = $kompetensi->filter(fn ($k) => trim((string) $k->deskripsi_default) === '')->count();
+                        $tanpaInd = $kompetensi->filter(fn ($k) => !count($k->daftar_indikator))->count();
+                    @endphp
                     <div class="km-ringkas">
                         <span class="km-chip total"><i class="bi bi-collection"></i> {{ $kompetensi->count() }} kompetensi</span>
                         @if($tanpaDesk)
                             <span class="km-chip kosong" title="Deskripsi dipakai chatbot Sindi/Dika untuk menjelaskan kompetensi"><i class="bi bi-exclamation-circle"></i> {{ $tanpaDesk }} belum ada deskripsi</span>
                         @else
                             <span class="km-chip ok"><i class="bi bi-check-circle"></i> Semua sudah berdeskripsi</span>
+                        @endif
+                        @if($tanpaInd)
+                            <span class="km-chip kosong"><i class="bi bi-list-check"></i> {{ $tanpaInd }} belum ada indikator</span>
+                        @else
+                            <span class="km-chip ok"><i class="bi bi-list-check"></i> Semua sudah ada indikator</span>
                         @endif
                     </div>
                 </div>
@@ -104,9 +126,10 @@
                         <thead>
                             <tr>
                                 <th class="text-center" width="5%">No</th>
-                                <th width="35%">Nama Kompetensi</th>
+                                <th width="30%">Nama Kompetensi</th>
                                 <th>Deskripsi / Standar</th>
-                                <th class="text-center" width="15%" data-exclude="true">Aksi</th>
+                                <th class="text-center" width="12%">Indikator</th>
+                                <th class="text-center" width="14%" data-exclude="true">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="tableBody">
@@ -116,7 +139,7 @@
                                     <td>
                                         <div class="d-flex align-items-center gap-3">
                                             <div class="bg-light rounded-circle d-flex align-items-center justify-content-center text-secondary fw-bold" style="width: 35px; height: 35px;"><i class="bi bi-award"></i></div>
-                                            <span class="fw-bold text-dark search-target">{{ $item->nama_kompetensi }}</span>
+                                            <span class="fw-bold text-dark search-target km-nama" onclick="lihatDetail({{ $item->id }})" title="Lihat detail">{{ $item->nama_kompetensi }}</span>
                                         </div>
                                     </td>
                                     <td>
@@ -128,8 +151,18 @@
                                             @endif
                                         </div>
                                     </td>
+                                    <td class="text-center">
+                                        @php $nInd = count($item->daftar_indikator); @endphp
+                                        @if($nInd)
+                                            <button type="button" class="km-ind ada" onclick="lihatDetail({{ $item->id }})" title="Lihat indikator"><i class="bi bi-list-check"></i> {{ $nInd }} indikator</button>
+                                        @else
+                                            <span class="km-ind nol"><i class="bi bi-dash-circle"></i> Belum ada</span>
+                                        @endif
+                                        <span class="d-none search-target">{{ $item->indikator_keberhasilan }}</span>
+                                    </td>
                                     <td class="text-center" data-exclude="true">
                                         <div class="d-flex justify-content-center gap-2">
+                                            <button type="button" class="action-btn btn-detail" onclick="lihatDetail({{ $item->id }})" title="Detail"><i class="bi bi-eye"></i></button>
                                             <a href="{{ route('admin.master_kompetensi.edit', $item->id) }}" class="action-btn btn-edit" title="Edit Data"><i class="bi bi-pencil-square"></i></a>
                                             <form action="{{ route('admin.master_kompetensi.destroy', $item->id) }}" method="POST" class="d-inline delete-form">
                                                 @csrf @method('DELETE')
@@ -139,11 +172,33 @@
                                     </td>
                                 </tr>
                             @endforeach
-                            <tr id="emptyRow" style="display:none"><td colspan="4" class="text-center py-5 text-muted"><i class="bi bi-inbox fs-3 d-block mb-2"></i>{{ $kompetensi->isEmpty() ? 'Belum ada data kompetensi. Unduh Template lalu Import, atau klik Tambah Kompetensi.' : 'Tidak ada kompetensi yang cocok dengan pencarian.' }}</td></tr>
+                            <tr id="emptyRow" style="display:none"><td colspan="5" class="text-center py-5 text-muted"><i class="bi bi-inbox fs-3 d-block mb-2"></i>{{ $kompetensi->isEmpty() ? 'Belum ada data kompetensi. Unduh Template lalu Import, atau klik Tambah Kompetensi.' : 'Tidak ada kompetensi yang cocok dengan pencarian.' }}</td></tr>
                         </tbody>
                     </table>
                 </div>
                 <div class="km-pager" id="paginationContainer"><ul class="pagination" id="paginationNav"></ul></div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Detail Kompetensi --}}
+    <div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <div class="modal-content" style="border-radius: var(--card-radius); overflow: hidden;">
+                <div class="modal-header text-white" style="background-color: var(--custom-maroon);">
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2"><i class="bi bi-award"></i> <span id="kdNama"></span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="kd-label">Deskripsi / Standar</div>
+                    <div class="kd-desk mb-4" id="kdDesk"></div>
+                    <div class="kd-label d-flex justify-content-between"><span>Indikator Keberhasilan</span><span id="kdJml"></span></div>
+                    <ol class="kd-list" id="kdInd"></ol>
+                </div>
+                <div class="modal-footer bg-light p-3">
+                    <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Tutup</button>
+                    <a href="#" class="btn btn-maroon" id="kdEdit"><i class="bi bi-pencil-square"></i> Edit</a>
+                </div>
             </div>
         </div>
     </div>
@@ -163,7 +218,8 @@
                         <div class="small text-muted" style="line-height:1.6">
                             Pakai file dari tombol <strong>Template</strong> atau <strong>Export</strong>, lalu tambah/ubah barisnya di Excel.
                             <ul class="mb-0 ps-3 mt-1">
-                                <li>Kolom wajib: <strong>Nama Kompetensi</strong>. <strong>Deskripsi / Standar</strong> boleh kosong.</li>
+                                <li>Kolom wajib: <strong>Nama Kompetensi</strong>. <strong>Deskripsi / Standar</strong> dan <strong>Indikator Keberhasilan</strong> boleh kosong.</li>
+                                <li>Indikator: satu indikator per baris dalam satu sel (di Excel tekan <strong>Alt+Enter</strong> untuk baris baru).</li>
                                 <li>Baris yang punya <strong>ID</strong> (hasil Export) akan <strong>diperbarui</strong>; baris baru biarkan ID kosong.</li>
                                 <li>Nama yang sudah ada tidak dobel — deskripsinya saja yang diperbarui. Tidak ada data yang dihapus.</li>
                             </ul>
@@ -182,7 +238,7 @@
 @section('scripts')
     @php
         $dataExport = $kompetensi->sortBy('nama_kompetensi', SORT_NATURAL | SORT_FLAG_CASE)->values()
-            ->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama_kompetensi, 'deskripsi' => (string) $k->deskripsi_default]);
+            ->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama_kompetensi, 'deskripsi' => (string) $k->deskripsi_default, 'indikator' => $k->daftar_indikator]);
     @endphp
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
@@ -293,12 +349,13 @@
         });
 
         const DATA_KOMPETENSI = @json($dataExport);
-        const JUDUL = ['ID', 'Nama Kompetensi', 'Deskripsi / Standar'];
+        const JUDUL = ['ID', 'Nama Kompetensi', 'Deskripsi / Standar', 'Indikator Keberhasilan'];
         const PETUNJUK = [
             ['PETUNJUK IMPORT KOMPETENSI'], [],
             ['1. Isi data di sheet "Kompetensi". Jangan ubah baris judul (baris pertama).'],
             ['2. Kolom ID: biarkan KOSONG untuk kompetensi baru. Baris ber-ID (hasil Export) akan diperbarui.'],
-            ['3. Nama Kompetensi wajib diisi. Deskripsi / Standar boleh kosong.'],
+            ['3. Nama Kompetensi wajib diisi. Deskripsi / Standar dan Indikator Keberhasilan boleh kosong.'],
+            ['   Indikator Keberhasilan: satu indikator per baris di dalam sel yang sama (tekan Alt+Enter untuk pindah baris).'],
             ['4. Nama yang sudah ada tidak akan dobel; deskripsinya saja yang diperbarui.'],
             ['5. Menghapus baris di Excel TIDAK menghapus data di Sindikat (hapus lewat tombol di halaman).'],
             ['6. Deskripsi juga dipakai chatbot Sindi/Dika di halaman depan untuk menjawab pertanyaan pengunjung.'],
@@ -308,12 +365,12 @@
         const KOTAK = { top: GARIS, bottom: GARIS, left: GARIS, right: GARIS };
         function bukuKompetensi(baris, nama) {
             const ws = XLSX.utils.aoa_to_sheet([JUDUL, ...baris]);
-            ws['!cols'] = [{ wch: 8 }, { wch: 46 }, { wch: 90 }];
+            ws['!cols'] = [{ wch: 8 }, { wch: 42 }, { wch: 60 }, { wch: 70 }];
             ws['!rows'] = [{ hpt: 24 }];
-            ws['!autofilter'] = { ref: 'A1:C' + (baris.length + 1) };
+            ws['!autofilter'] = { ref: 'A1:D' + (baris.length + 1) };
             const rng = XLSX.utils.decode_range(ws['!ref']);
             for (let r = rng.s.r; r <= rng.e.r; r++) {
-                for (let c = 0; c <= 2; c++) {
+                for (let c = 0; c <= 3; c++) {
                     const ref = XLSX.utils.encode_cell({ r, c });
                     if (!ws[ref]) ws[ref] = { t: 's', v: '' };
                     ws[ref].s = r === 0
@@ -335,29 +392,45 @@
 
         function exportKompetensi() {
             const tgl = new Date().toISOString().slice(0, 10);
-            bukuKompetensi(DATA_KOMPETENSI.map(k => [k.id, k.nama, k.deskripsi]), 'Kompetensi_Sindikat_' + tgl + '.xlsx');
+            bukuKompetensi(DATA_KOMPETENSI.map(k => [k.id, k.nama, k.deskripsi, (k.indikator || []).join('\n')]), 'Kompetensi_Sindikat_' + tgl + '.xlsx');
         }
 
         function unduhTemplate() {
             bukuKompetensi([
-                ['', 'Komunikasi Efektif dengan Pasien', 'Mampu menyampaikan informasi dengan jelas, sopan dan memastikan pasien memahami.'],
-                ['', 'Pencegahan dan Pengendalian Infeksi (PPI)', 'Menerapkan kebersihan tangan 5 momen dan penggunaan APD sesuai standar.'],
+                ['', 'Komunikasi Efektif dengan Pasien', 'Mampu menyampaikan informasi dengan jelas, sopan dan memastikan pasien memahami.', 'Memperkenalkan diri dan menjelaskan tujuan\nMenggunakan bahasa yang mudah dipahami pasien\nMengecek pemahaman pasien di akhir penjelasan'],
+                ['', 'Pencegahan dan Pengendalian Infeksi (PPI)', 'Menerapkan kebersihan tangan 5 momen dan penggunaan APD sesuai standar.', 'Melakukan cuci tangan 6 langkah pada 5 momen\nMemakai dan melepas APD sesuai urutan'],
             ], 'Template_Kompetensi.xlsx');
         }
 
         // Ubah sheet -> [{baris, id, nama_kompetensi, deskripsi_default}]; null bila kolom nama tak ada.
+        const URL_EDIT = @json(route('admin.master_kompetensi.edit', '__ID__'));
+        let modalDetail = null;
+        function lihatDetail(id) {
+            const k = DATA_KOMPETENSI.find(x => x.id === id); if (!k) return;
+            document.getElementById('kdNama').textContent = k.nama;
+            const d = document.getElementById('kdDesk');
+            d.textContent = k.deskripsi || 'Belum ada deskripsi.'; d.classList.toggle('kd-kosong', !k.deskripsi);
+            const ul = document.getElementById('kdInd'); ul.innerHTML = '';
+            (k.indikator || []).forEach(s => { const li = document.createElement('li'); li.textContent = s; ul.appendChild(li); });
+            if (!(k.indikator || []).length) ul.innerHTML = '<div class="kd-kosong">Belum ada indikator keberhasilan. Klik Edit untuk menambahkan.</div>';
+            document.getElementById('kdJml').textContent = (k.indikator || []).length ? k.indikator.length + ' indikator' : '';
+            document.getElementById('kdEdit').href = URL_EDIT.replace('__ID__', id);
+            (modalDetail = modalDetail || new bootstrap.Modal(document.getElementById('detailModal'))).show();
+        }
+
         function bacaBaris(ws) {
             const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, blankrows: true });
             const norm = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
-            let h = -1, cNama = -1, cDesk = -1, cId = -1;
+            let h = -1, cNama = -1, cDesk = -1, cId = -1, cInd = -1;
             for (let r = 0; r < Math.min(aoa.length, 10) && h < 0; r++) {
                 aoa[r].forEach((v, c) => {
                     const n = norm(v);
                     if (cNama < 0 && (n === 'namakompetensi' || n === 'kompetensi' || n === 'nama')) cNama = c;
                     else if (cDesk < 0 && (n.startsWith('deskripsi') || n.startsWith('standar') || n === 'keterangan')) cDesk = c;
                     else if (cId < 0 && n === 'id') cId = c;
+                    else if (cInd < 0 && n.startsWith('indikator')) cInd = c;
                 });
-                if (cNama >= 0) h = r; else { cDesk = -1; cId = -1; }
+                if (cNama >= 0) h = r; else { cDesk = -1; cId = -1; cInd = -1; }
             }
             if (h < 0) return null;
             const out = [];
@@ -365,9 +438,10 @@
                 const row = aoa[r];
                 const nama = String(row[cNama] ?? '').trim();
                 const desk = cDesk >= 0 ? String(row[cDesk] ?? '').trim() : '';
+                const ind = cInd >= 0 ? String(row[cInd] ?? '').trim() : '';
                 const id = cId >= 0 ? parseInt(String(row[cId]).trim(), 10) || null : null;
-                if (!nama && !desk) continue;
-                out.push({ baris: r + 1, id: id, nama_kompetensi: nama, deskripsi_default: desk });
+                if (!nama && !desk && !ind) continue;
+                out.push({ baris: r + 1, id: id, nama_kompetensi: nama, deskripsi_default: desk, indikator_keberhasilan: ind });
             }
             return out;
         }

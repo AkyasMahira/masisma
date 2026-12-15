@@ -176,6 +176,7 @@ TXT;
                     $p = $c->kegiatan->map(fn ($k) => "{$k->nama_kegiatan} [[P:{$k->id}]]")->implode('; ');
                     $baris[] = "- {$c->nama_kompetensi}"
                         . ($c->deskripsi_default ? ' — ' . mb_substr(trim(strip_tags($c->deskripsi_default)), 0, 120) : '')
+                        . ($c->daftar_indikator ? ' | indikator: ' . mb_substr(implode('; ', $c->daftar_indikator), 0, 160) : '')
                         . ' => ' . ($p ?: 'belum ada pelatihan aktif');
                 }
             } catch (\Throwable $e) {
@@ -297,7 +298,7 @@ TXT;
 
         $komp = MasterKompetensi::with(['kegiatan' => fn ($q) => $q->whereDate('tanggal_selesai', '>=', $hariIni)])->get()
             ->map(function ($k) use ($skor) {
-                $k->skor = $skor($k->nama_kompetensi) * 2 + $skor((string) $k->deskripsi_default);
+                $k->skor = $skor($k->nama_kompetensi) * 2 + $skor((string) $k->deskripsi_default . ' ' . $k->indikator_keberhasilan);
                 return $k;
             })->filter(fn ($k) => $k->skor > 0)->sortByDesc('skor')->values();
         $puncak = (int) optional($komp->first())->skor;
@@ -320,6 +321,8 @@ TXT;
         foreach ($komp as $k) {
             $desk = trim(strip_tags((string) $k->deskripsi_default));
             $baris[] = "- **{$k->nama_kompetensi}**" . ($desk !== '' ? ': ' . mb_substr($desk, 0, 220) . (mb_strlen($desk) > 220 ? '…' : '') : '');
+            $ind = array_slice($k->daftar_indikator, 0, 3);
+            if ($ind) $baris[] = '  Indikator keberhasilan: ' . implode('; ', $ind) . (count($k->daftar_indikator) > 3 ? '; dll.' : '');
         }
         $idKartu = $komp->flatMap(fn ($k) => $k->kegiatan->pluck('id'))->merge($pel)->unique()->take(5)->values()->all();
 

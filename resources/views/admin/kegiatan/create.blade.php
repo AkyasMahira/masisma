@@ -171,6 +171,19 @@
     <!-- Data Master Kompetensi untuk Javascript Clone -->
     <script>
         const masterKompetensiData = @json($master_kompetensi);
+
+        // Pilih kompetensi -> indikator keberhasilan dari Master Kompetensi jadi isian awal (bila masih kosong).
+        document.addEventListener('change', function (e) {
+            const sel = e.target;
+            if (!sel.matches || !sel.matches('select[name="kompetensi_id[]"]')) return;
+            const row = sel.closest('.dynamic-row') || sel.closest('.row');
+            const ta = row ? row.querySelector('textarea[name="indikator_keberhasilan[]"]') : null;
+            const mk = masterKompetensiData.find(m => String(m.id) === String(sel.value));
+            if (ta && mk && mk.indikator_keberhasilan && !ta.value.trim()) {
+                ta.value = mk.indikator_keberhasilan;
+                ta.rows = Math.min(8, Math.max(2, mk.indikator_keberhasilan.split('\n').length));
+            }
+        });
     </script>
 @endsection
 

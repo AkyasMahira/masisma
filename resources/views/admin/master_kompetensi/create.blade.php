@@ -62,6 +62,13 @@
                                       placeholder="Tambahkan detail atau penjelasan standar untuk kompetensi ini...">{{ old('deskripsi_default') }}</textarea>
                             @error('deskripsi_default') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                         </div>
+                        <div class="mb-4">
+                            <label for="indikator_keberhasilan" class="form-label">Indikator Keberhasilan (Opsional)</label>
+                            <textarea name="indikator_keberhasilan" id="indikator_keberhasilan" rows="5" class="form-control textarea-custom @error('indikator_keberhasilan') is-invalid @enderror"
+                                      placeholder="Tulis satu indikator per baris, contoh:&#10;Memperkenalkan diri dan menjelaskan tujuan tindakan&#10;Menggunakan bahasa yang mudah dipahami pasien&#10;Mengecek pemahaman pasien di akhir penjelasan">{{ old('indikator_keberhasilan') }}</textarea>
+                            <div class="small text-muted mt-1"><i class="bi bi-info-circle me-1"></i>Satu indikator per baris. Otomatis menjadi isian awal indikator saat kompetensi ini dipilih di form pelatihan.</div>
+                            @error('indikator_keberhasilan') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                        </div>
 
                         <hr class="my-4 border-light">
 
