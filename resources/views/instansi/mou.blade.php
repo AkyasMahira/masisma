@@ -22,6 +22,7 @@
     </div>
 
     @include('instansi._pengingat_mou')
+    @include('instansi._perpanjangan_mou')
 
     <div class="row g-3">
         {{-- Masa berlaku --}}
@@ -61,7 +62,7 @@
                 <ul class="small text-muted ps-3 mb-0">
                     <li>Peringatan muncul otomatis <b>90 hari</b> sebelum MoU berakhir, dan menjadi mendesak <b>30 hari</b> sebelumnya.</li>
                     <li>Setelah MoU berakhir, booking ruangan dan pendaftaran mahasiswa baru tidak dapat diproses.</li>
-                    <li>Perpanjangan diajukan ke Tim Diklat RSUD Simpang Lima Gumul dengan dokumen terbaru.</li>
+                    <li>Perpanjangan diajukan lewat tombol <b>Ajukan Perpanjangan</b> di halaman ini, lalu dikonfirmasi ke Tim Diklat lewat WhatsApp.</li>
                 </ul>
             </div>
         </div>

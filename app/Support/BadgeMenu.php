@@ -47,6 +47,8 @@ class BadgeMenu
                     'akun_user' => ['users.index', fn ($s) => $baru(User::whereIn('role', ['user', 'instansi']), $s, 'created_at')],
                     'pengajuan' => ['admin.pengajuan.index', fn ($s) => $baru(Pengajuan::query(), $s)],
                     'mou' => ['mou.index', fn ($s) => $baru(Mou::query(), $s)],
+                    // Perpanjangan MoU: selalu jumlah yang MENUNGGU ACC
+                    'mou_perpanjangan' => ['mou.perpanjangan.index', fn ($s) => \App\Models\MouPerpanjangan::where('status', 'menunggu')->count(), true],
                     'booking' => ['admin.booking.index', fn ($s) => $baru(BookingRuangan::query(), $s)],
                     'mahasiswa' => ['mahasiswa.index', fn ($s) => $baru(Mahasiswa::query(), $s, 'created_at')],
                     'dispensasi' => ['admin.dispensasi.index', fn ($s) => $baru(Dispensasi::query(), $s)],
@@ -71,6 +73,7 @@ class BadgeMenu
                 return [
                     'instansi_dashboard' => ['instansi.dashboard', fn ($s) => $mouId ? $baru(Mahasiswa::where('mou_id', $mouId), $s, 'created_at') : 0],
                     'instansi_booking' => ['instansi.booking.create', fn ($s) => $mouId ? $berubah(BookingRuangan::where('mou_id', $mouId), $s) : 0],
+                    'instansi_mou' => ['instansi.mou', fn ($s) => $mouId ? $berubah(\App\Models\MouPerpanjangan::where('mou_id', $mouId), $s) : 0],
                 ];
 
             case 'user':

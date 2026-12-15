@@ -198,6 +198,10 @@
     <div>
         <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-file-earmark-text me-2"></i>Data MOU</h4>
         <small class="text-muted">Kelola data Memorandum of Understanding dengan universitas.</small>
+        @php $jmlPerpanjangan = \App\Models\MouPerpanjangan::where('status', 'menunggu')->count(); @endphp
+        @if ($jmlPerpanjangan > 0)
+            <a href="{{ route('mou.perpanjangan.index') }}" class="small fw-bold mt-1 d-block text-decoration-none" style="color:#15803d;"><i class="bi bi-arrow-repeat me-1"></i>{{ $jmlPerpanjangan }} pengajuan perpanjangan MoU dari instansi menunggu ACC &rarr;</a>
+        @endif
         @if (($jumlahMenunggu ?? 0) > 0)
             <div class="small fw-bold mt-1" style="color:#92400e;"><i class="bi bi-hourglass-split me-1"></i>{{ $jumlahMenunggu }} pengajuan MOU dari form publik menunggu persetujuan</div>
         @endif

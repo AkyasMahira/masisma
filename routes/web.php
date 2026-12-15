@@ -555,6 +555,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::prefix('mou')->name('mou.')->group(function () {
         Route::get('/akun-instansi/export', [MouController::class, 'exportAkun'])->name('export_akun');
+        // Pengajuan perpanjangan MoU dari akun instansi -> ACC Tim Diklat
+        Route::get('/perpanjangan', [\App\Http\Controllers\MouPerpanjanganController::class, 'index'])->name('perpanjangan.index');
+        Route::post('/perpanjangan/{perpanjangan}/setujui', [\App\Http\Controllers\MouPerpanjanganController::class, 'setujui'])->name('perpanjangan.setujui');
+        Route::post('/perpanjangan/{perpanjangan}/tolak', [\App\Http\Controllers\MouPerpanjanganController::class, 'tolak'])->name('perpanjangan.tolak');
         Route::get('/', [MouController::class, 'index'])->name('index');
         Route::get('/create', [MouController::class, 'create'])->name('create');
         Route::post('/', [MouController::class, 'store'])->name('store');
@@ -699,6 +703,9 @@ Route::middleware(['auth'])->prefix('instansi')->name('instansi.')->group(functi
     Route::post('/evaluasi', [\App\Http\Controllers\EvaluasiController::class, 'instansiStore'])->name('evaluasi.store')->middleware('throttle:10,1');
     Route::get('/rekap', [\App\Http\Controllers\InstansiController::class, 'rekap'])->name('rekap');
     Route::get('/mou', [\App\Http\Controllers\InstansiController::class, 'mou'])->name('mou');
+    Route::post('/mou/perpanjangan', [\App\Http\Controllers\MouPerpanjanganController::class, 'store'])->name('mou.perpanjangan.store')->middleware('throttle:10,1');
+    Route::post('/mou/perpanjangan/{perpanjangan}/konfirmasi-wa', [\App\Http\Controllers\MouPerpanjanganController::class, 'konfirmasiWa'])->name('mou.perpanjangan.wa');
+    Route::post('/mou/perpanjangan/{perpanjangan}/batal', [\App\Http\Controllers\MouPerpanjanganController::class, 'batal'])->name('mou.perpanjangan.batal');
     Route::get('/rekap/unduh-penilaian', [\App\Http\Controllers\InstansiController::class, 'unduhPenilaian'])->name('rekap.unduh_penilaian');
     Route::get('/absensi-harian', [\App\Http\Controllers\InstansiController::class, 'absensiHarian'])->name('absensi_harian');
     Route::get('/mahasiswa/{mahasiswaId}/sertifikat-orientasi', [\App\Http\Controllers\InstansiController::class, 'sertifikatOrientasi'])->name('sertifikat.orientasi');

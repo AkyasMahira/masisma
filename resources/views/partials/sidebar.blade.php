@@ -78,6 +78,10 @@
                         <i class="bi bi-file-earmark-text"></i>
                         <span class="sidebar-text">MOU</span>{{ \App\Support\BadgeMenu::html('mou') }}
                     </a>
+                    <a class="nav-link {{ request()->is('mou/perpanjangan*') ? 'active' : '' }}" href="{{ route('mou.perpanjangan.index') }}">
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span class="sidebar-text">Perpanjangan MoU</span>{{ \App\Support\BadgeMenu::html('mou_perpanjangan') }}
+                    </a>
                 </div>
                 {{-- Booking Ruangan Instansi --}}
                 <div class="nav-item-dropdown animate-item">
@@ -372,7 +376,7 @@
                         @if($pengingatMouSb && $pengingatMouSb['level'] !== 'aman')
                             <span class="badge rounded-pill ms-1 {{ $pengingatMouSb['level'] === 'habis' ? 'bg-danger' : 'bg-warning text-dark' }}" style="font-size:.62rem;">{{ $pengingatMouSb['level'] === 'habis' ? 'Habis' : $pengingatMouSb['sisa'] . ' hr' }}</span>
                         @endif
-                    </span>
+                    </span>{{ \App\Support\BadgeMenu::html('instansi_mou') }}
                 </a>
                 <a class="nav-link animate-item {{ request()->is('instansi/booking*') ? 'active' : '' }}" href="{{ route('instansi.booking.create') }}">
                     <i class="bi bi-calendar-plus"></i>

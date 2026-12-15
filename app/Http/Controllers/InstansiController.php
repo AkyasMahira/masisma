@@ -496,7 +496,9 @@ class InstansiController extends Controller
         $user = $this->instansi();
         $mou = $user->mou;
         $dokumen = \App\Support\PengingatMou::dokumen($mou);
-        return view('instansi.mou', compact('mou', 'dokumen'));
+        $riwayatPerpanjangan = \App\Models\MouPerpanjangan::where('mou_id', $mou->id)->latest()->limit(20)->get();
+        $perpanjanganAktif = $riwayatPerpanjangan->firstWhere('status', \App\Models\MouPerpanjangan::MENUNGGU);
+        return view('instansi.mou', compact('mou', 'dokumen', 'riwayatPerpanjangan', 'perpanjanganAktif'));
     }
 
     public function rekap(Request $request)
