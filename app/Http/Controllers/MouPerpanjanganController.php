@@ -28,44 +28,79 @@ class MouPerpanjanganController extends Controller
         return $user;
     }
 
+    /** Form pengajuan perpanjangan (isian sama dengan form pengajuan MoU publik, terisi dari data MoU saat ini). */
+    public function create()
+    {
+        $user = $this->instansi();
+        $mou = $user->mou;
+        $aktif = MouPerpanjangan::where('mou_id', $mou->id)->where('status', MouPerpanjangan::MENUNGGU)->first();
+        if ($aktif) {
+            return redirect()->route('instansi.mou')->with('error', 'Masih ada pengajuan perpanjangan ' . $aktif->kode() . ' yang menunggu ACC Diklat.');
+        }
+        $mulaiDefault = $mou->tanggal_keluar ? Carbon::parse($mou->tanggal_keluar)->addDay() : now();
+        return view('instansi.perpanjangan_create', compact('mou', 'mulaiDefault'));
+    }
+
     public function store(Request $request)
     {
         $user = $this->instansi();
         $mou = $user->mou;
 
         if (MouPerpanjangan::where('mou_id', $mou->id)->where('status', MouPerpanjangan::MENUNGGU)->exists()) {
-            return back()->with('error', 'Masih ada pengajuan perpanjangan yang menunggu ACC Diklat. Tunggu keputusan atau batalkan dulu pengajuan tersebut.');
+            return redirect()->route('instansi.mou')->with('error', 'Masih ada pengajuan perpanjangan yang menunggu ACC Diklat. Tunggu keputusan atau batalkan dulu pengajuan tersebut.');
         }
 
+        // Nama field sama dengan form pengajuan MoU publik
         $data = $request->validate([
-            'tanggal_mulai_usul'    => 'required|date',
-            'tanggal_berakhir_usul' => 'required|date|after:tanggal_mulai_usul',
-            'no_pks_instansi'       => 'nullable|string|max:255',
-            'nama_pic'              => 'required|string|max:255',
-            'kontak_pic'            => ['required', 'string', 'max:50', 'regex:/^[0-9+\-\s()]{8,}$/'],
-            'catatan'               => 'nullable|string|max:2000',
-            'surat_permohonan'      => 'required|file|mimes:pdf,doc,docx|max:5120',
-            'draft_mou'             => 'nullable|file|mimes:pdf,doc,docx|max:5120',
+            'nama_instansi'               => 'required|string|max:255',
+            'jenis_instansi'              => 'required|string|in:Instansi Pemerintah,Instansi Swasta,Instansi Internasional,Lainnya',
+            'jenis_instansi_lainnya'      => 'nullable|required_if:jenis_instansi,Lainnya|string|max:255',
+            'alamat_instansi'             => 'nullable|string|max:1024',
+            'no_pks'                      => 'nullable|string|max:255',
+            'no_pks_instansi'             => 'nullable|string|max:255',
+            'tanggal_masuk'               => 'required|date',
+            'tanggal_keluar'              => 'required|date|after:tanggal_masuk',
+            'rencana_kerja_sama'          => 'nullable|string|max:5000',
+            'nama_pic_instansi'           => 'required|string|max:255',
+            'nomor_kontak_pic'            => ['required', 'string', 'max:50', 'regex:/^[0-9+\-\s()]{8,}$/'],
+            'surat_permohonan'            => 'required|file|mimes:pdf,doc,docx|max:5120',
+            'sk_pengangkatan_pimpinan'    => 'nullable|file|mimes:pdf,doc,docx|max:5120',
+            'sertifikat_akreditasi_prodi' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'draft_mou'                   => 'nullable|file|mimes:pdf,doc,docx|max:5120',
+            'keterangan'                  => 'nullable|string|max:2000',
         ], [
-            'tanggal_berakhir_usul.after' => 'Tanggal berakhir harus setelah tanggal mulai.',
-            'kontak_pic.regex'            => 'Nomor WhatsApp PIC tidak valid.',
-            'surat_permohonan.required'   => 'Surat permohonan perpanjangan wajib diunggah.',
+            'tanggal_keluar.after'            => 'Tanggal keluar harus setelah tanggal masuk.',
+            'nomor_kontak_pic.required'       => 'Nomor kontak (WhatsApp) PIC wajib diisi agar Diklat bisa mengabari hasilnya.',
+            'nomor_kontak_pic.regex'          => 'Nomor kontak PIC tidak valid.',
+            'nama_pic_instansi.required'      => 'Nama PIC instansi wajib diisi.',
+            'surat_permohonan.required'       => 'Surat permohonan perpanjangan wajib diunggah.',
+            'jenis_instansi_lainnya.required_if' => 'Sebutkan jenis instansi.',
         ]);
 
+        $simpan = fn ($k) => $request->hasFile($k) ? $request->file($k)->store('mou_documents/perpanjangan', 'public') : null;
+
         $p = MouPerpanjangan::create([
-            'mou_id'                => $mou->id,
-            'user_id'               => $user->id,
-            'tanggal_masuk_lama'    => $mou->tanggal_masuk,
-            'tanggal_keluar_lama'   => $mou->tanggal_keluar,
-            'tanggal_mulai_usul'    => $data['tanggal_mulai_usul'],
-            'tanggal_berakhir_usul' => $data['tanggal_berakhir_usul'],
-            'no_pks_instansi'       => $data['no_pks_instansi'] ?? null,
-            'nama_pic'              => $data['nama_pic'],
-            'kontak_pic'            => $data['kontak_pic'],
-            'catatan'               => $data['catatan'] ?? null,
-            'surat_permohonan'      => $request->file('surat_permohonan')->store('mou_documents/perpanjangan', 'public'),
-            'draft_mou'             => $request->hasFile('draft_mou') ? $request->file('draft_mou')->store('mou_documents/perpanjangan', 'public') : null,
-            'status'                => MouPerpanjangan::MENUNGGU,
+            'mou_id'                      => $mou->id,
+            'user_id'                     => $user->id,
+            'tanggal_masuk_lama'          => $mou->tanggal_masuk,
+            'tanggal_keluar_lama'         => $mou->tanggal_keluar,
+            'nama_instansi'               => $data['nama_instansi'],
+            'jenis_instansi'              => $data['jenis_instansi'],
+            'jenis_instansi_lainnya'      => $data['jenis_instansi'] === 'Lainnya' ? ($data['jenis_instansi_lainnya'] ?? null) : null,
+            'alamat_instansi'             => $data['alamat_instansi'] ?? null,
+            'tanggal_mulai_usul'          => $data['tanggal_masuk'],
+            'tanggal_berakhir_usul'       => $data['tanggal_keluar'],
+            'no_pks_usul'                 => $data['no_pks'] ?? null,
+            'no_pks_instansi'             => $data['no_pks_instansi'] ?? null,
+            'rencana_kerja_sama'          => $data['rencana_kerja_sama'] ?? null,
+            'nama_pic'                    => trim($data['nama_pic_instansi']),
+            'kontak_pic'                  => trim($data['nomor_kontak_pic']),
+            'catatan'                     => $data['keterangan'] ?? null,
+            'surat_permohonan'            => $simpan('surat_permohonan'),
+            'sk_pengangkatan_pimpinan'    => $simpan('sk_pengangkatan_pimpinan'),
+            'sertifikat_akreditasi_prodi' => $simpan('sertifikat_akreditasi_prodi'),
+            'draft_mou'                   => $simpan('draft_mou'),
+            'status'                      => MouPerpanjangan::MENUNGGU,
         ]);
 
         Notif::keAdmin('mou_perpanjangan', 'Pengajuan perpanjangan MoU: ' . $p->namaInstansi(),
@@ -152,11 +187,20 @@ class MouPerpanjanganController extends Controller
                 'diproses_at'                => now(),
             ]);
 
+            // Data MoU diperbarui dengan isian pengajuan (yang kosong tidak menimpa data lama)
             $ubah = ['tanggal_masuk' => $data['tanggal_mulai'], 'tanggal_keluar' => $data['tanggal_berakhir']];
             if (!empty($data['no_pks'])) $ubah['no_pks'] = $data['no_pks'];
-            if ($perpanjangan->no_pks_instansi) $ubah['no_pks_instansi'] = $perpanjangan->no_pks_instansi;
-            if ($perpanjangan->nama_pic) $ubah['nama_pic_instansi'] = $perpanjangan->nama_pic;
-            if ($perpanjangan->kontak_pic) $ubah['nomor_kontak_pic'] = $perpanjangan->kontak_pic;
+            $peta = [
+                'nama_instansi' => 'nama_instansi', 'jenis_instansi' => 'jenis_instansi', 'jenis_instansi_lainnya' => 'jenis_instansi_lainnya',
+                'alamat_instansi' => 'alamat_instansi', 'no_pks_instansi' => 'no_pks_instansi', 'rencana_kerja_sama' => 'rencana_kerja_sama',
+                'nama_pic' => 'nama_pic_instansi', 'kontak_pic' => 'nomor_kontak_pic',
+                // berkas terbaru menggantikan tautan dokumen di MoU (berkas lama tetap tersimpan)
+                'surat_permohonan' => 'surat_permohonan', 'sk_pengangkatan_pimpinan' => 'sk_pengangkatan_pimpinan',
+                'sertifikat_akreditasi_prodi' => 'sertifikat_akreditasi_prodi', 'draft_mou' => 'draft_mou',
+            ];
+            foreach ($peta as $dari => $ke) {
+                if (filled($perpanjangan->$dari)) $ubah[$ke] = $perpanjangan->$dari;
+            }
             $mou->update($ubah);
         });
 

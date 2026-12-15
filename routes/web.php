@@ -703,6 +703,7 @@ Route::middleware(['auth'])->prefix('instansi')->name('instansi.')->group(functi
     Route::post('/evaluasi', [\App\Http\Controllers\EvaluasiController::class, 'instansiStore'])->name('evaluasi.store')->middleware('throttle:10,1');
     Route::get('/rekap', [\App\Http\Controllers\InstansiController::class, 'rekap'])->name('rekap');
     Route::get('/mou', [\App\Http\Controllers\InstansiController::class, 'mou'])->name('mou');
+    Route::get('/mou/perpanjangan/ajukan', [\App\Http\Controllers\MouPerpanjanganController::class, 'create'])->name('mou.perpanjangan.create');
     Route::post('/mou/perpanjangan', [\App\Http\Controllers\MouPerpanjanganController::class, 'store'])->name('mou.perpanjangan.store')->middleware('throttle:10,1');
     Route::post('/mou/perpanjangan/{perpanjangan}/konfirmasi-wa', [\App\Http\Controllers\MouPerpanjanganController::class, 'konfirmasiWa'])->name('mou.perpanjangan.wa');
     Route::post('/mou/perpanjangan/{perpanjangan}/batal', [\App\Http\Controllers\MouPerpanjanganController::class, 'batal'])->name('mou.perpanjangan.batal');

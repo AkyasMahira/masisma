@@ -18,8 +18,10 @@ class MouPerpanjangan extends Model
 
     protected $fillable = [
         'mou_id', 'user_id', 'tanggal_masuk_lama', 'tanggal_keluar_lama',
-        'tanggal_mulai_usul', 'tanggal_berakhir_usul', 'no_pks_instansi', 'nama_pic', 'kontak_pic',
-        'catatan', 'surat_permohonan', 'draft_mou', 'wa_dikonfirmasi_at', 'status',
+        'nama_instansi', 'jenis_instansi', 'jenis_instansi_lainnya', 'alamat_instansi',
+        'tanggal_mulai_usul', 'tanggal_berakhir_usul', 'no_pks_usul', 'no_pks_instansi', 'rencana_kerja_sama',
+        'nama_pic', 'kontak_pic', 'catatan', 'surat_permohonan', 'sk_pengangkatan_pimpinan',
+        'sertifikat_akreditasi_prodi', 'draft_mou', 'wa_dikonfirmasi_at', 'status',
         'tanggal_mulai_disetujui', 'tanggal_berakhir_disetujui', 'no_pks', 'catatan_diklat',
         'diproses_oleh', 'diproses_at',
     ];
@@ -62,8 +64,26 @@ class MouPerpanjangan extends Model
 
     public function namaInstansi(): string
     {
+        if ($this->nama_instansi) return $this->nama_instansi;
         $m = $this->mou;
         return $m ? ($m->nama_instansi ?: $m->nama_universitas ?: '-') : '-';
+    }
+
+    public function labelJenis(): ?string
+    {
+        if (!$this->jenis_instansi) return null;
+        return $this->jenis_instansi === 'Lainnya' ? ($this->jenis_instansi_lainnya ?: 'Lainnya') : $this->jenis_instansi;
+    }
+
+    /** Berkas pengajuan: [label, path, ikon]. */
+    public function berkas(): array
+    {
+        return array_filter([
+            ['Surat Permohonan', $this->surat_permohonan, 'bi-envelope-paper'],
+            ['SK Pengangkatan Pimpinan', $this->sk_pengangkatan_pimpinan, 'bi-person-badge'],
+            ['Sertifikat Akreditasi', $this->sertifikat_akreditasi_prodi, 'bi-award'],
+            ['Draft MoU', $this->draft_mou, 'bi-file-earmark-richtext'],
+        ], fn ($b) => !empty($b[1]));
     }
 
     public function labelStatus(): array

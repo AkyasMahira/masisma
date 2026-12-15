@@ -88,17 +88,41 @@
                 <div class="col-md-4">
                     <div class="pm-box"><div class="k">PIC instansi</div>
                         <div class="v">{{ $p->nama_pic ?: '-' }}</div>
-                        <div class="small text-muted">{{ $p->kontak_pic ?: '-' }}@if($p->no_pks_instansi) · PKS inst.: {{ $p->no_pks_instansi }}@endif</div></div>
+                        <div class="small text-muted">{{ $p->kontak_pic ?: '-' }}</div></div>
                 </div>
             </div>
 
-            @if($p->catatan)
-                <div class="small mb-3 p-2 px-3" style="background:#f8fafc;border-radius:10px;white-space:pre-line;"><b>Catatan instansi:</b> {{ $p->catatan }}</div>
-            @endif
+            @php
+                $m = $p->mou;
+                $isian = [
+                    ['Nama Instansi', $p->nama_instansi, $m ? ($m->nama_instansi ?: $m->nama_universitas) : null, 'bi-building'],
+                    ['Jenis Instansi', $p->labelJenis(), $m ? ($m->jenis_instansi === 'Lainnya' ? ($m->jenis_instansi_lainnya ?: 'Lainnya') : $m->jenis_instansi) : null, 'bi-buildings'],
+                    ['Alamat Instansi', $p->alamat_instansi, optional($m)->alamat_instansi, 'bi-geo-alt'],
+                    ['Nomor PKS (RSUD)', $p->no_pks_usul, optional($m)->no_pks, 'bi-hash'],
+                    ['Nomor PKS (Instansi)', $p->no_pks_instansi, optional($m)->no_pks_instansi, 'bi-card-text'],
+                    ['Rencana Kerja Sama', $p->rencana_kerja_sama, optional($m)->rencana_kerja_sama, 'bi-clipboard-data'],
+                    ['Catatan Tambahan', $p->catatan, null, 'bi-pencil-square'],
+                ];
+            @endphp
+            <div class="row g-2 mb-3">
+                @foreach($isian as [$label, $nilai, $lama, $ikon])
+                    @php $berubah = $p->menunggu() && filled($nilai) && $lama !== null && trim((string) $nilai) !== trim((string) $lama); @endphp
+                    <div class="{{ in_array($label, ['Rencana Kerja Sama', 'Catatan Tambahan', 'Alamat Instansi']) ? 'col-12' : 'col-md-6' }}">
+                        <div class="pm-box">
+                            <div class="k"><i class="bi {{ $ikon }} me-1"></i>{{ $label }}
+                                @if($berubah)<span class="pm-pill ms-1" style="background:#e0f2fe;color:#0369a1;padding:1px 8px;font-size:.62rem;">berubah</span>@endif
+                            </div>
+                            <div class="v" style="font-weight:600;white-space:pre-line;">{{ filled($nilai) ? $nilai : '-' }}</div>
+                            @if($berubah && filled($lama))<div class="small text-muted">Sebelumnya: {{ \Illuminate\Support\Str::limit($lama, 120) }}</div>@endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
 
             <div class="d-flex flex-wrap gap-2 mb-3">
-                @if($u = $berkas($p->surat_permohonan))<a class="pm-doc" href="{{ $u }}" target="_blank" rel="noopener"><i class="bi bi-envelope-paper text-danger"></i> Surat Permohonan</a>@endif
-                @if($u = $berkas($p->draft_mou))<a class="pm-doc" href="{{ $u }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-richtext text-primary"></i> Draft MoU Baru</a>@endif
+                @foreach($p->berkas() as [$label, $path, $ikon])
+                    <a class="pm-doc" href="{{ $berkas($path) }}" target="_blank" rel="noopener"><i class="bi {{ $ikon }} text-danger"></i> {{ $label }}</a>
+                @endforeach
                 @if($p->mou)<a class="pm-doc" href="{{ route('mou.edit', $p->mou_id) }}"><i class="bi bi-pencil-square"></i> Data MoU</a>@endif
             </div>
 
@@ -136,14 +160,14 @@
                             @unless($p->wa_dikonfirmasi_at)
                                 <div class="alert alert-warning small py-2"><i class="bi bi-whatsapp me-1"></i> Instansi belum menekan tombol konfirmasi WhatsApp. Pastikan sudah ada konfirmasi sebelum ACC.</div>
                             @endunless
-                            <div class="small text-muted mb-2">Tanggal terisi dari usulan instansi, boleh disesuaikan. Saat disimpan, masa berlaku MoU instansi langsung diperbarui.</div>
+                            <div class="small text-muted mb-2">Tanggal terisi dari usulan instansi, boleh disesuaikan. Saat disimpan, masa berlaku dan isian lain (nama, jenis, alamat, rencana kerja sama, PIC, berkas) di data MoU langsung diperbarui.</div>
                             <div class="row g-2">
                                 <div class="col-6"><label class="form-label small fw-bold">Mulai berlaku</label>
                                     <input type="date" name="tanggal_mulai" class="form-control" required value="{{ $p->tanggal_mulai_usul->format('Y-m-d') }}"></div>
                                 <div class="col-6"><label class="form-label small fw-bold">Berakhir</label>
                                     <input type="date" name="tanggal_berakhir" class="form-control" required value="{{ $p->tanggal_berakhir_usul->format('Y-m-d') }}"></div>
                                 <div class="col-12"><label class="form-label small fw-bold">No. PKS RSUD (baru, opsional)</label>
-                                    <input type="text" name="no_pks" class="form-control" maxlength="255" placeholder="{{ optional($p->mou)->no_pks ? 'Saat ini: ' . $p->mou->no_pks : '' }}"></div>
+                                    <input type="text" name="no_pks" class="form-control" maxlength="255" value="{{ $p->no_pks_usul }}" placeholder="{{ optional($p->mou)->no_pks ? 'Saat ini: ' . $p->mou->no_pks : '' }}"></div>
                                 <div class="col-12"><label class="form-label small fw-bold">Catatan untuk instansi (opsional)</label>
                                     <textarea name="catatan_diklat" class="form-control" rows="2" maxlength="2000"></textarea></div>
                             </div>
