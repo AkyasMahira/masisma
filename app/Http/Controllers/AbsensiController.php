@@ -19,6 +19,10 @@ class AbsensiController extends Controller
 {
     // Radius absen (meter) dari titik pusat RSUD; dipakai server & tampilan peta kartu absen
     const RADIUS_ABSEN = 300;
+    // Akurasi GPS terburuk (meter) yang masih diterima; sama dengan batas di kartu absen
+    const AKURASI_MAKS = 200;
+    // Titik GPS kembar dengan akurasi <= ini dianggap dugaan lokasi palsu (titik kembar dari Wi-Fi biasanya akurasinya > 5 m)
+    const AKURASI_CURIGA = 5;
 
     // Koordinat Pusat RSUD SLG
     protected $rsudLat = -7.82159559;
@@ -299,6 +303,20 @@ if (!$request->filled('lat') || !$request->filled('lng')) {
 // Validasi ketat titik koordinat dalam radius RADIUS_ABSEN
 if (!$this->isInRsudArea($request->lat, $request->lng, self::RADIUS_ABSEN)) {
     return back()->with('error', 'Gagal: Anda berada di luar jangkauan RSUD SLG. Silakan mendekat ke area rumah sakit.');
+}
+
+// Akurasi GPS wajib dikirim & cukup baik (sebelumnya hanya dicek di HP, jadi bisa dilewati)
+$akurasi = $request->input('acc');
+if (!is_numeric($akurasi) || $akurasi <= 0 || $akurasi > self::AKURASI_MAKS) {
+    return back()->with('error', 'Gagal: Sinyal GPS belum akurat. Nyalakan "Lokasi presisi", tunggu sampai lokasi terkunci, lalu coba lagi.');
+}
+
+// Ciri lokasi palsu (Fake GPS): titik persis sama dengan absen sebelumnya + akurasi "terlalu sempurna".
+// GPS asli selalu bergeser beberapa meter tiap kali dibaca, jadi tidak pernah persis sama sampai 7-8 angka desimal.
+if ($akurasi <= self::AKURASI_CURIGA && $this->titikGpsPernahDipakai($mahasiswa, $request->lat, $request->lng)) {
+    \Illuminate\Support\Facades\Log::warning('ABSEN DITOLAK (dugaan lokasi palsu): mhs#' . $mahasiswa->id . ' user#' . $user->id
+        . ' lat=' . $request->lat . ' lng=' . $request->lng . ' acc=' . $akurasi);
+    return back()->with('error', 'Gagal: Lokasi tidak wajar (titik GPS persis sama dengan absen sebelumnya). Matikan aplikasi lokasi palsu / Fake GPS, nyalakan ulang GPS, lalu absen langsung dari area RSUD. Kejadian ini tercatat dan dapat dilihat admin Diklat.');
 }
 
         // Verifikasi wajah (selfie + toleh) bila absen wajah diaktifkan admin
@@ -1052,6 +1070,75 @@ public function getShiftTimes($shift, $refDate, $roomId) {
         $c = 2 * atan2(sqrt($a), sqrt(1-$a));
         return ($earthRadius * $c) <= $rad;
     }
+
+    /** Jarak (meter) sebuah titik dari titik pusat RSUD; null bila koordinat kosong. */
+    private function jarakDariRsud($lat, $lng)
+    {
+        if ($lat === null || $lng === null || $lat === '' || $lng === '') return null;
+        $lat = (float) $lat; $lng = (float) $lng;
+        $dLat = deg2rad($this->rsudLat - $lat);
+        $dLon = deg2rad($this->rsudLng - $lng);
+        $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat)) * cos(deg2rad($this->rsudLat)) * sin($dLon / 2) ** 2;
+        return (int) round(6371000 * 2 * atan2(sqrt($a), sqrt(1 - $a)));
+    }
+
+    /** Apakah titik GPS ini (persis sama sampai 8 desimal) sudah pernah dipakai absen oleh orang yang sama. */
+    private function titikGpsPernahDipakai(Mahasiswa $mahasiswa, $lat, $lng): bool
+    {
+        if (!is_numeric($lat) || !is_numeric($lng)) return false;
+        // semua periode magang milik akun yang sama
+        $idMhs = $mahasiswa->user_id
+            ? Mahasiswa::where('user_id', $mahasiswa->user_id)->pluck('id')->all()
+            : [$mahasiswa->id];
+        return Absensi::whereIn('mahasiswa_id', $idMhs ?: [$mahasiswa->id])
+            ->whereRaw('latitude = CAST(? AS DECIMAL(11,8))', [number_format((float) $lat, 8, '.', '')])
+            ->whereRaw('longitude = CAST(? AS DECIMAL(11,8))', [number_format((float) $lng, 8, '.', '')])
+            ->exists();
+    }
+
+    /** SQL: titik GPS absen ini (persis sama) dipakai lebih dari sekali dalam periode magang yang sama.
+     *  Bentuk "IN (subquery GROUP BY)" sengaja dipilih: di MySQL 5.7 server produksi ~0,1 detik,
+     *  sedangkan bentuk EXISTS berkorelasi butuh >30 detik (tidak ada indeks di latitude/longitude). */
+    private const SQL_TITIK_KEMBAR = '(absensis.mahasiswa_id, absensis.latitude, absensis.longitude) in (
+        select k.mahasiswa_id, k.latitude, k.longitude from absensis k where k.latitude is not null
+        group by k.mahasiswa_id, k.latitude, k.longitude having count(*) > 1)';
+
+    /**
+     * Lengkapi tiap baris absen dengan info lokasi untuk Riwayat Absensi:
+     * jarak_rsud (m), titik_kembar (berapa kali titik persis sama dipakai orang itu), lokasi_status.
+     * lokasi_status: tanpa_gps | palsu | berulang | luar | dalam
+     */
+    private function lengkapiInfoLokasi($rows): void
+    {
+        $adaGps = collect($rows)->filter(function ($a) { return $a->latitude !== null && $a->longitude !== null; });
+        $kembar = [];
+        if ($adaGps->isNotEmpty()) {
+            $userIds = $adaGps->map(function ($a) { return optional($a->mahasiswa)->user_id; })->filter()->unique()->values()->all();
+            $mhsIds  = $adaGps->pluck('mahasiswa_id')->unique()->values()->all();
+            // semua periode magang milik akun-akun di halaman ini (pencarian lewat indeks mahasiswa_id)
+            if ($userIds) $mhsIds = array_values(array_unique(array_merge($mhsIds, Mahasiswa::whereIn('user_id', $userIds)->pluck('id')->all())));
+            $hitung = \Illuminate\Support\Facades\DB::table('absensis as b')
+                ->join('mahasiswas as mb', 'mb.id', '=', 'b.mahasiswa_id')
+                ->whereIn('b.mahasiswa_id', $mhsIds)
+                ->whereIn('b.latitude', $adaGps->pluck('latitude')->unique()->values()->all())
+                ->groupBy('kunci_orang', 'b.latitude', 'b.longitude')
+                ->selectRaw("coalesce(concat('u', mb.user_id), concat('m', b.mahasiswa_id)) as kunci_orang, b.latitude, b.longitude, count(*) as n, count(distinct date(b.created_at)) as hari")
+                ->get();
+            foreach ($hitung as $h) $kembar[$h->kunci_orang . '|' . $h->latitude . '|' . $h->longitude] = $h;
+        }
+        foreach ($rows as $a) {
+            $a->jarak_rsud = $this->jarakDariRsud($a->latitude, $a->longitude);
+            $a->titik_kembar = 0; $a->titik_kembar_hari = 0;
+            if ($a->jarak_rsud === null) { $a->lokasi_status = 'tanpa_gps'; continue; }
+            $uid = optional($a->mahasiswa)->user_id;
+            $h = $kembar[($uid ? 'u' . $uid : 'm' . $a->mahasiswa_id) . '|' . $a->latitude . '|' . $a->longitude] ?? null;
+            if ($h && $h->n > 1) { $a->titik_kembar = (int) $h->n; $a->titik_kembar_hari = (int) $h->hari; }
+            if ($a->titik_kembar > 1 && $a->location_accuracy !== null && $a->location_accuracy <= self::AKURASI_CURIGA) $a->lokasi_status = 'palsu';
+            elseif ($a->jarak_rsud > self::RADIUS_ABSEN) $a->lokasi_status = 'luar';
+            elseif ($a->titik_kembar > 1) $a->lokasi_status = 'berulang';
+            else $a->lokasi_status = 'dalam';
+        }
+    }
 // API Export Presensi Kampus (JSON - Format Matrix)
     public function exportPresensiKampusJson(Request $request)
     {
@@ -1248,8 +1335,24 @@ public function index(Request $request) {
     if ($request->filled('end_date')) {
         $query->whereDate('created_at', '<=', $request->end_date);
     }
+    // Filter lokasi GPS
+    if ($request->lokasi === 'palsu') {
+        $query->whereNotNull('latitude')->where('location_accuracy', '<=', self::AKURASI_CURIGA)->whereRaw(self::SQL_TITIK_KEMBAR);
+    } elseif ($request->lokasi === 'berulang') {
+        $query->whereNotNull('latitude')->whereRaw(self::SQL_TITIK_KEMBAR);
+    } elseif ($request->lokasi === 'luar') {
+        // kotak kasar ~RADIUS_ABSEN di sekitar RSUD (1 derajat ~ 111 km); jarak persisnya dihitung per baris
+        $d = self::RADIUS_ABSEN / 111000;
+        $query->whereNotNull('latitude')->where(function ($q) use ($d) {
+            $q->whereNotBetween('latitude', [$this->rsudLat - $d, $this->rsudLat + $d])
+              ->orWhereNotBetween('longitude', [$this->rsudLng - $d, $this->rsudLng + $d]);
+        });
+    } elseif ($request->lokasi === 'tanpa_gps') {
+        $query->whereNull('latitude');
+    }
 
     $absensi = $query->orderBy('created_at', 'desc')->paginate(15);
+    $this->lengkapiInfoLokasi($absensi->getCollection());
     $ruangans = \App\Models\Ruangan::all();
     $mous = \App\Models\Mou::all(); 
 
@@ -1260,7 +1363,13 @@ public function index(Request $request) {
                 ->orderBy('prodi', 'asc')
                 ->pluck('prodi');
 
+    $jumlahCuriga = \Illuminate\Support\Facades\Cache::remember('absensi_curiga_30hari', 300, function () {
+        return \App\Models\Absensi::where('created_at', '>=', now()->subDays(30))->whereNotNull('latitude')
+            ->where('location_accuracy', '<=', self::AKURASI_CURIGA)->whereRaw(self::SQL_TITIK_KEMBAR)->count();
+    });
+
     $stats = [
+        'curiga_30hari' => $jumlahCuriga,
         'total_today' => \App\Models\Absensi::whereDate('created_at', today())->count(),
         'masuk_today' => \App\Models\Absensi::whereDate('created_at', today())->where('type', 'masuk')->count(),
         'keluar_today' => \App\Models\Absensi::whereDate('created_at', today())->where('type', 'keluar')->count(),

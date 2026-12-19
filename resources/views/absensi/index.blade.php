@@ -83,6 +83,8 @@
     .badge-pill-soft { border-radius: 50px; padding: 5px 12px; font-weight: 600; font-size: 0.7rem; }
     .bg-soft-success { background-color: #dcfce7; color: #166534; }
     .bg-soft-secondary { background-color: #f1f5f9; color: #475569; }
+    .bg-soft-danger { background-color: #fee2e2; color: #991b1b; }
+    .bg-soft-warning { background-color: #fef3c7; color: #92400e; }
 
     .animate-up { animation: fadeInUp 0.5s ease forwards; opacity: 0; transform: translateY(20px); }
     @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
@@ -149,11 +151,11 @@
         </div>
         <div class="card-body p-4">
             <form method="GET" class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label">Cari Mahasiswa / Kampus</label>
+                <div class="col-md-2">
+                    <label class="form-label">Cari Mahasiswa</label>
                     <div class="input-group">
                         <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-                        <input type="text" name="search" class="form-control border-start-0" placeholder="Ketik nama atau asal kampus..." value="{{ request('search') }}">
+                        <input type="text" name="search" class="form-control border-start-0" placeholder="Ketik nama..." value="{{ request('search') }}">
                     </div>
                 </div>
 
@@ -181,6 +183,17 @@
                     <input type="date" name="start_date" class="form-control" value="{{ request('start_date') }}">
                 </div>
 
+                <div class="col-md-2">
+                    <label class="form-label">Lokasi GPS</label>
+                    <select name="lokasi" class="form-select">
+                        <option value="">Semua</option>
+                        <option value="palsu" {{ request('lokasi') == 'palsu' ? 'selected' : '' }}>Dugaan lokasi palsu</option>
+                        <option value="berulang" {{ request('lokasi') == 'berulang' ? 'selected' : '' }}>Titik GPS berulang</option>
+                        <option value="luar" {{ request('lokasi') == 'luar' ? 'selected' : '' }}>Di luar area RSUD</option>
+                        <option value="tanpa_gps" {{ request('lokasi') == 'tanpa_gps' ? 'selected' : '' }}>Tanpa GPS (manual/dispensasi)</option>
+                    </select>
+                </div>
+
                 <div class="col-md-2 d-flex align-items-end gap-2">
                     <button type="submit" class="btn btn-maroon w-100 shadow-sm">Filter</button>
                     <a href="{{ route('absensi.index') }}" class="btn btn-outline-custom shadow-sm"><i class="bi bi-arrow-counterclockwise"></i></a>
@@ -188,6 +201,14 @@
             </form>
         </div>
     </div>
+
+    @if (($stats['curiga_30hari'] ?? 0) > 0)
+        <div class="alert d-flex flex-wrap align-items-center justify-content-between gap-2 shadow-sm mb-3" style="background:#fff5f5;border:1px solid #fecaca;color:#991b1b;border-radius:12px;">
+            <span class="small"><i class="bi bi-exclamation-octagon-fill me-1"></i>
+                <b>{{ $stats['curiga_30hari'] }} absen</b> dalam 30 hari terakhir berciri <b>lokasi palsu (Fake GPS)</b>: titik GPS persis sama dipakai berulang dengan akurasi &le; {{ \App\Http\Controllers\AbsensiController::AKURASI_CURIGA }} m.</span>
+            <a href="{{ route('absensi.index', ['lokasi' => 'palsu']) }}" class="btn btn-sm btn-danger">Lihat daftarnya</a>
+        </div>
+    @endif
 
     <form id="formHapusBanyak" method="POST" action="{{ route('absensi.hapus_banyak') }}" data-pesan="" onsubmit="return confirm(this.dataset.pesan)">
         @csrf
@@ -209,6 +230,7 @@
                         <th>Mahasiswa & Instansi</th>
                         <th>Ruangan</th>
                         <th class="text-center">Status</th>
+                        <th>Lokasi GPS</th>
                         <th class="text-center">Wajah</th>
                         <th class="text-center no-export" width="6%">Aksi</th>
                     </tr>
@@ -250,6 +272,26 @@
                                     </span>
                                 @endif
                             </td>
+                            <td>
+                                @if ($a->lokasi_status === 'tanpa_gps')
+                                    <span class="badge badge-pill-soft bg-soft-secondary" title="Absen ini tidak memakai GPS (diisi admin / dispensasi)"><i class="bi bi-geo"></i> Tanpa GPS</span>
+                                @else
+                                    @if ($a->lokasi_status === 'palsu')
+                                        <span class="badge badge-pill-soft bg-soft-danger" title="Titik GPS persis sama dipakai {{ $a->titik_kembar }} kali ({{ $a->titik_kembar_hari }} hari berbeda) dengan akurasi {{ $a->location_accuracy }} m. GPS asli selalu bergeser beberapa meter."><i class="bi bi-exclamation-octagon-fill"></i> Dugaan lokasi palsu</span>
+                                    @elseif ($a->lokasi_status === 'luar')
+                                        <span class="badge badge-pill-soft bg-soft-danger"><i class="bi bi-x-octagon-fill"></i> Di luar area RSUD</span>
+                                    @elseif ($a->lokasi_status === 'berulang')
+                                        <span class="badge badge-pill-soft bg-soft-warning" title="Titik GPS persis sama dipakai {{ $a->titik_kembar }} kali. Bisa dari lokasi Wi-Fi; perlu dicek bila sering."><i class="bi bi-exclamation-triangle-fill"></i> Titik berulang</span>
+                                    @else
+                                        <span class="badge badge-pill-soft bg-soft-success"><i class="bi bi-geo-alt-fill"></i> Di area RSUD</span>
+                                    @endif
+                                    <div class="text-muted mt-1" style="font-size:0.72rem;line-height:1.35;">
+                                        {{ $a->jarak_rsud }} m dari titik RSUD &middot; akurasi {{ $a->location_accuracy !== null ? '±' . $a->location_accuracy . ' m' : '-' }}
+                                        @if ($a->titik_kembar > 1)<br><span class="{{ $a->lokasi_status === 'palsu' ? 'text-danger fw-bold' : '' }}">titik sama dipakai {{ $a->titik_kembar }}&times; ({{ $a->titik_kembar_hari }} hari)</span>@endif
+                                        <br><a href="https://www.google.com/maps?q={{ $a->latitude }},{{ $a->longitude }}" target="_blank" rel="noopener" class="no-export text-decoration-none"><i class="bi bi-map"></i> Lihat peta</a>
+                                    </div>
+                                @endif
+                            </td>
                             <td class="text-center">@include('partials.foto_wajah_absen', ['a' => $a])</td>
                             <td class="text-center no-export">
                                 <form method="POST" action="{{ route('absensi.hapus', $a->id) }}" class="d-inline"
@@ -262,7 +304,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center py-5">
+                            <td colspan="9" class="text-center py-5">
                                 <i class="bi bi-search display-4 text-muted mb-3 opacity-25"></i>
                                 <h6 class="text-muted fw-bold">Data tidak ditemukan</h6>
                                 <p class="text-muted small">Coba sesuaikan kata kunci atau filter Anda.</p>
