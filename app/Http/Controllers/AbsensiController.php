@@ -19,6 +19,15 @@ class AbsensiController extends Controller
 {
     // Radius absen (meter) dari titik pusat RSUD; dipakai server & tampilan peta kartu absen
     const RADIUS_ABSEN = 300;
+
+    /**
+     * Zona di dalam radius absen yang DITUTUP (bukan area RSUD, mis. kos/permukiman di sekitar rumah sakit).
+     * Absen dari titik di dalam lingkaran ini ditolak. Ditambah 19-12-2026 dari titik absen mahasiswa yang
+     * terbukti (foto selfie) absen dari kos di sisi selatan RSUD.
+     */
+    const ZONA_TERTUTUP = [
+        ['nama' => 'kos / permukiman di sisi selatan RSUD', 'lat' => -7.82233989, 'lng' => 112.05820566, 'radius' => 30],
+    ];
     // Akurasi GPS terburuk (meter) yang masih diterima; sama dengan batas di kartu absen
     const AKURASI_MAKS = 200;
     // Titik GPS kembar dengan akurasi <= ini dianggap dugaan lokasi palsu (titik kembar dari Wi-Fi biasanya akurasinya > 5 m)
@@ -310,6 +319,11 @@ if (!$request->filled('lat') || !$request->filled('lng')) {
 if (!$this->isInRsudArea($request->lat, $request->lng, self::RADIUS_ABSEN)) {
     return back()->with('error', 'Gagal: Anda berada di luar jangkauan RSUD SLG. Silakan mendekat ke area rumah sakit.');
 }
+if ($zona = self::zonaTertutup($request->lat, $request->lng)) {
+    \Illuminate\Support\Facades\Log::warning('ABSEN DITOLAK (zona tertutup: ' . $zona['nama'] . '): mhs#' . $mahasiswa->id . ' user#' . $user->id
+        . ' lat=' . $request->lat . ' lng=' . $request->lng . ' acc=' . $request->input('acc'));
+    return back()->with('error', self::PESAN_ZONA_TERTUTUP);
+}
 
 // Akurasi GPS wajib dikirim & cukup baik (sebelumnya hanya dicek di HP, jadi bisa dilewati)
 $akurasi = $request->input('acc');
@@ -441,6 +455,7 @@ if (!$isCheckout) {
                 if (!$this->isInRsudArea($request->lat, $request->lng, self::RADIUS_ABSEN)) {
                     return back()->with('error', 'Gagal: Checkout harus di area RSUD.');
                 }
+                if (self::zonaTertutup($request->lat, $request->lng)) return back()->with('error', self::PESAN_ZONA_TERTUTUP);
             }
 
             // 6. SIMPAN
@@ -511,6 +526,7 @@ if (!$isCheckout) {
         if ($request->filled('lat') && !$this->isInRsudArea($request->lat, $request->lng, self::RADIUS_ABSEN)) {
             return back()->with('error', 'Gagal: Di luar jangkauan RSUD.');
         }
+        if ($request->filled('lat') && self::zonaTertutup($request->lat, $request->lng)) return back()->with('error', self::PESAN_ZONA_TERTUTUP);
 
         if ($pakaiWajah) $dataWajah['foto_wajah'] = \App\Support\AbsenWajah::simpanFoto($request->input('wajah_depan'), 'absen_wajah');
         Absensi::create([
@@ -1081,6 +1097,21 @@ public function getShiftTimes($shift, $refDate, $roomId) {
         return ($earthRadius * $c) <= $rad;
     }
 
+    const PESAN_ZONA_TERTUTUP = 'Gagal: Lokasi Anda terbaca di area kos / permukiman sekitar RSUD, bukan di dalam rumah sakit. Absen hanya bisa dilakukan dari dalam area RSUD. Kejadian ini tercatat dan dapat dilihat admin Diklat.';
+
+    /** Zona tertutup yang memuat titik ini (lihat ZONA_TERTUTUP), atau null. */
+    public static function zonaTertutup($lat, $lng): ?array
+    {
+        if (!is_numeric($lat) || !is_numeric($lng)) return null;
+        foreach (self::ZONA_TERTUTUP as $z) {
+            $dLat = deg2rad($z['lat'] - $lat);
+            $dLon = deg2rad($z['lng'] - $lng);
+            $a = sin($dLat / 2) ** 2 + cos(deg2rad((float) $lat)) * cos(deg2rad($z['lat'])) * sin($dLon / 2) ** 2;
+            if (6371000 * 2 * atan2(sqrt($a), sqrt(1 - $a)) <= $z['radius']) return $z;
+        }
+        return null;
+    }
+
     /** Jarak (meter) sebuah titik dari titik pusat RSUD; null bila koordinat kosong. */
     private function jarakDariRsud($lat, $lng)
     {
@@ -1145,6 +1176,7 @@ public function getShiftTimes($shift, $refDate, $roomId) {
             if ($h && $h->n > 1) { $a->titik_kembar = (int) $h->n; $a->titik_kembar_hari = (int) $h->hari; }
             if ($a->titik_kembar > 1 && $a->location_accuracy !== null && $a->location_accuracy <= self::AKURASI_CURIGA) $a->lokasi_status = 'palsu';
             elseif ($a->jarak_rsud > self::RADIUS_ABSEN) $a->lokasi_status = 'luar';
+            elseif (self::zonaTertutup($a->latitude, $a->longitude)) $a->lokasi_status = 'zona_tertutup';
             elseif ($a->titik_kembar > 1) $a->lokasi_status = 'berulang';
             else $a->lokasi_status = 'dalam';
         }
@@ -1356,6 +1388,16 @@ public function index(Request $request) {
         $query->whereNotNull('latitude')->where(function ($q) use ($d) {
             $q->whereNotBetween('latitude', [$this->rsudLat - $d, $this->rsudLat + $d])
               ->orWhereNotBetween('longitude', [$this->rsudLng - $d, $this->rsudLng + $d]);
+        });
+    } elseif ($request->lokasi === 'zona_tertutup') {
+        // kotak kasar di sekitar tiap zona; titik di sudut kotak (di luar lingkaran) tetap tampil dengan badge biasa
+        $query->whereNotNull('latitude')->where(function ($q) {
+            foreach (self::ZONA_TERTUTUP as $z) {
+                $d = $z['radius'] / 111000;
+                $q->orWhere(function ($w) use ($z, $d) {
+                    $w->whereBetween('latitude', [$z['lat'] - $d, $z['lat'] + $d])->whereBetween('longitude', [$z['lng'] - $d, $z['lng'] + $d]);
+                });
+            }
         });
     } elseif ($request->lokasi === 'tanpa_gps') {
         $query->whereNull('latitude');

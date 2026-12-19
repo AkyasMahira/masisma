@@ -869,7 +869,11 @@ function initMap() {
     // Peta dasar OpenStreetMap (CARTO kini mewajibkan API key -> peta kosong "API KEY REQUIRED")
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
     L.circle([RSUD_LAT, RSUD_LNG], { radius: MAX_RADIUS, color: 'none', fillColor: '#10B981', fillOpacity: 0.15 }).addTo(map);
-    
+    // Zona tertutup (kos/permukiman mepet RSUD) — sama dengan validasi server
+    const ZONA_TERTUTUP = @json(\App\Http\Controllers\AbsensiController::ZONA_TERTUTUP);
+    ZONA_TERTUTUP.forEach(z => L.circle([z.lat, z.lng], { radius: z.radius, color: '#dc2626', weight: 1, fillColor: '#dc2626', fillOpacity: 0.25 }).addTo(map));
+    const diZonaTertutup = (lat, lng) => ZONA_TERTUTUP.some(z => calculateDistance(lat, lng, z.lat, z.lng) <= z.radius);
+
     const userMarker = L.marker([RSUD_LAT, RSUD_LNG]).addTo(map);
     const btn = document.getElementById('btn-submit');
     const statusTxt = document.getElementById('gps-status-text');
@@ -923,7 +927,10 @@ function initMap() {
         }
         if (help) help.classList.remove('show');
         clearTimeout(timerBantuan);
-        if (distance <= MAX_RADIUS) {
+        if (distance <= MAX_RADIUS && diZonaTertutup(lat, lng)) {
+            statusTxt.innerHTML = `<span class="text-danger"><i class="bi bi-house-x-fill"></i> Area kos / permukiman, bukan RSUD — masuk ke area rumah sakit dulu</span>`;
+            btn.disabled = true;
+        } else if (distance <= MAX_RADIUS) {
             statusTxt.innerHTML = `<span class="text-success"><i class="bi bi-geo-alt-fill"></i> Area Terdeteksi (${distance}m)</span>`;
             btn.disabled = false;
         } else {

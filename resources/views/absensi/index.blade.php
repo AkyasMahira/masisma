@@ -196,6 +196,7 @@
                         <option value="palsu" {{ request('lokasi') == 'palsu' ? 'selected' : '' }}>Dugaan lokasi palsu</option>
                         <option value="berulang" {{ request('lokasi') == 'berulang' ? 'selected' : '' }}>Titik GPS berulang</option>
                         <option value="luar" {{ request('lokasi') == 'luar' ? 'selected' : '' }}>Di luar area RSUD</option>
+                        <option value="zona_tertutup" {{ request('lokasi') == 'zona_tertutup' ? 'selected' : '' }}>Zona kos (ditutup)</option>
                         <option value="tanpa_gps" {{ request('lokasi') == 'tanpa_gps' ? 'selected' : '' }}>Tanpa GPS (manual/dispensasi)</option>
                     </select>
                 </div>
@@ -287,6 +288,8 @@
                                         <span class="badge badge-pill-soft bg-soft-danger" title="Titik GPS persis sama dipakai {{ $a->titik_kembar }} kali ({{ $a->titik_kembar_hari }} hari berbeda) dengan akurasi {{ $a->location_accuracy }} m. GPS asli selalu bergeser beberapa meter."><i class="bi bi-exclamation-octagon-fill"></i> Dugaan lokasi palsu</span>
                                     @elseif ($a->lokasi_status === 'luar')
                                         <span class="badge badge-pill-soft bg-soft-danger"><i class="bi bi-x-octagon-fill"></i> Di luar area RSUD</span>
+                                    @elseif ($a->lokasi_status === 'zona_tertutup')
+                                        <span class="badge badge-pill-soft bg-soft-danger" title="Titik ini berada di zona kos / permukiman sekitar RSUD yang sudah ditutup untuk absen. Absen lama tetap tercatat; absen baru dari sini ditolak."><i class="bi bi-house-x-fill"></i> Zona kos</span>
                                     @elseif ($a->lokasi_status === 'berulang')
                                         <span class="badge badge-pill-soft bg-soft-warning" title="Titik GPS persis sama dipakai {{ $a->titik_kembar }} kali. Bisa dari lokasi Wi-Fi; perlu dicek bila sering."><i class="bi bi-exclamation-triangle-fill"></i> Titik berulang</span>
                                     @else
