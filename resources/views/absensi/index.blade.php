@@ -107,6 +107,11 @@
             <small class="text-muted">Pantau aktivitas masuk dan keluar mahasiswa secara real-time.</small>
         </div>
         
+        <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="{{ route('absensi.janggal') }}" class="btn btn-outline-custom shadow-sm d-flex align-items-center gap-2">
+            <i class="bi bi-shield-exclamation text-danger"></i> Rekap Absensi Janggal
+            @if (($stats['curiga_30hari'] ?? 0) > 0)<span class="badge bg-danger">{{ $stats['curiga_30hari'] }}</span>@endif
+        </a>
         <!-- DROPDOWN EXPORT -->
         <div class="dropdown">
             <button class="btn btn-outline-custom shadow-sm dropdown-toggle d-flex align-items-center gap-2" type="button" id="exportMenu" data-bs-toggle="dropdown" data-bs-display="static" data-bs-boundary="window" aria-expanded="false">
@@ -118,6 +123,7 @@
                 <li><hr class="dropdown-divider"></li>
                 <li><button class="dropdown-item py-2 text-muted" onclick="exportCurrentTable()"><i class="bi bi-table me-2"></i> Export Tabel Saat Ini</button></li>
             </ul>
+        </div>
         </div>
     </div>
 
@@ -206,7 +212,8 @@
         <div class="alert d-flex flex-wrap align-items-center justify-content-between gap-2 shadow-sm mb-3" style="background:#fff5f5;border:1px solid #fecaca;color:#991b1b;border-radius:12px;">
             <span class="small"><i class="bi bi-exclamation-octagon-fill me-1"></i>
                 <b>{{ $stats['curiga_30hari'] }} absen</b> dalam 30 hari terakhir berciri <b>lokasi palsu (Fake GPS)</b>: titik GPS persis sama dipakai berulang dengan akurasi &le; {{ \App\Http\Controllers\AbsensiController::AKURASI_CURIGA }} m.</span>
-            <a href="{{ route('absensi.index', ['lokasi' => 'palsu']) }}" class="btn btn-sm btn-danger">Lihat daftarnya</a>
+            <span class="d-flex gap-2"><a href="{{ route('absensi.index', ['lokasi' => 'palsu']) }}" class="btn btn-sm btn-outline-danger">Lihat daftarnya</a>
+            <a href="{{ route('absensi.janggal') }}" class="btn btn-sm btn-danger">Rekap per mahasiswa</a></span>
         </div>
     @endif
 

@@ -635,6 +635,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
     });
 
     Route::get('/absensi', [AbsensiController::class, 'index'])->name('absensi.index');
+    // Rekap absensi janggal (dugaan lokasi palsu, titik dipakai bersama, satu HP banyak akun) + laporan per mahasiswa
+    Route::get('/absensi-janggal', [\App\Http\Controllers\AbsensiJanggalController::class, 'rekap'])->name('absensi.janggal');
+    Route::get('/absensi-janggal/{user}', [\App\Http\Controllers\AbsensiJanggalController::class, 'laporan'])->whereNumber('user')->name('absensi.janggal.laporan');
     Route::delete('/absensi/hapus-banyak', [AbsensiController::class, 'hapusBanyak'])->name('absensi.hapus_banyak');
     Route::delete('/absensi/{absensi}/hapus', [AbsensiController::class, 'hapus'])->name('absensi.hapus');
     Route::get('/users', [UserController::class, 'index'])->name('users.index');

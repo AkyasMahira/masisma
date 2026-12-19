@@ -1098,10 +1098,27 @@ async function kwAmbil(judul, jumlahDepan) {
         throw new Error(kwPesanTanpaKamera());
     }
     try {
-        KW.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+        // Wajib KAMERA DEPAN: minta persis kamera depan dulu; bila perangkat tidak mengenali permintaan itu
+        // (mis. webcam laptop), pakai permintaan biasa lalu periksa kamera mana yang benar-benar terbuka.
+        const ukuranVideo = { width: { ideal: 640 }, height: { ideal: 480 } };
+        try {
+            KW.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: 'user' }, ...ukuranVideo }, audio: false });
+        } catch (e1) {
+            if (e1.name !== 'OverconstrainedError' && e1.name !== 'ConstraintNotSatisfiedError') throw e1;
+            KW.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', ...ukuranVideo }, audio: false });
+        }
+        const trekKamera = KW.stream.getVideoTracks()[0];
+        const arahKamera = (trekKamera && trekKamera.getSettings ? trekKamera.getSettings().facingMode : '') || '';
+        const namaKamera = ((trekKamera && trekKamera.label) || '').toLowerCase();
+        if (arahKamera === 'environment' || (!arahKamera && /back|rear|belakang|environment/.test(namaKamera))) {
+            const eBelakang = new Error('kamera belakang');
+            eBelakang.name = 'KameraBelakang';
+            throw eBelakang;
+        }
     } catch (e) {
         kwTutup();
         KW.galatKamera = e.name + ': ' + (e.message || '');
+        if (e.name === 'KameraBelakang') throw new Error('Absen wajib memakai KAMERA DEPAN. Kamera belakang tidak bisa dipakai; tutup aplikasi lain yang memakai kamera depan lalu coba lagi.');
         throw new Error(e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Izinkan kamera di setelan browser lalu coba lagi.' : 'Kamera tidak bisa dibuka (' + e.name + ').');
     }
     KW.video.srcObject = KW.stream;
