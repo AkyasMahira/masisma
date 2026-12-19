@@ -119,6 +119,9 @@ class AbsensiController extends Controller
             
             // Tambahkan relasi 'user' agar kita bisa baca device_id mahasiswanya
             $mahasiswa = Mahasiswa::with(['mou', 'user'])->where('share_token', $token)->first();
+            if ($mahasiswa && $mahasiswa->user && $mahasiswa->user->diblokir()) {
+                abort(403, $mahasiswa->user->pesanBlokir());
+            }
             if (!$mahasiswa) {
                 // Link kartu lama (mis. periode sudah diganti): arahkan pemilik akun ke kartu periode aktifnya
                 $aktif = auth()->check() ? Mahasiswa::where('user_id', auth()->id())->where('status', 'aktif')->latest('tanggal_mulai')->first() : null;
@@ -271,6 +274,9 @@ $mahasiswa = Mahasiswa::with('user')->where('share_token', $token)->first();
         // 1. CEK: Pastikan data mahasiswa ada (cegah error "property on null" saat token tidak valid)
         if (!$mahasiswa) {
             return back()->with('error', 'Data mahasiswa tidak ditemukan.');
+        }
+        if ($mahasiswa->user && $mahasiswa->user->diblokir()) {
+            return back()->with('error', 'Gagal: ' . $mahasiswa->user->pesanBlokir());
         }
 
         // 2. CEK: Pastikan masa magang masih aktif
@@ -526,8 +532,9 @@ if (!$isCheckout) {
      */
     public function backdatePulang(Request $request, $token)
     {
-        $mahasiswa = Mahasiswa::where('share_token', $token)->first();
+        $mahasiswa = Mahasiswa::with('user')->where('share_token', $token)->first();
         if (!$mahasiswa) return back()->with('error', 'Data mahasiswa tidak ditemukan.');
+        if ($mahasiswa->user && $mahasiswa->user->diblokir()) return back()->with('error', 'Gagal: ' . $mahasiswa->user->pesanBlokir());
 
         $batasBawah = Carbon::today()->subDays(\App\Models\Dispensasi::BATAS_LUPA_PULANG_HARI)->startOfDay();
         $batasAtas  = Carbon::today()->startOfDay();                // sebelum hari ini
@@ -599,6 +606,7 @@ if (!$isCheckout) {
         $mahasiswa = Mahasiswa::with('user')->where('share_token', $token)->firstOrFail();
         $user = $mahasiswa->user;
         if (!$user) return response()->json(['ok' => false, 'pesan' => 'Akun tidak ditemukan.'], 404);
+        if ($user->diblokir()) return response()->json(['ok' => false, 'pesan' => $user->pesanBlokir()], 403);
         $kunciCoba = 'daftar-wajah:' . $mahasiswa->id;
         if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($kunciCoba, 10)) {
             return response()->json(['ok' => false, 'pesan' => 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.'], 429);
@@ -684,7 +692,8 @@ if (!$isCheckout) {
         // Cari user berdasarkan token QR-nya
         $mahasiswa = Mahasiswa::where('share_token', $token)->firstOrFail();
         $user = $mahasiswa->user;
-        
+        if ($user && $user->diblokir()) return response()->json(['status'=>'error', 'message'=>$user->pesanBlokir()], 403);
+
         if ($user->device_id) return response()->json(['status'=>'error', 'message'=>'Akun sudah terkunci.'], 400);
         $user->update(['device_id' => $request->device_id]);
         return response()->json(['status'=>'success']);
@@ -705,6 +714,7 @@ if (!$isCheckout) {
         $mahasiswa = Mahasiswa::with('user')->where('share_token', $token)->firstOrFail();
         $user = $mahasiswa->user;
         if (!$user) return response()->json(['ok' => false, 'pesan' => 'Akun tidak ditemukan.'], 404);
+        if ($user->diblokir()) return response()->json(['ok' => false, 'pesan' => $user->pesanBlokir()], 403);
         if (!\App\Support\AbsenWajah::aktif()) {
             return response()->json(['ok' => false, 'pesan' => 'Absen wajah belum aktif. Hubungi admin Diklat untuk reset perangkat.'], 400);
         }

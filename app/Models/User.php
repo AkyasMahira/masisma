@@ -35,6 +35,22 @@ class User extends Authenticatable
         'password_tampil',
     ];
 
+    protected $casts = [
+        'diblokir_at' => 'datetime',
+    ];
+
+    /** Akun diblokir admin: tidak bisa login dan tidak bisa absen. */
+    public function diblokir(): bool
+    {
+        return !empty($this->diblokir_at);
+    }
+
+    public function pesanBlokir(): string
+    {
+        return 'Akun Anda diblokir oleh admin Diklat' . ($this->alasan_blokir ? ' (alasan: ' . $this->alasan_blokir . ')' : '')
+            . '. Hubungi admin Diklat RSUD Simpang Lima Gumul.';
+    }
+
     public function mou()
     {
         return $this->belongsTo(Mou::class);

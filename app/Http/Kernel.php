@@ -34,6 +34,8 @@ class Kernel extends HttpKernel
             \Illuminate\Session\Middleware\StartSession::class,
             // Sesi lain otomatis keluar setelah password diganti/di-reset
             \Illuminate\Session\Middleware\AuthenticateSession::class,
+            // Akun yang diblokir admin otomatis keluar dari semua sesi
+            \App\Http\Middleware\TolakAkunDiblokir::class,
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,

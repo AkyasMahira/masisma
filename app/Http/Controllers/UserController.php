@@ -39,6 +39,13 @@ public function index(Request $request)
         $query->where('role', $role);
     }
 
+    // Filter status blokir
+    if ($request->input('status') === 'diblokir') {
+        $query->whereNotNull('diblokir_at');
+    } elseif ($request->input('status') === 'aktif') {
+        $query->whereNull('diblokir_at');
+    }
+
     // Logic Sorting
     if ($sortBy == 'name') {
         $query->orderBy('name', $direction);
@@ -49,8 +56,10 @@ public function index(Request $request)
     }
 
     $allUsers = $query->paginate(10)->withQueryString();
+    $jumlahDiblokir = User::whereNotNull('diblokir_at')->count();
+    $namaPemblokir = User::whereIn('id', $allUsers->pluck('diblokir_oleh')->filter()->unique())->pluck('name', 'id');
 
-    return view('users.index', compact('allUsers', 'instansis'));
+    return view('users.index', compact('allUsers', 'instansis', 'jumlahDiblokir', 'namaPemblokir'));
 }
 public function update(Request $request, $id)
 {
@@ -123,6 +132,42 @@ public function update(Request $request, $id)
         $user->save();
 
         return back()->with('success', 'Password ' . $user->name . ' berhasil diganti. Sampaikan password baru ke yang bersangkutan dan minta segera menggantinya lewat menu Ganti Password.');
+    }
+
+    /** Blokir akun: tidak bisa login, semua sesi yang terbuka ikut keluar, kartu absen ditolak. Data tidak dihapus. */
+    public function blokir(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+        if ($user->id === auth()->id()) {
+            return back()->withErrors(['error' => 'Akun yang sedang Anda pakai tidak bisa diblokir.']);
+        }
+        $request->validate([
+            'alasan_blokir' => 'required|string|max:255',
+        ], [
+            'alasan_blokir.required' => 'Alasan blokir wajib diisi.',
+            'alasan_blokir.max' => 'Alasan blokir maksimal 255 karakter.',
+        ]);
+
+        $user->forceFill([
+            'diblokir_at' => now(),
+            'alasan_blokir' => trim($request->alasan_blokir),
+            'diblokir_oleh' => auth()->id(),
+        ])->setRememberToken(\Illuminate\Support\Str::random(60));
+        $user->save();
+
+        \Illuminate\Support\Facades\Log::warning('AKUN DIBLOKIR: user #' . $user->id . ' oleh admin #' . auth()->id() . ' alasan: ' . $user->alasan_blokir);
+
+        return back()->with('success', 'Akun ' . $user->name . ' diblokir. Akun ini tidak bisa login dan tidak bisa absen sampai blokirnya dibuka.');
+    }
+
+    public function bukaBlokir($id)
+    {
+        $user = User::findOrFail($id);
+        $user->forceFill(['diblokir_at' => null, 'alasan_blokir' => null, 'diblokir_oleh' => null])->save();
+
+        \Illuminate\Support\Facades\Log::warning('AKUN DIBUKA BLOKIRNYA: user #' . $user->id . ' oleh admin #' . auth()->id());
+
+        return back()->with('success', 'Blokir akun ' . $user->name . ' sudah dibuka. Akun bisa login dan absen lagi.');
     }
 
     public function approve($id)

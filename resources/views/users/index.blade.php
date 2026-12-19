@@ -111,7 +111,12 @@
             <h3 class="fw-bold text-dark mb-1"><i class="bi bi-person-gear me-2"></i>Manajemen User</h3>
             <p class="text-muted mb-0 small">Kelola data akses mahasiswa dan unit kerja secara real-time.</p>
         </div>
-        <div class="text-end">
+        <div class="text-end d-flex flex-wrap gap-2 justify-content-end">
+            @if(($jumlahDiblokir ?? 0) > 0)
+                <a href="{{ request()->fullUrlWithQuery(['status' => 'diblokir', 'page' => null]) }}" class="data-badge text-decoration-none" style="background:#fdecec;color:#b02a37;">
+                    <i class="bi bi-slash-circle me-1"></i>{{ $jumlahDiblokir }} akun diblokir
+                </a>
+            @endif
             <span class="data-badge">
                 <i class="bi bi-person-check-fill me-2"></i>Loaded: {{ $allUsers->total() }} Data
             </span>
@@ -152,7 +157,16 @@
                     </select>
                 </div>
 
-                <div class="col-md-2">
+                <div class="col-md-1">
+                    <label class="form-label-custom">Status</label>
+                    <select name="status" class="choice-select">
+                        <option value="">Semua</option>
+                        <option value="aktif" {{ request('status') == 'aktif' ? 'selected' : '' }}>Aktif</option>
+                        <option value="diblokir" {{ request('status') == 'diblokir' ? 'selected' : '' }}>Diblokir</option>
+                    </select>
+                </div>
+
+                <div class="col-md-1">
                     <label class="form-label-custom">Urutkan</label>
                     <select name="sort" class="choice-select">
                         <option value="created_at" {{ request('sort') == 'created_at' ? 'selected' : '' }}>Tgl Terdaftar</option>
@@ -201,7 +215,7 @@
                 </thead>
                 <tbody>
                     @forelse($allUsers as $user)
-                    <tr>
+                    <tr @if($user->diblokir()) style="background:#fff5f5;" @endif>
                         <td class="text-center text-muted fw-bold">
                             {{ $loop->iteration + ($allUsers->currentPage() - 1) * $allUsers->perPage() }}
                         </td>
@@ -211,6 +225,16 @@
                                 <div>
                                     <div class="fw-bold text-dark mb-0">{{ $user->name }}</div>
                                     <small class="text-muted"><i class="bi bi-envelope me-1"></i>{{ $user->email }}</small>
+                                    @if($user->diblokir())
+                                        <div class="mt-1">
+                                            <span class="badge bg-danger"><i class="bi bi-slash-circle me-1"></i>DIBLOKIR</span>
+                                            <small class="text-danger d-block mt-1">
+                                                {{ $user->diblokir_at->translatedFormat('d M Y H:i') }}
+                                                @if($user->diblokir_oleh && isset($namaPemblokir[$user->diblokir_oleh])) &middot; oleh {{ $namaPemblokir[$user->diblokir_oleh] }} @endif
+                                                @if($user->alasan_blokir) <br>Alasan: {{ $user->alasan_blokir }} @endif
+                                            </small>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                         </td>
@@ -243,6 +267,22 @@
                                     onclick="openPasswordModal({{ $user->id }}, @js($user->name), @js($user->email))">
                                     <i class="bi bi-key-fill"></i>
                                 </button>
+                                @endif
+
+                                {{-- Tombol Blokir / Buka Blokir --}}
+                                @if($user->diblokir())
+                                    <form action="{{ route('users.buka_blokir', $user->id) }}" method="POST" class="d-inline">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-light text-success border" title="Buka blokir"
+                                            onclick="return confirm(@js('Buka blokir akun ' . $user->name . '? Akun bisa login dan absen lagi.'))">
+                                            <i class="bi bi-unlock-fill"></i>
+                                        </button>
+                                    </form>
+                                @else
+                                    <button type="button" class="btn btn-sm btn-light text-danger border" title="Blokir akun"
+                                        onclick="openBlokirModal({{ $user->id }}, @js($user->name), @js($user->email))">
+                                        <i class="bi bi-slash-circle"></i>
+                                    </button>
                                 @endif
 
                                 {{-- Tombol Delete --}}
@@ -364,6 +404,38 @@
     </div>
 </div>
 
+{{-- MODAL BLOKIR AKUN --}}
+<div class="modal fade" id="modalBlokir" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+            <form id="formBlokir" method="POST">
+                @csrf
+                <div class="modal-header border-0 p-4 pb-0">
+                    <div>
+                        <h5 class="fw-bold text-danger mb-1"><i class="bi bi-slash-circle me-2"></i>Blokir Akun</h5>
+                        <div class="small text-muted"><span id="blk_nama" class="fw-semibold text-dark"></span> &middot; <span id="blk_email"></span></div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <label class="form-label small fw-bold">Alasan blokir</label>
+                    <textarea name="alasan_blokir" id="blk_alasan" class="form-control rounded-3" rows="3" maxlength="255" required
+                        placeholder="Contoh: dugaan absen dari luar rumah sakit (Fake GPS)"></textarea>
+                    <div class="form-text">Alasan ini ikut ditampilkan ke pemilik akun saat ia mencoba login atau absen.</div>
+                    <div class="alert alert-light border small mt-3 mb-0">
+                        <i class="bi bi-info-circle me-1"></i>Setelah diblokir, akun <b>tidak bisa login</b>, semua sesi yang sedang terbuka ikut keluar,
+                        dan <b>kartu absennya ditolak</b>. Data akun, magang, dan riwayat absen <b>tidak dihapus</b>. Blokir bisa dibuka kapan saja lewat tombol <i class="bi bi-unlock-fill text-success"></i>.
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-4 pt-0">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4"><i class="bi bi-slash-circle me-1"></i>Blokir Akun</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- Choices.js JS -->
 <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
 <script>
@@ -399,6 +471,14 @@
         document.getElementById('wrap_sync_magang').style.display = user.role === 'user' ? '' : 'none';
         
         modal.show();
+    }
+
+    function openBlokirModal(id, nama, email) {
+        document.getElementById('formBlokir').action = `/users/${id}/blokir`;
+        document.getElementById('blk_nama').textContent = nama;
+        document.getElementById('blk_email').textContent = email;
+        document.getElementById('blk_alasan').value = '';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalBlokir')).show();
     }
 
     function openPasswordModal(id, nama, email) {

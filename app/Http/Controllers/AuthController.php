@@ -159,9 +159,18 @@ public function resetPassword(Request $request)
 
             // 2. Coba Login
             if (Auth::attempt($credentials)) {
-                $request->session()->regenerate();
-                
                 $user = Auth::user();
+
+                // Akun diblokir admin: tolak masuk
+                if ($user->diblokir()) {
+                    $pesan = $user->pesanBlokir();
+                    Auth::logout();
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+                    return back()->withErrors(['email' => $pesan])->withInput($request->only('email'));
+                }
+
+                $request->session()->regenerate();
 
                 // 3. Cek Status Approval
                 // Aturan: User biasa (bukan admin/ruangan) harus diapprove dulu
