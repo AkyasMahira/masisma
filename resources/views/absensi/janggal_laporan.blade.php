@@ -58,6 +58,8 @@
             <tr><td class="text-muted">Asal instansi</td><td>: {{ $utama->univ_asal ?? optional($utama->mou)->nama_instansi ?? '-' }}{{ $utama->prodi ? ' · ' . $utama->prodi : '' }}</td></tr>
             <tr><td class="text-muted">Periode magang</td><td>:
                 @foreach ($periode as $p){{ \Carbon\Carbon::parse($p->tanggal_mulai)->translatedFormat('d M Y') }} – {{ \Carbon\Carbon::parse($p->tanggal_berakhir)->translatedFormat('d M Y') }}{{ optional($p->ruangan)->nm_ruangan ? ' (' . $p->ruangan->nm_ruangan . ')' : '' }}{{ !$loop->last ? '; ' : '' }}@endforeach</td></tr>
+            <tr><td class="text-muted">Penempatan ruangan</td><td>:
+                @forelse ($riwayatRuangan as $r){{ $r->nama ?? '-' }} ({{ \Carbon\Carbon::parse($r->mulai)->translatedFormat('d M') }} – {{ \Carbon\Carbon::parse($r->selesai)->translatedFormat('d M Y') }}){{ !$loop->last ? '; ' : '' }}@empty<span class="text-muted">belum ada jadwal penempatan</span>@endforelse</td></tr>
             <tr><td class="text-muted">Rentang diperiksa</td><td>: {{ $dari ? $dari->translatedFormat('d M Y') : 'awal magang' }} s/d {{ $sampai ? $sampai->translatedFormat('d M Y') : 'hari ini' }}</td></tr>
         </table>
     </div>
@@ -85,6 +87,28 @@
             <div style="font-size:.9rem;">Tidak ditemukan kejanggalan lokasi pada rentang ini.</div>
         @endif
     </div>
+
+    @if (!empty($perRuangan))
+    <div class="lp-kartu p-4 mb-3">
+        <div class="lp-judul">Ruangan saat absen</div>
+        <div class="small text-muted mb-2">Ruangan diambil dari jadwal penempatan pada tanggal absen (sistem tidak menyimpan ruangan di tiap absen).</div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 lp-tabel">
+                <thead><tr><th>Ruangan</th><th class="text-center">Absen ber-GPS</th><th class="text-center">Berciri lokasi palsu</th><th class="text-center">Persen</th></tr></thead>
+                <tbody>
+                @foreach ($perRuangan as $nm => $r)
+                    <tr>
+                        <td class="fw-bold">{{ $nm }}</td>
+                        <td class="text-center">{{ $r['total'] }}</td>
+                        <td class="text-center {{ $r['palsu'] > 0 ? 'text-danger fw-bold' : '' }}">{{ $r['palsu'] }}</td>
+                        <td class="text-center">{{ $r['total'] > 0 ? round($r['palsu'] / $r['total'] * 100) : 0 }}%</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @endif
 
     <div class="lp-kartu p-4 mb-3">
         <div class="lp-judul">Kemiripan dengan mahasiswa lain</div>
@@ -147,7 +171,7 @@
         </div>
         <div class="table-responsive mt-2">
             <table class="table table-sm mb-0 lp-tabel">
-                <thead><tr><th>No</th><th>Tanggal</th><th>Jam</th><th>Jenis</th><th>Shift</th><th>Lokasi</th><th>Titik</th><th class="text-center">Akurasi</th><th class="text-center">Jarak</th><th class="text-center">Titik dipakai</th><th class="text-center">Selfie</th></tr></thead>
+                <thead><tr><th>No</th><th>Tanggal</th><th>Jam</th><th>Jenis</th><th>Shift</th><th>Ruangan</th><th>Lokasi</th><th>Titik</th><th class="text-center">Akurasi</th><th class="text-center">Jarak</th><th class="text-center">Titik dipakai</th><th class="text-center">Selfie</th></tr></thead>
                 <tbody>
                 @forelse ($daftar as $i => $a)
                     <tr>
@@ -156,6 +180,7 @@
                         <td>{{ $a->created_at->format('H:i') }}</td>
                         <td>{{ $a->type === 'masuk' ? 'Masuk' : 'Pulang' }}</td>
                         <td>{{ $a->keterangan }}</td>
+                        <td>{{ $a->ruangan_absen ?? '-' }}@if ($a->ruangan_absen && !$a->ruangan_dari_jadwal)<span class="text-muted" title="Tidak ada jadwal penempatan pada tanggal ini; memakai ruangan utama periode magang">*</span>@endif</td>
                         <td><span class="lp-lencana lp-{{ $a->lokasi_status }}">{{ ['palsu' => 'Dugaan palsu', 'berulang' => 'Berulang', 'luar' => 'Di luar area', 'dalam' => 'Wajar'][$a->lokasi_status] }}</span></td>
                         <td style="font-size:.74rem;">{{ $a->latitude }}, {{ $a->longitude }}</td>
                         <td class="text-center">&plusmn;{{ $a->location_accuracy }} m</td>
@@ -164,7 +189,7 @@
                         <td class="text-center">@include('partials.foto_wajah_absen', ['a' => $a])</td>
                     </tr>
                 @empty
-                    <tr><td colspan="11" class="text-center text-muted py-3">Tidak ada.</td></tr>
+                    <tr><td colspan="12" class="text-center text-muted py-3">Tidak ada.</td></tr>
                 @endforelse
                 </tbody>
             </table>

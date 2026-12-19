@@ -52,17 +52,18 @@
     <div class="jg-kartu mb-3">
         <div class="p-3 border-bottom">
             <div class="jg-judul"><i class="bi bi-exclamation-octagon-fill text-danger me-1"></i>1. Dugaan lokasi palsu (Fake GPS)</div>
-            <div class="small text-muted">Titik GPS <b>persis sama</b> dipakai berulang dengan akurasi &le; {{ \App\Http\Controllers\AbsensiController::AKURASI_CURIGA }} m. GPS asli selalu bergeser beberapa meter tiap dibaca, jadi pola ini hampir pasti berasal dari aplikasi pengubah lokasi. Ini petunjuk dari data, bukan bukti keberadaan orangnya: cocokkan dengan foto selfie dan keterangan kepala ruangan.</div>
+            <div class="small text-muted">Titik GPS <b>persis sama</b> dipakai berulang dengan akurasi &le; {{ \App\Http\Controllers\AbsensiController::AKURASI_CURIGA }} m. GPS asli selalu bergeser beberapa meter tiap dibaca, jadi pola ini hampir pasti berasal dari aplikasi pengubah lokasi. Ini petunjuk dari data, bukan bukti keberadaan orangnya: cocokkan dengan foto selfie dan keterangan kepala ruangan. Kolom <b>Ruangan saat kejadian</b> diambil dari jadwal penempatan ruangan pada tanggal absen.</div>
         </div>
         <div class="table-responsive">
             <table class="table table-hover mb-0 jg-tabel">
-                <thead><tr><th>No</th><th>Mahasiswa</th><th class="text-center">Tingkat</th><th class="text-center">Absen ber-GPS</th><th class="text-center">Berciri palsu</th><th class="text-center">Titik palsu</th><th class="text-center">Akurasi 1 m</th><th>Kejadian</th><th></th></tr></thead>
+                <thead><tr><th>No</th><th>Mahasiswa</th><th>Ruangan saat kejadian</th><th class="text-center">Tingkat</th><th class="text-center">Absen ber-GPS</th><th class="text-center">Berciri palsu</th><th class="text-center">Titik palsu</th><th class="text-center">Akurasi 1 m</th><th>Kejadian</th><th></th></tr></thead>
                 <tbody>
                 @forelse ($palsu as $i => $b)
                     <tr>
                         <td class="text-muted">{{ $i + 1 }}</td>
                         <td><div class="fw-bold text-dark">{{ $b->mahasiswa->nm_mahasiswa ?? '-' }}</div>
                             <small class="text-muted">{{ $b->mahasiswa->univ_asal ?? optional(optional($b->mahasiswa)->mou)->nama_instansi ?? '-' }}{{ optional($b->mahasiswa)->prodi ? ' · ' . $b->mahasiswa->prodi : '' }}</small></td>
+                        <td class="small">@include('absensi._janggal_ruangan', ['r' => $b->ruangan_janggal ?? []])</td>
                         <td class="text-center"><span class="jg-lencana jg-{{ $b->tingkat }}">{{ ['tinggi' => 'TINGGI', 'sedang' => 'SEDANG', 'cek' => 'PERLU DICEK'][$b->tingkat] }}</span></td>
                         <td class="text-center">{{ $b->total }}</td>
                         <td class="text-center"><b class="text-danger">{{ $b->palsu }}</b> <small class="text-muted">({{ $b->persen }}%)</small></td>
@@ -72,7 +73,7 @@
                         <td class="text-end"><a href="{{ route('absensi.janggal.laporan', ['user' => $b->user_id] + array_filter(['dari' => $dari ? $dari->toDateString() : null, 'sampai' => $sampai ? $sampai->toDateString() : null])) }}" class="btn btn-sm btn-maroon"><i class="bi bi-file-earmark-text me-1"></i>Laporan</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="text-center text-muted py-4">Tidak ada absen berciri lokasi palsu pada rentang ini.</td></tr>
+                    <tr><td colspan="10" class="text-center text-muted py-4">Tidak ada absen berciri lokasi palsu pada rentang ini.</td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -87,18 +88,19 @@
         </div>
         <div class="table-responsive">
             <table class="table table-hover mb-0 jg-tabel">
-                <thead><tr><th>No</th><th>Mahasiswa</th><th class="text-center">Absen ber-GPS</th><th class="text-center">Titik berulang</th><th></th></tr></thead>
+                <thead><tr><th>No</th><th>Mahasiswa</th><th>Ruangan saat kejadian</th><th class="text-center">Absen ber-GPS</th><th class="text-center">Titik berulang</th><th></th></tr></thead>
                 <tbody>
                 @forelse ($berulang as $i => $b)
                     <tr>
                         <td class="text-muted">{{ $i + 1 }}</td>
                         <td><div class="fw-bold text-dark">{{ $b->mahasiswa->nm_mahasiswa ?? '-' }}</div><small class="text-muted">{{ $b->mahasiswa->univ_asal ?? optional(optional($b->mahasiswa)->mou)->nama_instansi ?? '-' }}</small></td>
+                        <td class="small">@include('absensi._janggal_ruangan', ['r' => $b->ruangan_janggal ?? []])</td>
                         <td class="text-center">{{ $b->total }}</td>
                         <td class="text-center"><b>{{ $b->kembar }}</b> <small class="text-muted">({{ $b->total > 0 ? round($b->kembar / $b->total * 100) : 0 }}%)</small></td>
                         <td class="text-end"><a href="{{ route('absensi.janggal.laporan', ['user' => $b->user_id] + array_filter(['dari' => $dari ? $dari->toDateString() : null, 'sampai' => $sampai ? $sampai->toDateString() : null])) }}" class="btn btn-sm btn-outline-secondary">Laporan</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-center text-muted py-4">Tidak ada.</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted py-4">Tidak ada.</td></tr>
                 @endforelse
                 </tbody>
             </table>

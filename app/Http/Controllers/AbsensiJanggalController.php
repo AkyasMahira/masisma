@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Absensi;
 use App\Models\Mahasiswa;
+use App\Models\RoomSequence;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -85,6 +86,31 @@ class AbsensiJanggalController extends Controller
         return $q->get();
     }
 
+    /**
+     * Penempatan ruangan (rolling) per periode magang: [mahasiswa_id => [ {mulai, selesai, nama}, ... ]].
+     * Ruangan TIDAK disimpan di tiap absen; yang tercatat adalah jadwal penempatan (room_sequences) per tanggal.
+     */
+    private function penempatan($idMhs): array
+    {
+        $hasil = [];
+        foreach (RoomSequence::with('ruangan')->whereIn('mahasiswa_id', $idMhs)->orderBy('start_date')->get() as $s) {
+            $hasil[$s->mahasiswa_id][] = (object) [
+                'mulai' => substr((string) $s->start_date, 0, 10), 'selesai' => substr((string) $s->end_date, 0, 10),
+                'nama' => optional($s->ruangan)->nm_ruangan,
+            ];
+        }
+        return $hasil;
+    }
+
+    /** Nama ruangan tempat mahasiswa dijadwalkan pada tanggal itu (null bila tidak ada jadwal). */
+    private function ruanganPada(array $penempatan, $mhsId, string $tgl): ?string
+    {
+        foreach ($penempatan[$mhsId] ?? [] as $s) {
+            if ($s->mulai <= $tgl && $s->selesai >= $tgl && $s->nama) return $s->nama;
+        }
+        return null;
+    }
+
     // =====================================================================
     // REKAP
     // =====================================================================
@@ -99,6 +125,30 @@ class AbsensiJanggalController extends Controller
             $b->mahasiswa = $mhs->get($b->mhs_id);
             $b->tingkat = self::tingkat((int) $b->palsu, (int) $b->total, (int) $b->kembar);
             $b->persen = $b->total > 0 ? round($b->palsu / $b->total * 100) : 0;
+        }
+        // Ruangan saat absen janggal terjadi (dari jadwal penempatan pada tanggal absen)
+        if ($baris->isNotEmpty()) {
+            $batas = (int) AbsensiController::AKURASI_CURIGA;
+            $q = DB::table('absensis as a')->join('mahasiswas as m', 'm.id', '=', 'a.mahasiswa_id')
+                ->join(DB::raw(self::SUB_TITIK), function ($j) {
+                    $j->on('x.mahasiswa_id', '=', 'a.mahasiswa_id')->on('x.latitude', '=', 'a.latitude')->on('x.longitude', '=', 'a.longitude');
+                })
+                ->whereIn('m.user_id', $baris->pluck('user_id'))->whereNotNull('a.latitude')->where('x.c', '>', 1);
+            if ($dari) $q->where('a.created_at', '>=', $dari);
+            if ($sampai) $q->where('a.created_at', '<=', $sampai);
+            $janggal = $q->selectRaw("m.user_id, a.mahasiswa_id, date(coalesce(a.jam_masuk, a.created_at)) as tgl, (a.location_accuracy <= $batas) as palsu")->get();
+            $penempatan = $this->penempatan($janggal->pluck('mahasiswa_id')->unique()->values());
+            $perAkun = [];
+            foreach ($janggal as $j) {
+                $nama = $this->ruanganPada($penempatan, $j->mahasiswa_id, (string) $j->tgl) ?? 'Tanpa jadwal ruangan';
+                $jenis = $j->palsu ? 'palsu' : 'berulang';
+                $perAkun[$j->user_id][$jenis][$nama] = ($perAkun[$j->user_id][$jenis][$nama] ?? 0) + 1;
+            }
+            foreach ($baris as $b) {
+                $r = $perAkun[$b->user_id][$b->palsu > 0 ? 'palsu' : 'berulang'] ?? [];
+                arsort($r);
+                $b->ruangan_janggal = $r;
+            }
         }
         $palsu = $baris->filter(function ($b) { return $b->palsu > 0; })->values();
         $berulang = $baris->filter(function ($b) { return $b->palsu == 0; })->values();
@@ -156,9 +206,18 @@ class AbsensiJanggalController extends Controller
             return (!$dari || $a->created_at >= $dari) && (!$sampai || $a->created_at <= $sampai);
         })->values();
 
+        $penempatan = $this->penempatan($periode->pluck('id'));
+        $ruanganPeriode = $periode->mapWithKeys(function ($p) { return [$p->id => optional($p->ruangan)->nm_ruangan]; });
+        $ruanganPalsu = []; $ruanganSemua = [];
+
         $titik = [];
         foreach ($absen as $a) {
             $k = $a->latitude . ',' . $a->longitude;
+            // ruangan dijadwalkan pada tanggal masuk sesi itu (shift malam: absen pulang ikut tanggal masuk)
+            $tglSesi = ($a->jam_masuk ?: $a->created_at)->toDateString();
+            $a->ruangan_absen = $this->ruanganPada($penempatan, $a->mahasiswa_id, $tglSesi);
+            $a->ruangan_dari_jadwal = $a->ruangan_absen !== null;
+            if ($a->ruangan_absen === null) $a->ruangan_absen = $ruanganPeriode[$a->mahasiswa_id] ?? null;
             $a->jarak_rsud = self::jarakDariRsud($a->latitude, $a->longitude);
             $a->titik_kembar = $hitung[$k];
             $a->lokasi_status = ($hitung[$k] > 1 && $a->location_accuracy !== null && $a->location_accuracy <= $batas) ? 'palsu'
@@ -174,7 +233,17 @@ class AbsensiJanggalController extends Controller
                 $t->acc_min = min($t->acc_min, $a->location_accuracy); $t->acc_max = max($t->acc_max, $a->location_accuracy);
                 if ($a->lokasi_status === 'palsu') $t->status = 'palsu';
             }
+            $nmR = $a->ruangan_absen ?? 'Tanpa jadwal ruangan';
+            $ruanganSemua[$nmR] = ($ruanganSemua[$nmR] ?? 0) + 1;
+            if ($a->lokasi_status === 'palsu') $ruanganPalsu[$nmR] = ($ruanganPalsu[$nmR] ?? 0) + 1;
         }
+        arsort($ruanganPalsu);
+        // rekap per ruangan: [nama => [palsu, total]] urut dari palsu terbanyak
+        $perRuangan = [];
+        foreach ($ruanganSemua as $nm => $n) $perRuangan[$nm] = ['palsu' => $ruanganPalsu[$nm] ?? 0, 'total' => $n];
+        uasort($perRuangan, function ($x, $y) { return [$y['palsu'], $y['total']] <=> [$x['palsu'], $x['total']]; });
+        // riwayat penempatan ruangan (urut tanggal)
+        $riwayatRuangan = collect($penempatan)->flatten(1)->sortBy('mulai')->values();
         $titik = collect($titik)->sortByDesc('n')->values();
 
         $nPalsu = $absen->where('lokasi_status', 'palsu')->count();
@@ -221,6 +290,6 @@ class AbsensiJanggalController extends Controller
             : collect();
 
         return view('absensi.janggal_laporan', compact('user', 'periode', 'utama', 'absen', 'titik', 'ringkas',
-            'lain', 'peringkat', 'titikBersama', 'perangkatBersama', 'dari', 'sampai', 'batas'));
+            'lain', 'peringkat', 'titikBersama', 'perangkatBersama', 'dari', 'sampai', 'batas', 'perRuangan', 'riwayatRuangan'));
     }
 }
