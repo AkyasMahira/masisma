@@ -33,8 +33,6 @@ use App\Http\Controllers\MasterInstansiController;
 use App\Http\Controllers\MasterRuanganController;
 use App\Http\Controllers\KegiatanController;
 use App\Http\Controllers\RoomShiftController;
-use App\Http\Controllers\MasterPelatihanController;
-use App\Http\Controllers\RekomendasiPelatihanController;
 use App\Http\Controllers\KegiatanPesertaController;
 use App\Http\Controllers\PenilaianSettingController;
 use App\Http\Controllers\InputNilaiTeoriController;
@@ -263,17 +261,14 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/evaluasi-institusi', [DashboardController::class, 'evaluasiInstitusi'])->name('admin.evaluasi_institusi');
     Route::delete('/admin/hapus-nilai-magang/{mahasiswa_id}/{ruangan_id}', [DashboardController::class, 'hapusNilai'])->name('admin.hapus_nilai_magang');
 
-    Route::prefix('admin/master-pelatihan')->name('admin.master_pelatihan.')->group(function () {
-        Route::get('/', [MasterPelatihanController::class, 'index'])->name('index');
-        Route::get('/create', [MasterPelatihanController::class, 'create'])->name('create');
-        Route::post('/', [MasterPelatihanController::class, 'store'])->name('store');
-        Route::get('/{id}/edit', [MasterPelatihanController::class, 'edit'])->name('edit');
-        Route::put('/{id}', [MasterPelatihanController::class, 'update'])->name('update');
-        Route::delete('/{id}', [MasterPelatihanController::class, 'destroy'])->name('destroy');
-        Route::post('/import', [MasterPelatihanController::class, 'importCsv'])->name('import');
-    });
 
-    Route::get('/admin/rekomendasi-pelatihan', [RekomendasiPelatihanController::class, 'generateRekomendasi'])->name('admin.rekomendasi_pelatihan');
+    // TNA (Analisis Kebutuhan Pelatihan) — rekap form Kepala Ruang & matriks pelatihan wajib
+    Route::get('/admin/tna', [\App\Http\Controllers\TnaController::class, 'adminIndex'])->name('admin.tna.index');
+    Route::get('/admin/tna/rekap-usulan', [\App\Http\Controllers\TnaController::class, 'adminRekapUsulan'])->name('admin.tna.rekap');
+    Route::get('/admin/tna/matriks', [\App\Http\Controllers\TnaController::class, 'adminMatriks'])->name('admin.tna.matriks');
+    Route::post('/admin/tna/matriks', [\App\Http\Controllers\TnaController::class, 'adminMatriksSimpan'])->name('admin.tna.matriks.simpan');
+    Route::get('/admin/tna/{id}', [\App\Http\Controllers\TnaController::class, 'adminShow'])->whereNumber('id')->name('admin.tna.show');
+    Route::post('/admin/tna/{id}/kembalikan', [\App\Http\Controllers\TnaController::class, 'adminKembalikan'])->whereNumber('id')->name('admin.tna.kembalikan');
     Route::post('/admin/mahasiswa/{id}/update-nilai-ruangan', [MahasiswaController::class, 'updateNilaiRuangan'])->name('admin.mahasiswa.update_nilai_ruangan');
     Route::get('/admin/orientasi/sertifikat-user/{user_id}', [OrientasiController::class, 'cetakSertifikat'])->name('admin.orientasi.sertifikat_user');
 
@@ -696,6 +691,11 @@ Route::middleware(['auth'])->prefix('kepala-ruangan')->name('kepala_ruangan.')->
     // (otorisasi kepemilikan ruangan dicek di DispensasiController::bolehKelola)
     Route::post('/dispensasi/{id}/approve', [\App\Http\Controllers\DispensasiController::class, 'approve'])->name('dispensasi.approve');
     Route::post('/dispensasi/{id}/reject', [\App\Http\Controllers\DispensasiController::class, 'reject'])->name('dispensasi.reject');
+
+    // Form TNA (Analisis Kebutuhan Pelatihan) unit/ruang
+    Route::get('/tna', [\App\Http\Controllers\TnaController::class, 'karuForm'])->name('tna');
+    Route::post('/tna', [\App\Http\Controllers\TnaController::class, 'karuSimpan'])->name('tna.simpan');
+    Route::get('/tna/cetak', [\App\Http\Controllers\TnaController::class, 'karuCetak'])->name('tna.cetak');
 });
 
 // =========================================================================

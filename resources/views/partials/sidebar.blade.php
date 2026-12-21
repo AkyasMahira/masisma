@@ -226,25 +226,19 @@
                     </div>
                 </div>
                 
-                  <div class="nav-item-dropdown animate-item">
-    {{-- Menentukan apakah parent harus aktif --}}
-    @php
-        $isOtomasiActive = request()->is('admin/master-pelatihan*', 'admin/rekomendasi-pelatihan*');
-    @endphp
-
-    <a class="nav-link {{ $isOtomasiActive ? 'active-parent' : '' }}" data-bs-toggle="collapse" href="#menuOtomasi" role="button" aria-expanded="{{ $isOtomasiActive ? 'true' : 'false' }}">
-        <i class="bi bi-robot"></i>
-        <span class="sidebar-text">Otomasi</span>
-        <i class="bi bi-chevron-down sidebar-arrow"></i>
-    </a>
-
-    <div class="collapse sub-menu {{ $isOtomasiActive ? 'show' : '' }}" id="menuOtomasi">
-    
-        <a class="nav-link {{ request()->is('admin/rekomendasi-pelatihan*') ? 'active' : '' }}" href="{{ route('admin.rekomendasi_pelatihan') }}">
-            <span class="sidebar-text">Rekomendasi TNA</span>
-        </a>
-    </div>
-</div>
+                <div class="nav-item-dropdown animate-item">
+                    @php $isTnaActive = request()->is('admin/tna*'); @endphp
+                    <a class="nav-link {{ $isTnaActive ? 'active-parent' : '' }}" data-bs-toggle="collapse" href="#menuTna" role="button" aria-expanded="{{ $isTnaActive ? 'true' : 'false' }}">
+                        <i class="bi bi-clipboard2-data"></i>
+                        <span class="sidebar-text">TNA</span>
+                        <i class="bi bi-chevron-down sidebar-arrow"></i>
+                    </a>
+                    <div class="collapse sub-menu {{ $isTnaActive ? 'show' : '' }}" id="menuTna">
+                        <a class="nav-link {{ request()->routeIs('admin.tna.index', 'admin.tna.show') ? 'active' : '' }}" href="{{ route('admin.tna.index') }}"><span class="sidebar-text">Rekap Form TNA</span></a>
+                        <a class="nav-link {{ request()->routeIs('admin.tna.rekap') ? 'active' : '' }}" href="{{ route('admin.tna.rekap') }}"><span class="sidebar-text">Rekap Usulan Pelatihan</span></a>
+                        <a class="nav-link {{ request()->routeIs('admin.tna.matriks') ? 'active' : '' }}" href="{{ route('admin.tna.matriks') }}"><span class="sidebar-text">Matriks Pelatihan Wajib</span></a>
+                    </div>
+                </div>
        
 
             @endif
@@ -275,6 +269,10 @@
                 <a class="nav-link animate-item {{ request()->routeIs('kepala_ruangan.penilaian.laporan') ? 'active' : '' }}" href="{{ route('kepala_ruangan.penilaian.laporan') }}">
                     <i class="bi bi-file-earmark-bar-graph"></i>
                     <span class="sidebar-text">Laporan Penilaian</span>
+                </a>
+                <a class="nav-link animate-item {{ request()->routeIs('kepala_ruangan.tna*') ? 'active' : '' }}" href="{{ route('kepala_ruangan.tna') }}">
+                    <i class="bi bi-clipboard2-data"></i>
+                    <span class="sidebar-text">Form TNA {{ \App\Support\Tna::TAHUN_DEFAULT }}</span>
                 </a>
             @endif
 
