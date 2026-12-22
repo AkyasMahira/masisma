@@ -59,8 +59,9 @@
         <div>@foreach($poin as $p)<span class="pv-chip">{{ is_array($p) ? ($p['nama'] ?? '') : $p }}@if(is_array($p) && !empty($p['kategori']))<span class="text-muted"> · {{ $p['kategori'] }}</span>@endif</span>@endforeach</div>
     @endif
 
-    @if($b->pesertas->count())
-        <div class="pv-sec">Peserta yang didaftarkan di rincian ini <span class="text-muted">· {{ $b->pesertas->count() }}</span></div>
-        <div>@foreach($b->pesertas as $p)<span class="pv-chip">{{ $p->nama }}{{ $p->nim ? ' · ' . $p->nim : '' }}</span>@endforeach</div>
+    @php $pvPeserta = $b->isRotasi() ? $b->pesertaTerkait()->get() : $b->pesertas; @endphp
+    @if($pvPeserta->count())
+        <div class="pv-sec">Peserta yang didaftarkan di rincian ini <span class="text-muted">· {{ $pvPeserta->count() }}</span></div>
+        <div>@foreach($pvPeserta as $p)<span class="pv-chip">{{ $p->nama }}{{ $p->nim ? ' · ' . $p->nim : '' }}</span>@endforeach</div>
     @endif
 </template>

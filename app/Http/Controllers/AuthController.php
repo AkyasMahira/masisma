@@ -229,7 +229,7 @@ public function resetPassword(Request $request)
             ->where('mou_id', $mouId)->where('status', 'approved')
             ->whereDate('tanggal_selesai', '>=', now()->toDateString())
             ->orderBy('tanggal_mulai')->get()
-            ->filter(fn ($b) => $b->cocokProdi($prodi))
+            ->filter(fn ($b) => $b->cocokProdi($prodi) && !$b->lanjutanRotasi())
             ->map(fn ($b) => [
                 'id'      => $b->id,
                 'ruangan' => optional($b->ruangan)->nm_ruangan ?? 'Ruangan',

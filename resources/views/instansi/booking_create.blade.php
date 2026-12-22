@@ -42,6 +42,11 @@
     .komp-row .btn-x:hover { color:#dc2626; border-color:#fca5a5; }
     .btn-add { border:1.5px dashed #d6dbe1; background:#fff; color:#64748b; border-radius:10px; font-weight:700; font-size:.8rem; padding:6px 12px; }
     .btn-add:hover { border-color:var(--maroon); color:var(--maroon); }
+    .rot-switch { display:flex; gap:12px; align-items:flex-start; border:1.5px solid #e2e8f0; border-radius:14px; padding:12px 14px; cursor:pointer; background:#fff; transition:.12s; }
+    .rot-switch:has(input:checked) { border-color:#7c1316; background:#fcf0f1; }
+    .rot-switch input[type=checkbox] { width:19px; height:19px; margin-top:2px; accent-color:#7c1316; flex-shrink:0; cursor:pointer; }
+    .rot-switch b { color:#1f2937; font-size:.9rem; } .rot-switch small { display:block; color:#64748b; font-size:.78rem; margin-top:3px; line-height:1.45; }
+    .rot-note { background:#fcf0f1; color:#7c1316; border-radius:10px; padding:8px 12px; font-size:.82rem; }
     .seg { display:flex; gap:8px; flex-wrap:wrap; }
     .seg input { display:none; }
     .seg label { flex:1; min-width:150px; border:1.5px solid #e2e8f0; border-radius:12px; padding:10px 12px; cursor:pointer; transition:.12s; }
@@ -137,6 +142,9 @@
                     if (!count($rowsOld)) $rowsOld = [[]];
                     $gTotal = $grup ? (int) $grup->total_peserta : null;
                     $gSudah = $grup ? $grup->jumlahDirinci() : 0;
+                    $gRotasi = $grup ? (bool) $grup->rotasi : (bool) old('rotasi');
+                    $gRentang = $grup ? $grup->rincians()->where('status', '!=', 'rejected')->get()
+                        ->map(fn ($r) => [$r->tanggal_mulai->format('Y-m-d'), $r->tanggal_selesai->format('Y-m-d'), (int) $r->jumlah_peserta])->values() : collect();
                 @endphp
                 <div class="step">
                     <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Periode &amp; Total Mahasiswa</b><small>Booking besar kampus — nanti dirinci per prodi / tanggal</small></div></div>
@@ -145,6 +153,8 @@
                         <input type="hidden" id="g-mulai" value="{{ $grup->tanggal_mulai->format('Y-m-d') }}">
                         <input type="hidden" id="g-selesai" value="{{ $grup->tanggal_selesai->format('Y-m-d') }}">
                         <input type="hidden" id="g-total" value="{{ $gTotal }}">
+                        <input type="checkbox" id="g-rotasi" class="d-none" {{ $gRotasi ? 'checked' : '' }} disabled>
+                        @if($gRotasi)<div class="rot-note mb-2"><i class="bi bi-arrow-repeat me-1"></i><b>Booking rotasi</b> — mahasiswa yang sama berpindah ruangan; rincian di bawah adalah jadwal ruangan per periode.</div>@endif
                         <div class="rc-induk">
                             <div><span class="text-muted small d-block">Periode booking</span><b>{{ $grup->tanggal_mulai->format('d/m/Y') }} – {{ $grup->tanggal_selesai->format('d/m/Y') }}</b></div>
                             <div><span class="text-muted small d-block">Total</span><b>{{ $gTotal }} orang</b></div>
@@ -167,6 +177,14 @@
                             </div>
                         </div>
                         <span class="dur-chip" id="durChip" style="display:none;"><i class="bi bi-hourglass-split"></i><span></span></span>
+                        <label class="rot-switch mt-3" for="g-rotasi">
+                            <input type="hidden" name="rotasi" value="0">
+                            <input type="checkbox" name="rotasi" value="1" id="g-rotasi" {{ $gRotasi ? 'checked' : '' }}>
+                            <div>
+                                <b><i class="bi bi-arrow-repeat me-1"></i>Jadwal rotasi — mahasiswa yang sama berpindah ruangan</b>
+                                <small>Centang bila kampus sudah punya jadwal rotasi (mis. 7 mahasiswa, minggu I Poli Obgyn &amp; Ponek, minggu II Merak, dst). Isi <b>Total Mahasiswa = jumlah orang</b> (7, bukan 21), lalu buat rincian per periode &amp; ruangan. Nama peserta cukup diisi <b>sekali</b>, lalu dipilihkan ruangannya tiap periode.</small>
+                            </div>
+                        </label>
                         <div class="hint mt-2"><i class="bi bi-info-circle me-1"></i>Contoh: kampus magang 1–30 Jan, 20 mahasiswa. Di bawah dirinci: D3 Keperawatan 10 orang 1–10 Jan, S1 Keperawatan 7 orang 11–17 Jan, dst. Total rincian boleh kurang dulu, sisanya bisa dirinci belakangan.</div>
                     @endif
                 </div>
@@ -179,9 +197,10 @@
                         @endforeach
                     </div>
                     <button type="button" class="btn-add" id="rcAdd"><i class="bi bi-plus-lg me-1"></i>Tambah rincian</button>
-                    <div class="rc-sum mt-2" id="rcSum" data-sudah="{{ $gSudah }}"></div>
+                    <div class="rc-sum mt-2" id="rcSum" data-sudah="{{ $gSudah }}" data-rentang='@json($gRentang)'></div>
+                    <div class="hint mt-2 rot-on"><i class="bi bi-arrow-repeat me-1"></i><b>Rotasi:</b> satu rincian = satu ruangan pada satu periode (mis. 04–09 Jan · Poli Obgyn · 1 orang, 04–09 Jan · Ponek · 6 orang, 10–16 Jan · Merak · 3 orang, …). Jumlah orang pada periode yang sama tidak boleh melebihi total; ruangan dipesan sepanjang rincian.</div>
                     @unless($isAdmin)
-                        <div class="hint mt-2"><i class="bi bi-info-circle me-1"></i>Ruangan tiap rincian dipesan untuk <b>minggu pertama</b> rincian itu saja. Rolling ruangan berikutnya diatur admin, kepala ruangan, atau mahasiswa sendiri — tidak mengubah booking.</div>
+                        <div class="hint mt-2 rot-off"><i class="bi bi-info-circle me-1"></i>Ruangan tiap rincian dipesan untuk <b>minggu pertama</b> rincian itu saja. Rolling ruangan berikutnya diatur admin, kepala ruangan, atau mahasiswa sendiri — tidak mengubah booking.</div>
                     @endunless
                 </div>
 
@@ -408,7 +427,7 @@
 
         // Booking instansi: ruangan hanya dipakai minggu pertama (7 hari) dari periode magang
         function akhirRuangan(s, e) {
-            if (IS_ADMIN || !s || !e) return e;
+            if (IS_ADMIN || isRotasi() || !s || !e) return e;
             var d = parse(s); d.setDate(d.getDate() + 6);
             var r = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
             return r < e ? r : e;
@@ -442,8 +461,24 @@
             return h;
         }
 
+        function isRotasi() { var c = $('g-rotasi'); return !!(c && c.checked); }
+        // Jumlah orang terbanyak yang bertugas bersamaan pada satu hari (aturan sama dengan server)
+        function maksBersamaan(rentang) {
+            var t = [];
+            rentang.forEach(function (r) {
+                if (!r[0] || !r[1] || !(+r[2])) return;
+                var k = parse(r[1]); k.setDate(k.getDate() + 1);
+                var ks = k.getFullYear() + '-' + ('0' + (k.getMonth() + 1)).slice(-2) + '-' + ('0' + k.getDate()).slice(-2);
+                t.push([r[0], 0, +r[2]]); t.push([ks, -1, -r[2]]);
+            });
+            t.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]; });
+            var jalan = 0, maks = 0; t.forEach(function (x) { jalan += x[2]; if (jalan > maks) maks = jalan; });
+            return maks;
+        }
         // Ringkasan total & lencana per rincian
         function ringkas() {
+            document.querySelectorAll('.rot-on').forEach(function (el) { el.style.display = isRotasi() ? '' : 'none'; });
+            document.querySelectorAll('.rot-off').forEach(function (el) { el.style.display = isRotasi() ? 'none' : ''; });
             var gM = $('g-mulai').value, gS = $('g-selesai').value, total = +$('g-total').value || 0;
             var sudah = +$('rcSum').dataset.sudah || 0, jml = 0, no = 0;
             var chip = $('durChip');
@@ -468,6 +503,19 @@
                 else { b.className = 'rc-badge ok'; b.textContent = 'kuota cukup (sisa ' + h.sisa + ')'; }
             });
             var semua = sudah + jml, box = $('rcSum');
+            if (isRotasi()) {
+                var rentang = JSON.parse(box.dataset.rentang || '[]');
+                rcWrap.querySelectorAll('.rc-row').forEach(function (row) {
+                    rentang.push([row.querySelector('.rc-mulai').value, row.querySelector('.rc-selesai').value, +row.querySelector('.rc-jumlah').value || 0]);
+                });
+                var bs = maksBersamaan(rentang), tr = '<b>' + bs + '</b> orang bertugas bersamaan di hari tersibuk · total mahasiswa <b>' + total + '</b> orang (jadwal rotasi, tidak dijumlahkan)';
+                if (total && bs > total) box.innerHTML = '<span class="bad"><i class="bi bi-exclamation-octagon me-1"></i>' + tr + ' — melebihi total.</span>';
+                else if (total && bs < total) box.innerHTML = '<span class="warn"><i class="bi bi-info-circle me-1"></i>' + tr + ' · ' + (total - bs) + ' orang belum terjadwal di hari tersibuk.</span>';
+                else box.innerHTML = '<span class="ok"><i class="bi bi-check-circle me-1"></i>' + tr + '.</span>';
+                var del0 = rcWrap.querySelectorAll('.rc-del');
+                del0.forEach(function (d) { d.style.visibility = del0.length > 1 ? '' : 'hidden'; });
+                return;
+            }
             var txt = '<b>' + semua + '</b> dari <b>' + total + '</b> orang sudah dirinci' + (sudah ? ' (' + sudah + ' di rincian sebelumnya)' : '');
             if (total && semua > total) box.innerHTML = '<span class="bad"><i class="bi bi-exclamation-octagon me-1"></i>' + txt + ' — melebihi total booking.</span>';
             else if (total && semua < total) box.innerHTML = '<span class="warn"><i class="bi bi-info-circle me-1"></i>' + txt + ' · <b>' + (total - semua) + ' belum dirinci</b> (boleh dirinci belakangan).</span>';
@@ -698,6 +746,7 @@
             if (jump && fM.value) cal.gotoDate(fM.value);
         }
 
+        if ($('g-rotasi') && !$('g-rotasi').disabled) $('g-rotasi').addEventListener('change', function () { updateQuota(); ringkas(); });
         // Delegasi event: rincian bisa ditambah/dihapus
         var nextI = rcWrap.querySelectorAll('.rc-row').length;
         rcWrap.addEventListener('focusin', function (ev) {

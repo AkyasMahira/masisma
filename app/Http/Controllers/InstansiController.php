@@ -158,6 +158,7 @@ class InstansiController extends Controller
         $request->validate([
             'grup_id'          => 'nullable|integer',
             'total_peserta'    => 'required_without:grup_id|nullable|integer|min:1|max:1000',
+            'rotasi'           => 'nullable|boolean',
             'tanggal_mulai'    => 'required_without:grup_id|nullable|date',
             'tanggal_selesai'  => 'required_without:grup_id|nullable|date|after_or_equal:tanggal_mulai',
             'keterangan'       => 'nullable|string',
@@ -194,11 +195,13 @@ class InstansiController extends Controller
             $gSelesai = $grup->tanggal_selesai->toDateString();
             $total = (int) $grup->total_peserta;
             $sudahDirinci = $grup->jumlahDirinci();
+            $rotasi = (bool) $grup->rotasi;
         } else {
             $gMulai = Carbon::parse($request->tanggal_mulai)->toDateString();
             $gSelesai = Carbon::parse($request->tanggal_selesai)->toDateString();
             $total = (int) $request->total_peserta;
             $sudahDirinci = 0;
+            $rotasi = $request->boolean('rotasi');
         }
 
         $ruangans = Ruangan::whereIn('id', collect($request->rincian)->pluck('ruangan_id'))->get()->keyBy('id');
@@ -216,8 +219,9 @@ class InstansiController extends Controller
             $jml = (int) $r['jumlah_peserta'];
             $jumlahBaru += $jml;
             $ruangan = $ruangans[(int) $r['ruangan_id']];
-            // Instansi memesan ruangan untuk MINGGU PERTAMA rincian; admin boleh seluruh periode rincian
-            $akhirR = $isAdmin ? $selesai : BookingRuangan::akhirMingguPertama($mulai, $selesai);
+            // Instansi memesan ruangan untuk MINGGU PERTAMA rincian; admin boleh seluruh periode rincian.
+            // Rotasi: tiap rincian = satu periode jadwal, jadi ruangan dipesan penuh sepanjang rincian.
+            $akhirR = ($isAdmin || $rotasi) ? $selesai : BookingRuangan::akhirMingguPertama($mulai, $selesai);
 
             if (!$isAdmin || $status === 'approved') {
                 $sisa = $this->sisaKuota($ruangan, $mulai, $akhirR);
@@ -240,11 +244,20 @@ class InstansiController extends Controller
                 'jumlah_peserta'  => $jml,
                 'tanggal_mulai'   => $mulai,
                 'tanggal_selesai' => $selesai,
-                'ruangan_selesai' => $isAdmin ? null : $akhirR,
+                'ruangan_selesai' => ($isAdmin || $rotasi) ? null : $akhirR,
             ];
         }
 
-        if ($sudahDirinci + $jumlahBaru > $total) {
+        if ($rotasi) {
+            // Orang yang sama berpindah ruangan: yang dibatasi adalah jumlah orang bersamaan per hari
+            $baruRentang = array_map(fn ($b) => [$b['tanggal_mulai'], $b['tanggal_selesai'], $b['jumlah_peserta']], $baris);
+            $bersamaan = $grup ? $grup->jumlahDirinci(null, $baruRentang) : \App\Models\BookingGrup::maksBersamaan($baruRentang);
+            if ($bersamaan > $total) {
+                return "Jadwal rotasi: pada hari tersibuk ada {$bersamaan} orang bertugas bersamaan, melebihi total mahasiswa ({$total} orang). "
+                    . 'Periksa jumlah orang tiap rincian di periode yang sama.';
+            }
+            $jumlahBaru = $bersamaan - $sudahDirinci > 0 ? $bersamaan - $sudahDirinci : 0;
+        } elseif ($sudahDirinci + $jumlahBaru > $total) {
             return 'Jumlah semua rincian (' . ($sudahDirinci + $jumlahBaru) . ' orang) melebihi total booking (' . $total . ' orang).'
                 . ($sudahDirinci ? " Yang sudah dirinci sebelumnya: {$sudahDirinci} orang." : '');
         }
@@ -252,12 +265,13 @@ class InstansiController extends Controller
         $kompetensi = $request->filled('kompetensi_dimiliki') ? array_values(array_filter($request->kompetensi_dimiliki)) : [];
         $poin = BookingRuangan::bersihkanPoin((array) $request->input('poin_nama', []), (array) $request->input('poin_kategori', [])) ?: null;
 
-        DB::transaction(function () use (&$grup, $baris, $mouId, $total, $gMulai, $gSelesai, $request, $kompetensi, $poin, $status, $batas, $isAdmin) {
+        DB::transaction(function () use (&$grup, $baris, $mouId, $total, $gMulai, $gSelesai, $request, $kompetensi, $poin, $status, $batas, $isAdmin, $rotasi) {
             if (!$grup) {
                 $grup = \App\Models\BookingGrup::create([
                     'mou_id'          => $mouId,
                     'user_id'         => auth()->id(),
                     'total_peserta'   => $total,
+                    'rotasi'          => $rotasi,
                     'tanggal_mulai'   => $gMulai,
                     'tanggal_selesai' => $gSelesai,
                     'keterangan'      => $request->keterangan,
@@ -285,7 +299,7 @@ class InstansiController extends Controller
             }
         });
 
-        return ['grup' => $grup, 'rincian' => count($baris), 'orang' => $jumlahBaru];
+        return ['grup' => $grup, 'rincian' => count($baris), 'orang' => $rotasi ? $total : $jumlahBaru];
     }
 
     /**
@@ -358,12 +372,12 @@ class InstansiController extends Controller
             if (!$bolehLebar && ($mulai < $grup->tanggal_mulai->toDateString() || $selesai > $grup->tanggal_selesai->toDateString())) {
                 return 'Tanggal harus di dalam periode booking (' . $grup->tanggal_mulai->format('d/m/Y') . ' – ' . $grup->tanggal_selesai->format('d/m/Y') . ').';
             }
-            $jumlahSemua = $grup->jumlahDirinci($booking->id) + $jml;
+            $jumlahSemua = $grup->jumlahDirinci($booking->id, [[$mulai, $selesai, $jml]]);
             if ($jumlahSemua > (int) $grup->total_peserta) $totalBaru = $jumlahSemua;   // total booking ikut naik
         }
 
         // Instansi (punya ruangan_selesai): ruangan dipesan minggu pertama saja
-        $akhirR = $booking->ruangan_selesai ? BookingRuangan::akhirMingguPertama($mulai, $selesai) : $selesai;
+        $akhirR = ($booking->ruangan_selesai && !$booking->isRotasi()) ? BookingRuangan::akhirMingguPertama($mulai, $selesai) : $selesai;
         $ruangan = Ruangan::find($data['ruangan_id']);
         $sisa = $this->sisaKuota($ruangan, $mulai, $akhirR, $booking->id);
         if ($jml > $sisa) {
@@ -747,7 +761,55 @@ class InstansiController extends Controller
     public function pesertaIndex($bookingId)
     {
         $booking = $this->ownBooking($bookingId);
-        return view('instansi.peserta', compact('booking'));
+        $rotasi = $booking->isRotasi() ? $this->dataRotasi($booking->grup) : null;
+        return view('instansi.peserta', compact('booking', 'rotasi'));
+    }
+
+    /**
+     * Booking rotasi: peserta diisi sekali untuk seluruh booking (maks total mahasiswa), lalu tiap peserta
+     * dipilihkan ruangan per periode. Periode = kelompok rincian dengan tanggal mulai–selesai yang sama.
+     */
+    private function dataRotasi(\App\Models\BookingGrup $grup): array
+    {
+        $rincian = $grup->rincians()->with('ruangan', 'grup')->where('status', '!=', 'rejected')
+            ->orderBy('tanggal_mulai')->orderBy('tanggal_selesai')->orderBy('id')->get();
+        $periode = $rincian->groupBy(fn ($r) => $r->tanggal_mulai->toDateString() . '|' . $r->tanggal_selesai->toDateString())
+            ->map(fn ($rs, $k) => [
+                'kunci'  => $k,
+                'label'  => $rs->first()->tanggal_mulai->translatedFormat('d M') . ' – ' . $rs->first()->tanggal_selesai->translatedFormat('d M Y'),
+                'pilihan'=> $rs->map(fn ($r) => [
+                    'id' => $r->id, 'ruangan' => optional($r->ruangan)->nm_ruangan ?? 'Ruangan',
+                    'kuota' => (int) $r->jumlah_peserta, 'terisi' => $r->jumlahTerisi(), 'status' => $r->status,
+                ])->values()->all(),
+            ])->values()->all();
+        $pesertas = BookingPeserta::whereIn('booking_ruangan_id', $rincian->pluck('id'))->orderBy('id')->get();
+        $namaRincian = $rincian->mapWithKeys(fn ($r) => [$r->id => optional($r->ruangan)->nm_ruangan])->all();
+        $terisiGrup = $pesertas->filter(fn ($p) => ($p->status ?? 'pending') !== 'rejected')->count();
+        return compact('grup', 'rincian', 'periode', 'pesertas', 'namaRincian', 'terisiGrup');
+    }
+
+    /**
+     * Validasi pilihan jadwal rotasi (rotasi[kunci periode] = id rincian). Return string error atau list id rincian terurut.
+     * $kecualiPeserta = peserta yang sedang diubah (jatahnya tidak dihitung).
+     */
+    private function cekJadwalRotasi(\App\Models\BookingGrup $grup, array $input, $kecualiPeserta = null)
+    {
+        $ids = collect($input)->filter()->map(fn ($x) => (int) $x)->unique()->values();
+        if ($ids->isEmpty()) return 'Pilih ruangan minimal untuk satu periode di jadwal rotasi.';
+        $rincian = BookingRuangan::with('ruangan', 'grup')->where('grup_id', $grup->id)->where('status', '!=', 'rejected')
+            ->whereIn('id', $ids)->lockForUpdate()->get()->keyBy('id');
+        if ($rincian->count() !== $ids->count()) return 'Pilihan ruangan rotasi tidak valid. Muat ulang halaman.';
+        $kunci = $rincian->map(fn ($r) => $r->tanggal_mulai->toDateString() . '|' . $r->tanggal_selesai->toDateString());
+        if ($kunci->unique()->count() !== $kunci->count()) return 'Satu periode hanya boleh satu ruangan.';
+        foreach ($rincian as $r) {
+            $terisi = $r->pesertaTerkait()->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'rejected'))
+                ->when($kecualiPeserta, fn ($q) => $q->where('id', '!=', $kecualiPeserta))->count();
+            if ($terisi >= (int) $r->jumlah_peserta) {
+                return 'Ruangan ' . optional($r->ruangan)->nm_ruangan . ' periode ' . $r->tanggal_mulai->format('d/m') . '–' . $r->tanggal_selesai->format('d/m')
+                    . " sudah penuh ({$r->jumlah_peserta} orang). Pilih ruangan lain di periode itu.";
+            }
+        }
+        return $rincian->sortBy(fn ($r) => $r->tanggal_mulai->toDateString())->keys()->values()->all();
     }
 
     public function pesertaStore(Request $request, $bookingId)
@@ -774,8 +836,23 @@ class InstansiController extends Controller
             'nama.required' => 'Nama peserta wajib diisi.',
         ]);
 
-        // Batasi jumlah peserta sesuai kuota booking yang diajukan
-        if ($booking->pesertas()->count() >= $booking->jumlah_peserta) {
+        // Booking rotasi: batas = total mahasiswa booking, ruangan dipilih per periode
+        if ($booking->isRotasi()) {
+            $grup = $booking->grup;
+            $hasil = DB::transaction(function () use ($grup, $request) {
+                \App\Models\BookingGrup::whereKey($grup->id)->lockForUpdate()->first();
+                $terisi = BookingPeserta::whereIn('booking_ruangan_id', $grup->rincians()->pluck('id'))
+                    ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'rejected'))->count();
+                if ($terisi >= (int) $grup->total_peserta) {
+                    return "Jumlah peserta sudah mencapai total booking ({$grup->total_peserta} orang).";
+                }
+                return $this->cekJadwalRotasi($grup, (array) $request->input('rotasi', []));
+            });
+            if (is_string($hasil)) return back()->withInput()->with('error', $hasil);
+            $data['booking_ruangan_id'] = $hasil[0];
+            $data['rotasi_json'] = $hasil;
+        } elseif ($booking->pesertas()->count() >= $booking->jumlah_peserta) {
+            // Batasi jumlah peserta sesuai kuota booking yang diajukan
             return back()->with('error', "Jumlah peserta sudah mencapai batas booking ({$booking->jumlah_peserta} orang). Ajukan booking tambahan bila perlu.");
         }
 
@@ -789,7 +866,7 @@ class InstansiController extends Controller
         unset($data['foto']);
 
         $data['weekend_aktif'] = $request->boolean('weekend_aktif');
-        $data['booking_ruangan_id'] = $booking->id;
+        $data['booking_ruangan_id'] ??= $booking->id;
         BookingPeserta::create($data);
 
         return back()->with('success', 'Peserta magang berhasil ditambahkan.');
@@ -839,6 +916,14 @@ class InstansiController extends Controller
             $data['foto_path'] = 'uploads/pas_foto/' . $namaFile;
         }
         unset($data['foto']);
+
+        // Booking rotasi: jadwal ruangan boleh diubah selama peserta belum jadi mahasiswa
+        if ($booking->isRotasi() && $request->has('rotasi') && !$peserta->mahasiswa_id) {
+            $hasil = DB::transaction(fn () => $this->cekJadwalRotasi($booking->grup, (array) $request->input('rotasi', []), $peserta->id));
+            if (is_string($hasil)) return back()->with('error', $hasil);
+            $data['booking_ruangan_id'] = $hasil[0];
+            $data['rotasi_json'] = $hasil;
+        }
 
         DB::transaction(function () use ($peserta, $data, $booking) {
             $peserta->update($data);
@@ -1398,7 +1483,18 @@ class InstansiController extends Controller
             return back()->with('error', 'Booking peserta ini belum disetujui. Setujui booking-nya dulu.');
         }
 
-        $result = DB::transaction(function () use ($peserta, $booking) {
+        // Booking rotasi: semua rincian jadwal peserta ini harus sudah disetujui
+        $jadwal = collect();
+        if (!empty($peserta->rotasi_json)) {
+            $jadwal = BookingRuangan::with('ruangan')->whereIn('id', (array) $peserta->rotasi_json)->orderBy('tanggal_mulai')->get();
+            $belum = $jadwal->where('status', '!=', 'approved');
+            if ($belum->isNotEmpty()) {
+                return back()->with('error', 'Jadwal rotasi ' . $peserta->nama . ' memakai rincian yang belum disetujui: '
+                    . $belum->map(fn ($r) => optional($r->ruangan)->nm_ruangan . ' ' . $r->tanggal_mulai->format('d/m') . '–' . $r->tanggal_selesai->format('d/m'))->implode(', ') . '. Setujui rincian itu dulu.');
+            }
+        }
+
+        $result = DB::transaction(function () use ($peserta, $booking, $jadwal) {
             // 0. Kunci baris peserta & cek ulang status (cegah data dobel saat tombol diklik dua kali)
             $peserta = BookingPeserta::whereKey($peserta->id)->lockForUpdate()->first();
             if (!$peserta || $peserta->status === 'approved') {
@@ -1453,8 +1549,8 @@ class InstansiController extends Controller
                 'ruangan_id'       => $booking->ruangan_id,
                 'status'           => 'aktif',
                 'share_token'      => $token,
-                'tanggal_mulai'    => $booking->tanggal_mulai,
-                'tanggal_berakhir' => $booking->tanggal_selesai,
+                'tanggal_mulai'    => $jadwal->isNotEmpty() ? $jadwal->min('tanggal_mulai') : $booking->tanggal_mulai,
+                'tanggal_berakhir' => $jadwal->isNotEmpty() ? $jadwal->max('tanggal_selesai') : $booking->tanggal_selesai,
                 'tipe_mahasiswa'   => in_array($peserta->tipe_mahasiswa, ['magang', 'pkl']) ? $peserta->tipe_mahasiswa : 'magang',
                 'weekend_aktif'    => (bool) $peserta->weekend_aktif,
                 'foto_path'        => $peserta->foto_path,
@@ -1467,7 +1563,17 @@ class InstansiController extends Controller
 
             // 3. Auto-create RoomSequence dari booking (ruangan + periode) agar absensi langsung aktif.
             //    Satu penempatan untuk seluruh periode; admin bisa menambah rotasi ruangan lain nanti.
-            if ($booking->ruangan_id && $booking->tanggal_mulai && $booking->tanggal_selesai) {
+            if ($jadwal->isNotEmpty()) {
+                // Booking rotasi: satu penempatan per periode sesuai jadwal yang diisi kampus
+                foreach ($jadwal as $r) {
+                    \App\Models\RoomSequence::create([
+                        'mahasiswa_id' => $mahasiswa->id,
+                        'ruangan_id'   => $r->ruangan_id,
+                        'start_date'   => $r->tanggal_mulai,
+                        'end_date'     => $r->tanggal_selesai,
+                    ]);
+                }
+            } elseif ($booking->ruangan_id && $booking->tanggal_mulai && $booking->tanggal_selesai) {
                 \App\Models\RoomSequence::create([
                     'mahasiswa_id' => $mahasiswa->id,
                     'ruangan_id'   => $booking->ruangan_id,

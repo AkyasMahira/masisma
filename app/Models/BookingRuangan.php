@@ -106,9 +106,40 @@ class BookingRuangan extends Model
     /** Jumlah peserta yang sudah memakai jatah rincian ini (peserta ditolak tidak dihitung). */
     public function jumlahTerisi(): int
     {
-        return (int) $this->pesertas()->where(function ($q) {
+        return (int) $this->pesertaTerkait()->where(function ($q) {
             $q->whereNull('status')->orWhere('status', '!=', 'rejected');
         })->count();
+    }
+
+    /** Booking induknya mode rotasi (mahasiswa yang sama berpindah ruangan per periode). */
+    public function isRotasi(): bool
+    {
+        return (bool) optional($this->grup)->rotasi;
+    }
+
+    /**
+     * Peserta yang memakai rincian ini: yang terdaftar langsung di rincian ini, plus — pada booking rotasi —
+     * peserta yang dijadwalkan ke rincian ini lewat rotasi_json.
+     */
+    public function pesertaTerkait()
+    {
+        $id = (int) $this->id;
+        return BookingPeserta::query()->where(function ($q) use ($id) {
+            $q->where('booking_ruangan_id', $id);
+            if ($this->isRotasi()) $q->orWhereJsonContains('rotasi_json', $id);
+        })->orderBy('id');
+    }
+
+    /**
+     * Rincian lanjutan pada booking rotasi (bukan periode pertama). Peserta tidak didaftarkan langsung ke sini —
+     * mereka diisi sekali di periode pertama lalu dijadwalkan. Tidak ditawarkan untuk daftar mandiri / tautan otomatis.
+     */
+    public function lanjutanRotasi(): bool
+    {
+        if (!$this->isRotasi() || !$this->tanggal_mulai) return false;
+        static $awal = [];
+        $awal[$this->grup_id] ??= BookingRuangan::where('grup_id', $this->grup_id)->where('status', '!=', 'rejected')->min('tanggal_mulai');
+        return $awal[$this->grup_id] && $this->tanggal_mulai->toDateString() > substr((string) $awal[$this->grup_id], 0, 10);
     }
 
     public function adaPerubahanMenunggu(): bool

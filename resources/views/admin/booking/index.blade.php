@@ -322,11 +322,12 @@
                                     <i class="bi bi-journal-bookmark-fill"></i>{{ $g ? 'Booking #' . $g->id : 'Booking tunggal' }}
                                     <span class="pill b-{{ $gSt }}">{{ $gPending ? $gPending . ' rincian menunggu' : $stLbl[$gSt] }}</span>
                                     @if($gIsImpor)<span class="imp" title="Dari impor mapping manual">IMPOR</span>@endif
+                                    @if($g && $g->rotasi)<span class="pill" style="background:#fcf0f1;color:#7c1316;" title="Mahasiswa yang sama berpindah ruangan per periode"><i class="bi bi-arrow-repeat"></i> Rotasi</span>@endif
                                 </div>
                                 <div class="bgk-meta">
                                     <span><i class="bi bi-mortarboard"></i>{{ $gProdi ?: '-' }}</span>
                                     <span><i class="bi bi-calendar-range"></i>{{ $gMulai ? $gMulai->format('d M') : '-' }} – {{ $gSelesai ? $gSelesai->format('d M Y') : '-' }}</span>
-                                    <span><i class="bi bi-people"></i>@if($g){{ (int) ($ig->dirinci ?? 0) }}/{{ $g->total_peserta }}@else{{ $b0->jumlah_peserta }}@endif org</span>
+                                    <span><i class="bi bi-people"></i>@if($g){{ $g->rotasi ? $g->jumlahDirinci() : (int) ($ig->dirinci ?? 0) }}/{{ $g->total_peserta }}@else{{ $b0->jumlah_peserta }}@endif org</span>
                                     <span><i class="bi bi-list-check"></i>{{ $g ? (int) ($ig->n ?? $rs->count()) : 1 }} rincian</span>
                                     @if($gDiajukan)<span><i class="bi bi-send"></i>{{ $gDiajukan->translatedFormat('d M y, H:i') }}</span>@endif
                                 </div>
@@ -357,7 +358,7 @@
                                 $m = optional($b->tanggal_mulai); $s = optional($b->tanggal_selesai); $tdy = now()->startOfDay();
                                 $fase = (!$b->tanggal_mulai || !$b->tanggal_selesai) ? null : ($s->lt($tdy) ? ['Selesai','selesai'] : ($m->gt($tdy) ? ['Akan Datang','akan'] : ['Berjalan','berjalan']));
                                 $mhs = $mhsMap[$b->id] ?? [];
-                                $terisi = $b->pesertas->count();
+                                $terisi = $b->isRotasi() ? $b->jumlahTerisi() : $b->pesertas->count();
                                 $namaRuangan = optional($b->ruangan)->nm_ruangan ?? '-';
                             @endphp
                             <div class="rc">

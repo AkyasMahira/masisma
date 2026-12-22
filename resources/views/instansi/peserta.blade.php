@@ -3,7 +3,18 @@
 @section('title', 'Daftar Anak Magang')
 
 @section('content')
+@php
+    $rotasi = $rotasi ?? null;
+    $daftar = $rotasi ? $rotasi['pesertas'] : $booking->pesertas;
+    $kapasitas = $rotasi ? (int) $rotasi['grup']->total_peserta : (int) $booking->jumlah_peserta;
+    $terisiCap = $rotasi ? $rotasi['terisiGrup'] : $booking->pesertas->count();
+    $nmRuang = $rotasi['namaRincian'] ?? [];
+@endphp
 <style>
+    .rot-box { background:#fcf0f1; border-radius:12px; padding:10px 12px; margin-bottom:10px; }
+    .rot-box .lbl { font-size:.72rem; font-weight:800; color:#7c1316; text-transform:uppercase; letter-spacing:.3px; }
+    .rot-chip { display:inline-block; background:#f1f5f9; border-radius:8px; padding:2px 8px; font-size:.72rem; margin:1px 2px 1px 0; white-space:nowrap; }
+    .rot-chip b { color:#7c1316; }
     :root { --maroon:#7c1316; --maroon-light:#a3191d; --maroon-subtle:#fcf0f1; --radius:14px; --shadow:0 4px 20px rgba(0,0,0,.05); }
     .card-soft { background:#fff; border-radius:var(--radius); box-shadow:var(--shadow); }
     .btn-maroon { background:var(--maroon); color:#fff; border:none; border-radius:10px; font-weight:700; }
@@ -25,12 +36,17 @@
         <div>
             <h5 class="fw-bold mb-1"><i class="bi bi-people-fill me-2"></i>Daftar Anak Magang</h5>
             <div class="meta">
+                @if($rotasi)
+                <i class="bi bi-arrow-repeat me-1"></i>Booking rotasi · {{ count($rotasi['periode']) }} periode
+                &nbsp;·&nbsp; <i class="bi bi-calendar-range me-1"></i>{{ $rotasi['grup']->tanggal_mulai->format('d/m/Y') }} - {{ $rotasi['grup']->tanggal_selesai->format('d/m/Y') }}
+                @else
                 <i class="bi bi-door-open me-1"></i>{{ optional($booking->ruangan)->nm_ruangan }}
                 &nbsp;·&nbsp; <i class="bi bi-calendar-range me-1"></i>{{ optional($booking->tanggal_mulai)->format('d/m/Y') }} - {{ optional($booking->tanggal_selesai)->format('d/m/Y') }}
+                @endif
                 &nbsp;·&nbsp; Status: {{ ['pending'=>'Menunggu','approved'=>'Disetujui','rejected'=>'Ditolak'][$booking->status] ?? $booking->status }}
             </div>
         </div>
-        <span class="cap-pill">{{ $booking->pesertas->count() }} / {{ $booking->jumlah_peserta }} peserta</span>
+        <span class="cap-pill">{{ $terisiCap }} / {{ $kapasitas }} peserta</span>
     </div>
 
     @include('instansi._pengingat_mou', ['mou' => $booking->mou])
@@ -38,6 +54,9 @@
     @if(session('error'))<div class="alert alert-danger alert-dismissible fade show">{{ session('error') }}<button class="btn-close" data-bs-dismiss="alert"></button></div>@endif
     @if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
 
+    @if($rotasi)
+        <div class="alert alert-light border small"><i class="bi bi-arrow-repeat me-1"></i>Mahasiswa yang sama berpindah ruangan tiap periode. Cukup isi <b>{{ $kapasitas }} nama sekali</b>, lalu pilih ruangan setiap periode sesuai jadwal kampus. Jadwal masih bisa diubah lewat tombol <i class="bi bi-pencil"></i> selama peserta belum di-ACC.</div>
+    @endif
     <div class="row g-3">
         {{-- Form tambah --}}
         <div class="col-lg-4">
@@ -51,12 +70,18 @@
                 @endif
                 @if(!$booking->pengisianDibuka())
                     <div class="alert alert-secondary small mb-0">Pengisian peserta sudah <strong>ditutup</strong> (melewati batas dari admin). Hubungi admin diklat bila perlu menambah.</div>
-                @elseif($booking->pesertas->count() >= $booking->jumlah_peserta)
-                    <div class="alert alert-warning small mb-0">Kuota peserta booking ini sudah penuh ({{ $booking->jumlah_peserta }} orang).</div>
+                @elseif($terisiCap >= $kapasitas)
+                    <div class="alert alert-warning small mb-0">Kuota peserta booking ini sudah penuh ({{ $kapasitas }} orang).</div>
                 @else
                 <form action="{{ route('instansi.booking.peserta.store', $booking->id) }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     <div class="mb-2"><label class="form-label small fw-semibold">Nama <span class="text-danger">*</span></label><input type="text" name="nama" class="form-control form-control-sm" value="{{ old('nama') }}" required></div>
+                    @if($rotasi)
+                        <div class="rot-box">
+                            <div class="lbl mb-1"><i class="bi bi-arrow-repeat me-1"></i>Jadwal ruangan <span class="text-danger">*</span></div>
+                            @include('instansi._rotasi_pilih', ['periode' => $rotasi['periode'], 'pilih' => (array) old('rotasi', []), 'idPrefix' => 'n'])
+                        </div>
+                    @endif
                     <div class="row g-2">
                         <div class="col-6 mb-2"><label class="form-label small fw-semibold">NIM</label><input type="text" name="nim" class="form-control form-control-sm" value="{{ old('nim') }}"></div>
                         <div class="col-6 mb-2"><label class="form-label small fw-semibold">JK</label>
@@ -98,16 +123,24 @@
                 <div class="p-3 border-bottom"><h6 class="mb-0 fw-bold"><i class="bi bi-list-ul me-1"></i> Peserta Terdaftar</h6></div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
-                        <thead><tr><th width="5%">No</th><th>Nama</th><th>NIM</th><th>Prodi</th><th>JK</th><th>No. HP</th><th class="text-center">Status</th><th class="text-center">Aksi</th></tr></thead>
+                        <thead><tr><th width="5%">No</th><th>Nama</th>@if($rotasi)<th>Jadwal ruangan</th>@endif<th>NIM</th><th>Prodi</th><th>JK</th><th>No. HP</th><th class="text-center">Status</th><th class="text-center">Aksi</th></tr></thead>
                         <tbody>
                             @php $stMap = ['pending'=>['b-pending','Menunggu ACC'],'approved'=>['b-approved','Jadi Mahasiswa'],'rejected'=>['b-rejected','Ditolak']]; @endphp
-                            @forelse($booking->pesertas as $i => $p)
+                            @forelse($daftar as $i => $p)
                             @php $stt = $p->status ?? 'pending'; $sm = $stMap[$stt] ?? ['b-pending', $stt]; @endphp
                             <tr>
                                 <td class="text-muted">{{ $i+1 }}</td>
                                 <td class="fw-semibold">{{ $p->nama }}
                                     @if($p->mahasiswa_id)<div class="text-muted fw-normal" style="font-size:.68rem;"><i class="bi bi-person-check me-1"></i>{{ \Illuminate\Support\Str::contains((string) $p->catatan_admin, 'Mendaftar sendiri') ? 'Mendaftar sendiri' : 'Akun mahasiswa' }} · {{ optional($p->created_at)->format('d/m/Y H:i') }}</div>@endif
                                 </td>
+                                @if($rotasi)
+                                    <td>
+                                        @php $jd = collect((array) ($p->rotasi_json ?: [$p->booking_ruangan_id])); @endphp
+                                        @foreach($rotasi['rincian']->whereIn('id', $jd->all()) as $r)
+                                            <span class="rot-chip">{{ $r->tanggal_mulai->format('d/m') }}–{{ $r->tanggal_selesai->format('d/m') }} <b>{{ $nmRuang[$r->id] ?? '' }}</b></span>
+                                        @endforeach
+                                    </td>
+                                @endif
                                 <td>{{ $p->nim ?: '-' }}</td>
                                 <td>{{ $p->prodi ?: '-' }}</td>
                                 <td>{{ $p->jenis_kelamin ?: '-' }}</td>
@@ -117,12 +150,13 @@
                                 </td>
                                 <td class="text-center text-nowrap">
                                     <button type="button" class="btn btn-sm btn-outline-secondary btn-ubah" title="Ubah data"
-                                        data-url="{{ route('instansi.booking.peserta.update', [$booking->id, $p->id]) }}"
-                                        data-nama="{{ $p->nama }}" data-nim="{{ $p->nim }}" data-jk="{{ $p->jenis_kelamin }}" data-hp="{{ $p->no_hp }}"><i class="bi bi-pencil"></i></button>
+                                        data-url="{{ route('instansi.booking.peserta.update', [$p->booking_ruangan_id, $p->id]) }}"
+                                        data-nama="{{ $p->nama }}" data-nim="{{ $p->nim }}" data-jk="{{ $p->jenis_kelamin }}" data-hp="{{ $p->no_hp }}"
+                                        data-rotasi='@json(array_values((array) ($p->rotasi_json ?: [])))' data-terkunci="{{ $p->mahasiswa_id ? 1 : 0 }}"><i class="bi bi-pencil"></i></button>
                                     @if($p->mahasiswa_id)
                                         <a href="{{ route('instansi.mahasiswa.id_card', $p->mahasiswa_id) }}" class="btn btn-sm btn-outline-primary" title="Lihat & unduh ID card"><i class="bi bi-person-badge"></i></a>
                                     @endif
-                                    <form action="{{ route('instansi.booking.peserta.destroy', [$booking->id, $p->id]) }}" method="POST" class="d-inline" data-no-confirm="1"
+                                    <form action="{{ route('instansi.booking.peserta.destroy', [$p->booking_ruangan_id, $p->id]) }}" method="POST" class="d-inline" data-no-confirm="1"
                                         data-pesan="{{ $p->mahasiswa_id ? 'Hapus pendaftaran ' . $p->nama . '? Data mahasiswanya ikut dihapus dan kuota kembali bertambah. Tidak bisa bila sudah pernah absen.' : 'Hapus peserta ' . $p->nama . '?' }}" onsubmit="return confirm(this.dataset.pesan)">
                                         @csrf @method('DELETE')
                                         <button class="btn btn-sm btn-outline-danger" title="Hapus"><i class="bi bi-trash"></i></button>
@@ -130,7 +164,7 @@
                                 </td>
                             </tr>
                             @empty
-                            <tr><td colspan="8" class="text-center text-muted py-5"><i class="bi bi-people fs-3 d-block mb-2"></i>Belum ada peserta. Tambahkan lewat form di samping.</td></tr>
+                            <tr><td colspan="{{ $rotasi ? 9 : 8 }}" class="text-center text-muted py-5"><i class="bi bi-people fs-3 d-block mb-2"></i>Belum ada peserta. Tambahkan lewat form di samping.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -158,6 +192,13 @@
                     </div>
                 </div>
                 <div class="mb-2"><label class="form-label small fw-semibold">No. HP</label><input type="text" name="no_hp" id="u-hp" class="form-control form-control-sm"></div>
+                @if($rotasi)
+                    <div class="rot-box" id="u-rotasi">
+                        <div class="lbl mb-1"><i class="bi bi-arrow-repeat me-1"></i>Jadwal ruangan</div>
+                        @include('instansi._rotasi_pilih', ['periode' => $rotasi['periode'], 'pilih' => [], 'idPrefix' => 'u'])
+                    </div>
+                    <div class="small text-muted mb-2" id="u-rotasi-kunci" style="display:none;"><i class="bi bi-lock me-1"></i>Peserta sudah jadi mahasiswa — jadwal ruangan diatur admin lewat rolling.</div>
+                @endif
                 <div class="mb-1"><label class="form-label small fw-semibold">Ganti pas foto <span class="text-muted">(opsional, untuk ID card)</span></label><input type="file" name="foto" class="form-control form-control-sm" accept="image/*"></div>
                 <div class="small text-muted"><i class="bi bi-info-circle me-1"></i>Bila peserta sudah jadi mahasiswa, nama, no. HP & foto ikut diperbarui di data mahasiswanya.</div>
             </div>
@@ -177,6 +218,17 @@ document.addEventListener('click', function (e) {
     document.getElementById('u-nim').value = b.dataset.nim || '';
     document.getElementById('u-jk').value = b.dataset.jk || '';
     document.getElementById('u-hp').value = b.dataset.hp || '';
+    var ur = document.getElementById('u-rotasi');
+    if (ur) {
+        var kunci = b.dataset.terkunci === '1', pilih = JSON.parse(b.dataset.rotasi || '[]').map(String);
+        ur.style.display = kunci ? 'none' : '';
+        document.getElementById('u-rotasi-kunci').style.display = kunci ? '' : 'none';
+        ur.querySelectorAll('select').forEach(function (s) {
+            s.disabled = kunci;
+            var cocok = [].slice.call(s.options).find(function (o) { return o.value && pilih.indexOf(o.value) >= 0; });
+            s.value = cocok ? cocok.value : '';
+        });
+    }
     bootstrap.Modal.getOrCreateInstance(document.getElementById('modalUbahPeserta')).show();
 });
 </script>

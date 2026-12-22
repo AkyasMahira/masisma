@@ -12,11 +12,12 @@ class BookingGrup extends Model
 {
     protected $table = 'booking_grups';
 
-    protected $fillable = ['mou_id', 'user_id', 'total_peserta', 'tanggal_mulai', 'tanggal_selesai', 'keterangan'];
+    protected $fillable = ['mou_id', 'user_id', 'total_peserta', 'rotasi', 'tanggal_mulai', 'tanggal_selesai', 'keterangan'];
 
     protected $casts = [
         'tanggal_mulai'   => 'date',
         'tanggal_selesai' => 'date',
+        'rotasi'          => 'boolean',
     ];
 
     /** Maksimal rincian per booking. */
@@ -32,12 +33,37 @@ class BookingGrup extends Model
         return $this->belongsTo(Mou::class, 'mou_id');
     }
 
-    /** Jumlah orang yang sudah dirinci (rincian yang tidak ditolak). */
-    public function jumlahDirinci($kecualiId = null): int
+    /**
+     * Jumlah orang yang sudah dirinci (rincian yang tidak ditolak).
+     * Booking rotasi: orang yang sama berpindah ruangan, jadi yang dihitung adalah jumlah orang
+     * terbanyak yang bertugas BERSAMAAN pada satu hari — bukan penjumlahan semua rincian.
+     * $tambahan = rincian baru yang belum disimpan: [[mulai, selesai, jumlah], ...].
+     */
+    public function jumlahDirinci($kecualiId = null, array $tambahan = []): int
     {
-        return (int) $this->rincians()->where('status', '!=', 'rejected')
-            ->when($kecualiId, fn ($q) => $q->where('id', '!=', $kecualiId))
-            ->sum('jumlah_peserta');
+        $q = $this->rincians()->where('status', '!=', 'rejected')
+            ->when($kecualiId, fn ($q) => $q->where('id', '!=', $kecualiId));
+        if (!$this->rotasi) {
+            return (int) $q->sum('jumlah_peserta') + (int) array_sum(array_column($tambahan, 2));
+        }
+        $baris = $q->get(['tanggal_mulai', 'tanggal_selesai', 'jumlah_peserta'])
+            ->map(fn ($r) => [$r->tanggal_mulai->toDateString(), $r->tanggal_selesai->toDateString(), (int) $r->jumlah_peserta])
+            ->all();
+        return self::maksBersamaan(array_merge($baris, $tambahan));
+    }
+
+    /** Jumlah terbanyak dari rentang [mulai, selesai, jumlah] yang beririsan pada satu hari. */
+    public static function maksBersamaan(array $rentang): int
+    {
+        $titik = [];
+        foreach ($rentang as [$s, $e, $n]) {
+            $titik[] = [$s, 0, (int) $n];                                                        // masuk (urut lebih dulu di hari sama)
+            $titik[] = [\Carbon\Carbon::parse($e)->addDay()->toDateString(), -1, -(int) $n];   // keluar sehari setelah selesai
+        }
+        usort($titik, fn ($a, $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+        $jalan = 0; $maks = 0;
+        foreach ($titik as $t) { $jalan += $t[2]; $maks = max($maks, $jalan); }
+        return $maks;
     }
 
     public function sisaBelumDirinci(): int

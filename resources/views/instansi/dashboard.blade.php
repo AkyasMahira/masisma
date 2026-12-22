@@ -49,7 +49,7 @@
             @forelse($kelompok as $k)
                 @php
                     $g = $k['grup'];
-                    $dirinci = $k['items']->where('status', '!=', 'rejected')->sum('jumlah_peserta');
+                    $dirinci = ($g && $g->rotasi) ? $g->jumlahDirinci() : $k['items']->where('status', '!=', 'rejected')->sum('jumlah_peserta');
                     $belum = $g ? max(0, (int) $g->total_peserta - $dirinci) : 0;
                 @endphp
                 <div class="bk-grup mb-3">
@@ -58,6 +58,7 @@
                             @if($g)
                                 <b><i class="bi bi-collection me-1"></i>Booking {{ $g->tanggal_mulai->format('d/m/Y') }} – {{ $g->tanggal_selesai->format('d/m/Y') }}</b>
                                 <span class="small text-muted ms-1">· total {{ $g->total_peserta }} orang · {{ $k['items']->count() }} rincian</span>
+                                @if($g->rotasi)<span class="pill ms-1" style="background:#fcf0f1;color:#7c1316;"><i class="bi bi-arrow-repeat me-1"></i>Rotasi</span>@endif
                                 @if($belum)<span class="pill ms-1" style="background:#eef2f7;color:#475569;">{{ $belum }} belum dirinci</span>@endif
                             @else
                                 <b><i class="bi bi-calendar-check me-1"></i>Booking {{ optional($k['items']->first()->tanggal_mulai)->format('d/m/Y') }} – {{ optional($k['items']->first()->tanggal_selesai)->format('d/m/Y') }}</b>
@@ -83,7 +84,7 @@
                                     </td>
                                     <td class="text-center">
                                         <a href="{{ route('instansi.booking.peserta.index', $b->id) }}" class="btn btn-sm btn-outline-dark rounded-pill">
-                                            <i class="bi bi-people me-1"></i>{{ $b->pesertas->count() }}/{{ $b->jumlah_peserta }} · Kelola
+                                            <i class="bi bi-people me-1"></i>@if($b->isRotasi()){{ $b->jumlahTerisi() }}/{{ $b->jumlah_peserta }} · Kelola rotasi @else{{ $b->pesertas->count() }}/{{ $b->jumlah_peserta }} · Kelola @endif
                                         </a>
                                     </td>
                                     <td class="small text-muted">

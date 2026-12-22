@@ -22,7 +22,7 @@ class PesertaBooking
             ->where('mou_id', $mouId)->where('status', 'approved')
             ->whereDate('tanggal_selesai', '>=', now()->toDateString())
             ->orderBy('tanggal_mulai')->get()
-            ->filter(fn ($b) => $b->pesertas_count < (int) $b->jumlah_peserta)
+            ->filter(fn ($b) => $b->pesertas_count < (int) $b->jumlah_peserta && !$b->lanjutanRotasi())
             ->values();
     }
 
@@ -106,7 +106,8 @@ class PesertaBooking
             ->reject(fn ($m) => isset($sudah[$m->id]));
         $bookings = BookingRuangan::withCount('pesertas')->where('status', 'approved')
             ->whereIn('mou_id', $aktif->pluck('mou_id')->unique())
-            ->whereDate('tanggal_selesai', '>=', $hari)->get();
+            ->whereDate('tanggal_selesai', '>=', $hari)->get()
+            ->reject(fn ($b) => $b->lanjutanRotasi())->values();
 
         $terpakai = [];
         $hasil = ['ditautkan' => [], 'dilewati' => []];

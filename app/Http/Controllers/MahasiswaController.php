@@ -208,7 +208,7 @@ class MahasiswaController extends Controller
             ? \App\Models\BookingRuangan::with('ruangan', 'grup')->withCount('pesertas')
                 ->where('status', 'approved')->whereDate('tanggal_selesai', '>=', now()->toDateString())
                 ->orderBy('tanggal_mulai')->get()
-                ->filter(fn ($b) => $b->pesertas_count < (int) $b->jumlah_peserta)->values()
+                ->filter(fn ($b) => $b->pesertas_count < (int) $b->jumlah_peserta && !$b->lanjutanRotasi())->values()
             : collect();
         // Ruangan sudah dipilih saat daftar akun -> hanya booking itu, sudah terpilih
         $reservasi = $pakaiBooking ? $this->reservasiBooking(auth()->id()) : null;
