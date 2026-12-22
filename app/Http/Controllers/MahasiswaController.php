@@ -125,6 +125,18 @@ class MahasiswaController extends Controller
             $query->where('status', $statusFilter);
         }
 
+        // Jumlah laki-laki / perempuan sesuai daftar yang tampil (filter + status).
+        // Sumber: users.jenis_kelamin, cadangan: jenis kelamin di data peserta booking.
+        $subJk = (clone $query)->reorder()->select('mahasiswas.id', 'mahasiswas.user_id');
+        $jkRows = \Illuminate\Support\Facades\DB::query()->fromSub($subJk, 'mjk')
+            ->leftJoin('users as ujk', 'ujk.id', '=', 'mjk.user_id')
+            ->selectRaw("COALESCE(CASE WHEN ujk.jenis_kelamin IN ('L','P') THEN ujk.jenis_kelamin END,
+                (SELECT MAX(bp.jenis_kelamin) FROM booking_pesertas bp WHERE bp.mahasiswa_id = mjk.id AND bp.jenis_kelamin IN ('L','P')), '-') AS jk, COUNT(*) AS n")
+            ->groupBy('jk')->pluck('n', 'jk');
+        $totalLaki = (int) ($jkRows['L'] ?? 0);
+        $totalPerempuan = (int) ($jkRows['P'] ?? 0);
+        $totalJkKosong = (int) ($jkRows['-'] ?? 0);
+
         // [6] EKSEKUSI PAGINATION
         $mahasiswas = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
 
@@ -136,7 +148,8 @@ class MahasiswaController extends Controller
 
         return view('mahasiswa.index', compact(
             'mahasiswas', 'ruangans', 'mous', 'gelombangs', 'tahuns',
-            'totalAktif', 'totalNonAktif', 'totalSemua', 'statusFilter'
+            'totalAktif', 'totalNonAktif', 'totalSemua', 'statusFilter',
+            'totalLaki', 'totalPerempuan', 'totalJkKosong'
         ));
     }
 

@@ -72,6 +72,15 @@
         .stat-icon.all { background: #fcf0f1; color: #7c1316; }
         .stat-icon.active { background: #d1fae5; color: #065f46; }
         .stat-icon.nonactive { background: #fee2e2; color: #a3191d; }
+        .stat-icon.gender { background: #f3e8ff; color: #7e22ce; }
+        .jk-split { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+        .jk-split .jk { line-height: 1; }
+        .jk-split .jk b { font-size: 1.5rem; font-weight: 700; color: var(--text-dark); }
+        .jk-split .jk i { font-size: 1rem; margin-right: 3px; }
+        .jk-split .jk.l i { color: #2563eb; } .jk-split .jk.p i { color: #db2777; }
+        .jk-split .jk small { font-size: .72rem; color: var(--text-muted); margin-left: 2px; }
+        .jk-bar { height: 5px; border-radius: 4px; background: #e5e7eb; overflow: hidden; display: flex; margin-top: 7px; width: 100%; }
+        .jk-bar span { display: block; height: 100%; }
         .stat-value { font-size: 1.5rem; font-weight: 700; line-height: 1; margin-bottom: 2px; color: var(--text-dark);}
         .stat-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
 
@@ -160,7 +169,7 @@
 
     {{-- 2. MINI DASHBOARD STATS --}}
     <div class="row mb-4 animate-up" style="animation-delay: 0.1s;">
-        <div class="col-md-4 mb-3 mb-md-0">
+        <div class="col-md-6 col-xl-3 mb-3 mb-xl-0">
             <div class="stat-card">
                 <div class="stat-icon all"><i class="bi bi-people-fill"></i></div>
                 <div>
@@ -169,7 +178,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4 mb-3 mb-md-0">
+        <div class="col-md-6 col-xl-3 mb-3 mb-xl-0">
             <div class="stat-card">
                 <div class="stat-icon active"><i class="bi bi-person-check-fill"></i></div>
                 <div>
@@ -178,12 +187,29 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-6 col-xl-3 mb-3 mb-md-0">
             <div class="stat-card">
                 <div class="stat-icon nonactive"><i class="bi bi-person-x-fill"></i></div>
                 <div>
                     <div class="stat-value">{{ $totalNonAktif }}</div>
                     <div class="stat-label">Status Non-Aktif</div>
+                </div>
+            </div>
+        </div>
+        @php $jkTotal = max(1, $totalLaki + $totalPerempuan + $totalJkKosong); @endphp
+        <div class="col-md-6 col-xl-3">
+            <div class="stat-card" title="Sesuai daftar yang tampil (filter & status). {{ $totalJkKosong }} belum mengisi jenis kelamin.">
+                <div class="stat-icon gender"><i class="bi bi-gender-ambiguous"></i></div>
+                <div class="flex-grow-1">
+                    <div class="jk-split">
+                        <span class="jk l"><i class="bi bi-gender-male"></i><b>{{ $totalLaki }}</b><small>Laki-laki</small></span>
+                        <span class="jk p"><i class="bi bi-gender-female"></i><b>{{ $totalPerempuan }}</b><small>Perempuan</small></span>
+                    </div>
+                    <div class="jk-bar">
+                        <span style="width:{{ $totalLaki / $jkTotal * 100 }}%;background:#3b82f6"></span>
+                        <span style="width:{{ $totalPerempuan / $jkTotal * 100 }}%;background:#ec4899"></span>
+                    </div>
+                    <div class="stat-label mt-1" style="font-size:.68rem">Jenis Kelamin{{ $totalJkKosong ? ' · ' . $totalJkKosong . ' belum diisi' : '' }}</div>
                 </div>
             </div>
         </div>
