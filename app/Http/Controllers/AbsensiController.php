@@ -96,16 +96,20 @@ class AbsensiController extends Controller
        return $j;
    }
 
-   private function masukSementaraDispen(Mahasiswa $mahasiswa, Carbon $now)
+   private function masukSementaraDispen(Mahasiswa $mahasiswa, Carbon $now, ?Request $request = null)
    {
        $j = $this->jadwalMasukSementara($mahasiswa, $now);
        if (!$j) return null;
 
+       // Dibuat dari tombol absen (GPS, perangkat & area RSUD sudah divalidasi): simpan titik GPS-nya
        return Absensi::create([
            'mahasiswa_id' => $mahasiswa->id,
            'jam_masuk' => $j['start'],
            'type' => 'masuk',
            'keterangan' => 'Dispen Terlambat (Pending)',
+           'latitude' => $request?->input('lat'),
+           'longitude' => $request?->input('lng'),
+           'location_accuracy' => $request?->input('acc'),
        ]);
    }
 
@@ -388,7 +392,7 @@ if ($lastAbsen && $lastAbsen->type === 'masuk') {
 // buat absen masuk sementara (jam mulai shift) supaya tetap bisa absen pulang.
 $dariDispenPending = false;
 if (!$isCheckout) {
-    $sementara = $this->masukSementaraDispen($mahasiswa, $now);
+    $sementara = $this->masukSementaraDispen($mahasiswa, $now, $request);
     if ($sementara) {
         $lastAbsen = $sementara;
         $isCheckout = true;
