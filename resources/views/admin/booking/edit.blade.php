@@ -104,6 +104,13 @@
                 <textarea name="catatan_admin" class="form-control" rows="2">{{ old('catatan_admin', $booking->catatan_admin) }}</textarea>
             </div>
 
+            <div class="mt-3 p-2 px-3" style="background:#fff7ed;border-radius:10px;font-size:.84rem;">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" name="abaikan_kuota" value="1" id="abaikanKuota" @checked(old('abaikan_kuota'))>
+                    <label class="form-check-label" for="abaikanKuota"><b>Tetap simpan meski kuota penuh</b> — kuota hanya dicek bila perubahan menambah beban ruangan (rentang melebar, jumlah naik, pindah ruangan, atau baru disetujui). Mempersempit rentang selalu boleh.</label>
+                </div>
+            </div>
+
             <div class="d-flex justify-content-end gap-2 mt-4">
                 <a href="{{ route('admin.booking.index') }}" class="btn-light-c">Batal</a>
                 <button type="submit" class="btn-maroon"><i class="bi bi-check-lg me-1"></i> Simpan Perubahan</button>

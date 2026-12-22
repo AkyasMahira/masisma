@@ -1106,14 +1106,27 @@ class InstansiController extends Controller
             $akhirRuangan = $akhirRuangan->format('Y-m-d');
         }
 
-        // Cegah overbooking bila status disetujui
-        if ($data['status'] === 'approved') {
-            $ruangan = Ruangan::find($data['ruangan_id']);
-            $sisa = $this->sisaKuota($ruangan, $data['tanggal_mulai'], $akhirRuangan, $booking->id);
-            if ($data['jumlah_peserta'] > $sisa) {
-                return back()->withInput()->with('error', "Sisa kuota {$ruangan->nm_ruangan} hanya {$sisa} orang untuk periode itu.");
+        // Cegah overbooking bila status disetujui — hanya bila perubahan MENAMBAH beban ruangan.
+        // Mempersempit/menggeser rentang di dalam rentang lama (atau mengurangi jumlah) selalu boleh,
+        // meski ruangan sudah terlanjur penuh oleh booking lain.
+        if ($data['status'] === 'approved' && !$request->boolean('abaikan_kuota')) {
+            $lamaMulai = $booking->tanggal_mulai?->toDateString();
+            $lamaAkhir = ($booking->ruangan_selesai ?: $booking->tanggal_selesai)?->toDateString();
+            $barMulai = \Carbon\Carbon::parse($data['tanggal_mulai'])->toDateString();
+            $barAkhir = \Carbon\Carbon::parse($akhirRuangan)->toDateString();
+            $menambahBeban = $booking->status !== 'approved'
+                || (int) $data['ruangan_id'] !== (int) $booking->ruangan_id
+                || (int) $data['jumlah_peserta'] > (int) $booking->jumlah_peserta
+                || !$lamaMulai || !$lamaAkhir || $barMulai < $lamaMulai || $barAkhir > $lamaAkhir;
+            if ($menambahBeban) {
+                $ruangan = Ruangan::find($data['ruangan_id']);
+                $sisa = $this->sisaKuota($ruangan, $data['tanggal_mulai'], $akhirRuangan, $booking->id);
+                if ($data['jumlah_peserta'] > $sisa) {
+                    return back()->withInput()->with('error', "Sisa kuota {$ruangan->nm_ruangan} hanya {$sisa} orang untuk periode itu (kuota {$ruangan->kuota_ruangan}). Centang \"Tetap simpan meski kuota penuh\" bila memang disengaja.")->with('kuota_penuh', true);
+                }
             }
         }
+        unset($data['abaikan_kuota']);
 
         $data['batas_pengisian'] = $data['batas_pengisian'] ?? null;
         $booking->update($data);
