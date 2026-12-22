@@ -1065,7 +1065,8 @@ class InstansiController extends Controller
     {
         $booking = BookingRuangan::with('mou')->findOrFail($id);
         $ruangans = Ruangan::orderBy('nm_ruangan')->get();
-        return view('admin.booking.edit', compact('booking', 'ruangans'));
+        $terisi = $booking->jumlahTerisi();
+        return view('admin.booking.edit', compact('booking', 'ruangans', 'terisi'));
     }
 
     public function adminUpdateBooking(Request $request, $id)
