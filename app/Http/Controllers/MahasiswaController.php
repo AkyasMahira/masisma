@@ -137,6 +137,24 @@ class MahasiswaController extends Controller
         $totalPerempuan = (int) ($jkRows['P'] ?? 0);
         $totalJkKosong = (int) ($jkRows['-'] ?? 0);
 
+        // Filter jenis kelamin (klik kartu Jenis Kelamin) — logika sama dengan hitungan di atas
+        $jkFilter = in_array($request->input('jk'), ['L', 'P', '-'], true) ? $request->input('jk') : null;
+        if ($jkFilter) {
+            $akunJk = function ($q) { $q->select(\Illuminate\Support\Facades\DB::raw(1))->from('users as ujf')->whereColumn('ujf.id', 'mahasiswas.user_id')->whereIn('ujf.jenis_kelamin', ['L', 'P']); };
+            $bookingJk = function ($jk) { return function ($q) use ($jk) { $q->select(\Illuminate\Support\Facades\DB::raw(1))->from('booking_pesertas as bpf')->whereColumn('bpf.mahasiswa_id', 'mahasiswas.id')->whereIn('bpf.jenis_kelamin', $jk); }; };
+            if ($jkFilter === '-') {
+                $query->whereNotExists($akunJk)->whereNotExists($bookingJk(['L', 'P']));
+            } else {
+                $query->where(function ($q) use ($jkFilter, $akunJk, $bookingJk) {
+                    $q->whereExists(function ($s) use ($jkFilter) {
+                        $s->select(\Illuminate\Support\Facades\DB::raw(1))->from('users as ujf')->whereColumn('ujf.id', 'mahasiswas.user_id')->where('ujf.jenis_kelamin', $jkFilter);
+                    })->orWhere(function ($q2) use ($jkFilter, $akunJk, $bookingJk) {
+                        $q2->whereNotExists($akunJk)->whereExists($bookingJk([$jkFilter]));
+                    });
+                });
+            }
+        }
+
         // [6] EKSEKUSI PAGINATION
         $mahasiswas = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
 
@@ -149,7 +167,7 @@ class MahasiswaController extends Controller
         return view('mahasiswa.index', compact(
             'mahasiswas', 'ruangans', 'mous', 'gelombangs', 'tahuns',
             'totalAktif', 'totalNonAktif', 'totalSemua', 'statusFilter',
-            'totalLaki', 'totalPerempuan', 'totalJkKosong'
+            'totalLaki', 'totalPerempuan', 'totalJkKosong', 'jkFilter'
         ));
     }
 

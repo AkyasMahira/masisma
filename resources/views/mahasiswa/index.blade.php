@@ -74,7 +74,10 @@
         .stat-icon.nonactive { background: #fee2e2; color: #a3191d; }
         .stat-icon.gender { background: #f3e8ff; color: #7e22ce; }
         .jk-split { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
-        .jk-split .jk { line-height: 1; }
+        .jk-split .jk { line-height: 1; text-decoration: none; padding: 3px 7px; margin: -3px -7px; border-radius: 8px; transition: background .15s; }
+        .jk-split .jk:hover { background: #f8fafc; }
+        .jk-split .jk.l.on { background: #dbeafe; } .jk-split .jk.p.on { background: #fce7f3; }
+        .jk-kosong { color: inherit; text-decoration: underline dotted; } .jk-kosong.on { color: #7c1316; font-weight: 800; }
         .jk-split .jk b { font-size: 1.5rem; font-weight: 700; color: var(--text-dark); }
         .jk-split .jk i { font-size: 1rem; margin-right: 3px; }
         .jk-split .jk.l i { color: #2563eb; } .jk-split .jk.p i { color: #db2777; }
@@ -202,14 +205,14 @@
                 <div class="stat-icon gender"><i class="bi bi-gender-ambiguous"></i></div>
                 <div class="flex-grow-1">
                     <div class="jk-split">
-                        <span class="jk l"><i class="bi bi-gender-male"></i><b>{{ $totalLaki }}</b><small>Laki-laki</small></span>
-                        <span class="jk p"><i class="bi bi-gender-female"></i><b>{{ $totalPerempuan }}</b><small>Perempuan</small></span>
+                        <a href="{{ route('mahasiswa.index', array_merge(request()->except(['jk','page']), $jkFilter === 'L' ? [] : ['jk' => 'L'])) }}" class="jk l {{ $jkFilter === 'L' ? 'on' : '' }}" title="{{ $jkFilter === 'L' ? 'Tampilkan semua' : 'Tampilkan mahasiswa laki-laki' }}"><i class="bi bi-gender-male"></i><b>{{ $totalLaki }}</b><small>Laki-laki</small></a>
+                        <a href="{{ route('mahasiswa.index', array_merge(request()->except(['jk','page']), $jkFilter === 'P' ? [] : ['jk' => 'P'])) }}" class="jk p {{ $jkFilter === 'P' ? 'on' : '' }}" title="{{ $jkFilter === 'P' ? 'Tampilkan semua' : 'Tampilkan mahasiswa perempuan' }}"><i class="bi bi-gender-female"></i><b>{{ $totalPerempuan }}</b><small>Perempuan</small></a>
                     </div>
                     <div class="jk-bar">
                         <span style="width:{{ $totalLaki / $jkTotal * 100 }}%;background:#3b82f6"></span>
                         <span style="width:{{ $totalPerempuan / $jkTotal * 100 }}%;background:#ec4899"></span>
                     </div>
-                    <div class="stat-label mt-1" style="font-size:.68rem">Jenis Kelamin{{ $totalJkKosong ? ' · ' . $totalJkKosong . ' belum diisi' : '' }}</div>
+                    <div class="stat-label mt-1" style="font-size:.68rem">Jenis Kelamin @if($totalJkKosong) · <a href="{{ route('mahasiswa.index', array_merge(request()->except(['jk','page']), $jkFilter === '-' ? [] : ['jk' => '-'])) }}" class="jk-kosong {{ $jkFilter === '-' ? 'on' : '' }}">{{ $totalJkKosong }} belum diisi</a>@endif @if($jkFilter)· <a href="{{ route('mahasiswa.index', request()->except(['jk','page'])) }}" class="jk-kosong">tampilkan semua</a>@endif</div>
                 </div>
             </div>
         </div>
@@ -220,6 +223,7 @@
         <div class="filter-header"><i class="bi bi-funnel-fill mr-2"></i> Filter & Pencarian</div>
         <div class="card-body p-4">
             <form id="filterForm" method="GET" action="{{ route('mahasiswa.index') }}">
+                @if($jkFilter)<input type="hidden" name="jk" value="{{ $jkFilter }}">@endif
                 <div class="row g-3">
                     
                     {{-- Pencarian --}}
