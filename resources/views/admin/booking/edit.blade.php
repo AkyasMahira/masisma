@@ -18,7 +18,9 @@
     if (!count($poinList)) $poinList = [['nama' => '', 'kategori' => '']];
 @endphp
 <style>
-    .eb { --m:#7c1316; --ml:#a3191d; --ms:#fcf0f1; max-width:920px; margin:0 auto; }
+    .eb { --m:#7c1316; --ml:#a3191d; --ms:#fcf0f1; width:100%; }
+    .eb-grid { display:grid; grid-template-columns:1fr; gap:0 18px; }
+    @media (min-width:1200px) { .eb-grid { grid-template-columns:1fr 1fr; } .eb-grid > .eb-card { display:flex; flex-direction:column; } .eb-grid > .eb-card > .bd { flex:1; } }
     .eb-head { background:linear-gradient(135deg,#7c1316,#5e0e10); color:#fff; border-radius:18px; padding:22px 26px; box-shadow:0 10px 28px rgba(124,19,22,.22); margin-bottom:18px; }
     .eb-head .kecil { font-size:.74rem; letter-spacing:.6px; text-transform:uppercase; opacity:.75; font-weight:700; }
     .eb-head h4 { font-weight:800; margin:2px 0 12px; }
@@ -80,6 +82,7 @@
     <form action="{{ route('admin.booking.update', $booking->id) }}" method="POST" id="fEdit">
         @csrf @method('PUT')
 
+        <div class="eb-grid">
         <div class="eb-card">
             <div class="hd"><span class="no">1</span><b>Ruangan &amp; Rentang</b><small>Mempersempit rentang selalu boleh</small></div>
             <div class="bd">
@@ -158,6 +161,8 @@
                     <textarea name="catatan_admin" class="form-control" rows="3">{{ old('catatan_admin', $booking->catatan_admin) }}</textarea>
                 </div>
             </div>
+        </div>
+
         </div>
 
         <label class="eb-kuota" for="abaikanKuota">
