@@ -169,7 +169,9 @@ public function updateMateri(Request $request, $kegiatan_id, KegiatanMateri $mat
             'aspek_tindakan' => 'required|string',
             'kategori' => 'nullable|string|max:100',
             'urutan' => 'nullable|integer', // Validasi urutan
-        ]);
+            'keterangan_skor' => 'nullable|array',
+            'keterangan_skor.*' => 'nullable|string|max:500',
+        ], ['keterangan_skor.*.max' => 'Penjelasan skor maksimal 500 karakter.']);
 
         $urutanTerakhir = ItemPenilaianSkill::where('materi_id', $materi->id)->max('urutan') ?? 0;
         
@@ -182,6 +184,7 @@ public function updateMateri(Request $request, $kegiatan_id, KegiatanMateri $mat
             'kategori' => $request->kategori,
             'aspek_tindakan' => $request->aspek_tindakan,
             'urutan' => $urutan, // Simpan ke database
+            'keterangan_skor' => ItemPenilaianSkill::rapikanKeteranganSkor($request->input('keterangan_skor'), $this->nilaiSahKegiatan($kegiatan_id)),
         ]);
 
         return redirect()->back()
@@ -197,13 +200,20 @@ public function updateMateri(Request $request, $kegiatan_id, KegiatanMateri $mat
             'aspek_tindakan' => 'required|string',
             'kategori' => 'nullable|string|max:100',
             'urutan' => 'required|integer', // Validasi urutan saat update
-        ]);
+            'keterangan_skor' => 'nullable|array',
+            'keterangan_skor.*' => 'nullable|string|max:500',
+        ], ['keterangan_skor.*.max' => 'Penjelasan skor maksimal 500 karakter.']);
 
-        $item->update([
+        $data = [
             'aspek_tindakan' => $request->aspek_tindakan,
             'kategori' => $request->kategori,
             'urutan' => $request->urutan, // Update kolom urutan
-        ]);
+        ];
+        // Hanya diubah bila form mengirim isian penjelasan skor (form lama tanpa isian ini tidak menghapusnya)
+        if ($request->has('keterangan_skor')) {
+            $data['keterangan_skor'] = ItemPenilaianSkill::rapikanKeteranganSkor($request->input('keterangan_skor'), $this->nilaiSahKegiatan($kegiatan_id));
+        }
+        $item->update($data);
 
         return redirect()->back()
             ->with('success', 'Item checklist berhasil diperbarui.')
@@ -246,6 +256,14 @@ public function updateMateri(Request $request, $kegiatan_id, KegiatanMateri $mat
 
         $fasilitator->delete();
         return redirect()->back()->with('success', 'Fasilitator berhasil dihapus.');
+    }
+
+    /** Nilai skor yang sah pada skala penilaian kegiatan ini. */
+    private function nilaiSahKegiatan($kegiatan_id): array
+    {
+        $setting = KegiatanPenilaianSetting::where('kegiatan_id', $kegiatan_id)->first()
+            ?? new KegiatanPenilaianSetting(['jenis_penilaian' => 'centang']);
+        return $setting->nilaiSah();
     }
 
     private function pastikanMilikKegiatan($kegiatanIdRecord, $kegiatan_id)

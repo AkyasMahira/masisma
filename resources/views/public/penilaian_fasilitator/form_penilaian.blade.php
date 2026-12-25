@@ -52,6 +52,18 @@
         .btn-submit { background-color: var(--sindikat-maroon); color: white; border-radius: 50px; padding: 14px 40px; font-weight: 800; font-size: 1.05rem; border: none; transition: 0.3s; width: 100%; display: flex; justify-content: center; align-items: center; gap: 10px; }
         .btn-submit:hover { background-color: var(--sindikat-maroon-dark); color: white; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(124, 19, 22, 0.25); }
         
+        /* Penjelasan per skor */
+        .ket-skor { display: flex; flex-direction: column; gap: 4px; }
+        .ket-skor-row { display: flex; gap: 8px; align-items: flex-start; font-size: 0.82rem; font-weight: 500; color: var(--sindikat-text-muted); padding: 5px 8px; border-radius: 8px; border: 1px solid transparent; }
+        .ket-skor-row b { min-width: 24px; height: 22px; border-radius: 6px; background: #f1f5f9; color: var(--sindikat-text); display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; flex-shrink: 0; }
+        .ket-skor-row.aktif { background: #fef1f2; border-color: #fecdd3; color: var(--sindikat-text); font-weight: 600; }
+        .ket-skor-row.aktif b { background: var(--sindikat-maroon); color: #fff; }
+
+        /* Status standar minimal */
+        .status-standar { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; padding: 6px 12px; border-radius: 50px; margin-top: 6px; }
+        .status-standar.ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .status-standar.belum { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+
         /* Styling tambahan untuk Total Skor */
         .score-display { background: #fef1f2; padding: 12px 20px; border-radius: 15px; border: 1px solid #fecdd3; }
 
@@ -101,7 +113,10 @@
                 <div class="form-card">
                     <div class="p-4 border-bottom bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
                         <h5 class="fw-bold mb-0"><i class="bi bi-card-checklist me-2 text-muted"></i> Form Observasi</h5>
-                        <span class="badge bg-light text-dark border px-3 py-2 rounded-pill fw-bold">Mode: {{ $setting->labelFormat() }}</span>
+                        <span class="d-flex flex-wrap gap-2">
+                            <span class="badge bg-light text-dark border px-3 py-2 rounded-pill fw-bold">Mode: {{ $setting->labelFormat() }}</span>
+                            <span class="badge bg-light text-dark border px-3 py-2 rounded-pill fw-bold" title="Nilai akhir minimal agar peserta dinyatakan kompeten pada materi ini">Standar minimal: {{ \App\Models\KegiatanPenilaianSetting::fmt($setting->batas_lulus_persen) }} dari 100</span>
+                        </span>
                     </div>
                     @php $opsiSkala = $setting->opsiSkala(); @endphp
                     @if($setting->jenis_penilaian != 'centang')
@@ -137,7 +152,21 @@
                                     <tr>
                                         {{-- MENGGUNAKAN $item->urutan AGAR SESUAI DENGAN SETTING ADMIN --}}
                                         <td class="text-center fw-bold text-muted d-none d-md-table-cell">{{ $item->urutan }}</td>
-                                        <td class="aspek-col">{{ $item->aspek_tindakan }}</td>
+                                        <td class="aspek-col">
+                                            {{ $item->aspek_tindakan }}
+                                            @if($item->punyaKeteranganSkor())
+                                                {{-- Penjelasan per skor khusus butir ini; yang sedang dipilih disorot --}}
+                                                <div class="ket-skor mt-2" data-item="{{ $item->id }}">
+                                                    @foreach(array_reverse($opsiSkala) as $o)
+                                                        @php $ks = \App\Models\KegiatanPenilaianSetting::fmt($o['nilai']); @endphp
+                                                        <div class="ket-skor-row" data-nilai="{{ $ks }}">
+                                                            <b>{{ $ks }}</b>
+                                                            <span>{{ $item->keteranganUntuk($o['nilai']) ?? $o['label'] }}</span>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+                                        </td>
                                         <td class="nilai-col">
                                             @if($setting->jenis_penilaian == 'centang')
                                                 <div class="radio-wrapper">
@@ -198,6 +227,7 @@
                                             (Skor Mentah: <span id="total-score" class="fw-bold">0</span> / <span id="max-score">0</span>)
                                         </span>
                                     </div>
+                                    <div id="status-standar" class="status-standar" role="status" aria-live="polite"></div>
                                 </div>
                                 
                                 <button type="submit" class="btn-submit">
@@ -221,6 +251,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const totalScoreEl = document.getElementById('total-score');
     const maxScoreEl = document.getElementById('max-score');
     const convertedScoreEl = document.getElementById('converted-score');
+    const statusEl = document.getElementById('status-standar');
+    // Standar minimal = batas lulus kegiatan (Setting Penilaian), dipakai juga di rekap untuk status Kompeten
+    const BATAS_LULUS = {{ (float) $setting->batas_lulus_persen + 0 }};
+    const BATAS_LULUS_TEKS = 'minimal ' + BATAS_LULUS.toLocaleString('id-ID') + ' dari 100';
 
     // Menentukan nilai maksimum per item berdasarkan jenis penilaian
     // = skor tertinggi pada skala yang dipakai (centang 1, skor 2, custom sesuai setting)
@@ -256,14 +290,37 @@ document.addEventListener('DOMContentLoaded', function() {
             konversi = (total / maxScore) * 100;
         }
 
-        // Tampilkan hasil konversi dengan pembulatan (misal: 100)
-        convertedScoreEl.innerText = Math.round(konversi);
+        // Tampilkan hasil konversi: bulat, kecuali bila pembulatan bisa menyesatkan soal batas lulus (mis. 79,6 tampil 80)
+        const tampil = (Math.round(konversi) >= BATAS_LULUS) !== (konversi >= BATAS_LULUS)
+            ? (Math.floor(konversi * 10) / 10).toLocaleString('id-ID') : Math.round(konversi);
+        convertedScoreEl.innerText = tampil;
+
+        // 3. Pemberitahuan standar minimal (aturan sama dengan rekap: persen >= batas lulus kegiatan)
+        if (maxScore > 0) {
+            const lulus = konversi >= BATAS_LULUS;
+            const kurang = Math.max(0, Math.ceil((BATAS_LULUS / 100) * maxScore - total - 1e-9));
+            statusEl.className = 'status-standar ' + (lulus ? 'ok' : 'belum');
+            statusEl.innerHTML = lulus
+                ? '<i class="bi bi-check-circle-fill"></i> Sudah memenuhi standar minimal (' + BATAS_LULUS_TEKS + ')'
+                : '<i class="bi bi-exclamation-triangle-fill"></i> Belum memenuhi standar minimal (' + BATAS_LULUS_TEKS + ')' + (kurang > 0 ? ' — kurang ' + kurang.toLocaleString('id-ID') + ' poin' : '');
+        }
+    }
+
+    // Sorot penjelasan skor yang sedang dipilih pada tiap butir
+    function sorotPenjelasan() {
+        document.querySelectorAll('.ket-skor').forEach(box => {
+            const pilih = document.querySelector('[name="nilai[' + box.dataset.item + ']"]' + (jenisPenilaian === 'centang' ? ':checked' : ''));
+            const v = pilih ? String(parseFloat(pilih.value)) : null;
+            box.querySelectorAll('.ket-skor-row').forEach(r => r.classList.toggle('aktif', v !== null && String(parseFloat(r.dataset.nilai)) === v));
+        });
     }
 
     // Pasang Event Listener ke semua input (radio/select)
     inputs.forEach(input => {
         input.addEventListener('change', hitungTotal);
+        input.addEventListener('change', sorotPenjelasan);
     });
+    sorotPenjelasan();
 
     // Jalankan hitungan pertama kali saat halaman dimuat
     hitungTotal();
