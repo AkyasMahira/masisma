@@ -362,17 +362,6 @@
                                                                 <button type="submit" class="btn-theme w-100"><i class="bi bi-plus-lg"></i> Tambah</button>
                                                             </div>
                                                         </div>
-                                                        <details class="mt-2">
-                                                            <summary class="small fw-bold" style="color: var(--custom-maroon); cursor: pointer;">Penjelasan per skor untuk butir ini (opsional)</summary>
-                                                            <div class="small text-muted my-2">Arti tiap pilihan nilai, mis. 0 = tidak dilakukan, 2 = dilakukan lengkap sesuai SOP. Muncul di form fasilitator. Bisa diisi atau diubah nanti lewat tombol edit butir.</div>
-                                                            @foreach(array_reverse($setting->opsiSkala()) as $o)
-                                                                @php $kunciSkor = \App\Models\KegiatanPenilaianSetting::fmt($o['nilai']); @endphp
-                                                                <div class="input-group input-group-sm mb-2">
-                                                                    <span class="input-group-text fw-bold" style="min-width: 150px;">{{ $kunciSkor }} &middot; {{ $o['label'] }}</span>
-                                                                    <input type="text" name="keterangan_skor[{{ $kunciSkor }}]" class="form-control" maxlength="500" value="{{ old('keterangan_skor.' . $kunciSkor) }}">
-                                                                </div>
-                                                            @endforeach
-                                                        </details>
                                                     </form>
 
                                                     <div class="table-responsive">
@@ -390,20 +379,7 @@
                                                                 <tr>
                                                                     <td class="fw-bold">{{ $item->urutan }}</td>
                                                                     <td>@if($item->kategori)<span class="badge-jenis">{{ $item->kategori }}</span>@else <span class="text-muted">-</span> @endif</td>
-                                                                    <td>
-                                                                        {{ $item->aspek_tindakan }}
-                                                                        @if($item->punyaKeteranganSkor())
-                                                                            <div class="mt-2 small text-muted">
-                                                                                @foreach(array_reverse($setting->opsiSkala()) as $o)
-                                                                                    @if($k = $item->keteranganUntuk($o['nilai']))
-                                                                                        <div><b style="color: var(--custom-maroon);">{{ \App\Models\KegiatanPenilaianSetting::fmt($o['nilai']) }}</b> = {{ $k }}</div>
-                                                                                    @endif
-                                                                                @endforeach
-                                                                            </div>
-                                                                        @else
-                                                                            <div class="mt-1"><a href="#" class="small text-decoration-none" data-bs-toggle="modal" data-bs-target="#editItem{{ $item->id }}"><i class="bi bi-plus-circle me-1"></i>Tambah penjelasan per skor</a></div>
-                                                                        @endif
-                                                                    </td>
+                                                                    <td>{{ $item->aspek_tindakan }}</td>
                                                                     <td>
                                                                         <div class="d-flex justify-content-center gap-1">
                                                                             <!-- Tombol Edit Modal -->
@@ -438,17 +414,6 @@
                                                                                         <div class="mb-3">
                                                                                             <label class="form-label-custom">Aspek Tindakan</label>
                                                                                             <textarea name="aspek_tindakan" class="form-control" rows="3" required>{{ $item->aspek_tindakan }}</textarea>
-                                                                                        </div>
-                                                                                        <div class="mb-1">
-                                                                                            <label class="form-label-custom">Penjelasan per Skor (Opsional)</label>
-                                                                                            <div class="small text-muted mb-2">Arti tiap pilihan nilai khusus untuk butir ini. Muncul di form fasilitator saat memilih nilai. Bila dikosongkan, form memakai keterangan skala kegiatan.</div>
-                                                                                            @foreach(array_reverse($setting->opsiSkala()) as $o)
-                                                                                                @php $kunciSkor = \App\Models\KegiatanPenilaianSetting::fmt($o['nilai']); @endphp
-                                                                                                <div class="input-group input-group-sm mb-2">
-                                                                                                    <span class="input-group-text fw-bold" style="min-width: 150px;">{{ $kunciSkor }} &middot; {{ $o['label'] }}</span>
-                                                                                                    <textarea name="keterangan_skor[{{ $kunciSkor }}]" class="form-control" rows="1" maxlength="500" placeholder="Contoh: dilakukan lengkap sesuai SOP">{{ $item->keterangan_skor[$kunciSkor] ?? '' }}</textarea>
-                                                                                                </div>
-                                                                                            @endforeach
                                                                                         </div>
                                                                                     </div>
                                                                                     <div class="modal-footer">
