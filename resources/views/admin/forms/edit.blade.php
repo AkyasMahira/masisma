@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
 @section('content')
-<script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/sortable@3.13.7/dist/cdn.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.7/dist/cdn.min.js"></script>
+<script defer src="https://fastly.jsdelivr.net/npm/@alpinejs/sortable@3.13.7/dist/cdn.min.js"></script>
+<script defer src="https://fastly.jsdelivr.net/npm/alpinejs@3.13.7/dist/cdn.min.js"></script>
 
 <script src="https://code.jquery.com/jquery-3.4.1.slim.min.js"></script>
-<link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link href="https://fastly.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css" rel="stylesheet">
+<script src="https://fastly.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.js"></script>
+<script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <style>
     :root { --primary: #7c1316; --dark: #1a202c; --bg: #f4f7f6; }

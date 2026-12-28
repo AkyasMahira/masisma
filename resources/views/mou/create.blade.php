@@ -11,7 +11,7 @@
       Saya memodifikasi sedikit dengan menghapus '.room-info-box'
       karena tidak relevan untuk form MOU ini.
     --}}
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+    <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
     <style>
         :root {
             --custom-maroon: #7c1316;
@@ -489,7 +489,7 @@
 @endsection
 
 @section('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    <script src="https://fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             // Initialize Choices.js untuk Jenis Instansi

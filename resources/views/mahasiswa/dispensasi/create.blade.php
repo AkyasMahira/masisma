@@ -30,7 +30,7 @@
     #signature-pad { border: 1px solid #ccc; border-radius: 8px; width: 100%; height: 200px; background: #fff; cursor: crosshair;}
 </style>
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
 
 <div class="row justify-content-center">
     <div class="col-md-12 animate-up">
@@ -248,9 +248,9 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+<script src="https://fastly.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+<script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
     // NOTIFIKASI ERROR LARAVEL (Ini yang menyelesaikan masalah blank page saat gagal upload)

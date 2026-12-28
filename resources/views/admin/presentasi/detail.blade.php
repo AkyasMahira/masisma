@@ -568,7 +568,7 @@
     </div>
 
     {{-- Script JavaScript untuk Copy Link & SweetAlert --}}
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
     const finalisasiForm = document.getElementById('finalisasiForm');
     if(finalisasiForm){

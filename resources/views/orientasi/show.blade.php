@@ -103,8 +103,8 @@
         }
     }
 </style>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/office-viewer@0.0.1/dist/index.min.css">
-<script src="https://cdn.jsdelivr.net/npm/office-viewer@0.0.1/dist/office-viewer.min.js"></script>
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/office-viewer@0.0.1/dist/index.min.css">
+<script src="https://fastly.jsdelivr.net/npm/office-viewer@0.0.1/dist/office-viewer.min.js"></script>
 
 <style>
     .pptx-viewer-wrapper {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Galeri — Diklat RSUD Simpang Lima Gumul</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fastly.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 <style>
     :root{ --maroon:#7c1316; --maroon-light:#a3191d; --soft:#fff7f5; --ink:#1c1c1c; --muted:#64748b; }
     *{ box-sizing:border-box; }

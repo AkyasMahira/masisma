@@ -5,10 +5,10 @@
 
 @section('content')
     {{-- Libraries --}}
-    <link href='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css' rel='stylesheet' />
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js'></script>
-    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales/id.js'></script> 
+    <link href='https://fastly.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css' rel='stylesheet' />
+    <script src="https://fastly.jsdelivr.net/npm/chart.js"></script>
+    <script src='https://fastly.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js'></script>
+    <script src='https://fastly.jsdelivr.net/npm/fullcalendar@5.11.3/locales/id.js'></script> 
 
    {{-- LOGIC PHP: HITUNG STATISTIK (SAMA DENGAN DASHBOARD) --}}
    {{-- LOGIC PHP: HITUNG STATISTIK (SAMA DENGAN DASHBOARD) --}}

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#7c1316">
     <title>@yield('kode') · @yield('judul') — Sindikat</title>
     <link rel="icon" type="image/png" href="{{ asset('icon.png') }}">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fastly.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         * { box-sizing: border-box; }
         body {

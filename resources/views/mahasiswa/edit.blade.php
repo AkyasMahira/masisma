@@ -13,7 +13,7 @@
     @endphp
 
     {{-- Load CSS Libraries --}}
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+    <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
 
     <style>
         /* --- CUSTOM THEME --- */
@@ -404,7 +404,7 @@
     </div>
 
     {{-- Script JS --}}
-    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    <script src="https://fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
     <script>
         // --- LOGIKA DINAMIS KOMPETENSI ---
         function addKompetensi() {
