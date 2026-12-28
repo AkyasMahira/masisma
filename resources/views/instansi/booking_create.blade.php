@@ -182,25 +182,36 @@
                             <input type="checkbox" name="rotasi" value="1" id="g-rotasi" {{ $gRotasi ? 'checked' : '' }}>
                             <div>
                                 <b><i class="bi bi-arrow-repeat me-1"></i>Jadwal rotasi — mahasiswa yang sama berpindah ruangan</b>
-                                <small>Centang bila kampus sudah punya jadwal rotasi (mis. 7 mahasiswa, minggu I Poli Obgyn &amp; Ponek, minggu II Merak, dst). Isi <b>Total Mahasiswa = jumlah orang</b> (7, bukan 21), lalu buat rincian per periode &amp; ruangan. Nama peserta cukup diisi <b>sekali</b>, lalu dipilihkan ruangannya tiap periode.</small>
+                                <small>Centang bila kampus sudah punya jadwal rotasi (mis. 7 mahasiswa, minggu I Poli Obgyn &amp; Ponek, minggu II Merak, dst). Isi <b>Total Mahasiswa = jumlah orang</b> (7, bukan 21), lalu di bawah buat periode tanggal &amp; ruangannya. Nama peserta cukup diisi <b>sekali</b>, lalu dipilihkan ruangannya tiap periode.</small>
                             </div>
                         </label>
-                        <div class="hint mt-2"><i class="bi bi-info-circle me-1"></i>Contoh: kampus magang 1–30 Jan, 20 mahasiswa. Di bawah dirinci: D3 Keperawatan 10 orang 1–10 Jan, S1 Keperawatan 7 orang 11–17 Jan, dst. Total rincian boleh kurang dulu, sisanya bisa dirinci belakangan.</div>
+                        <div class="hint mt-2"><i class="bi bi-info-circle me-1"></i>Contoh: kampus magang 1–30 Jan, 20 mahasiswa. Di bawah dirinci per tanggal: 1–10 Jan → Ruang A 3 orang, Ruang B 4 orang; 11–17 Jan → Ruang C 3 orang, Ruang D 4 orang, dst. Total rincian boleh kurang dulu, sisanya bisa dirinci belakangan.</div>
                     @endif
                 </div>
 
+                @php
+                    // Kelompokkan baris rincian lama per periode (tanggal + prodi sama) agar tampil seperti saat diisi
+                    $periodeOld = [];
+                    foreach ($rowsOld as $ri => $ro) {
+                        $ro = (array) $ro; $ro['__i'] = $ri;
+                        $kunci = implode('|', [$ro['tanggal_mulai'] ?? '', $ro['tanggal_selesai'] ?? '', $ro['jenjang'] ?? '', $ro['prodi'] ?? '', $ro['semester'] ?? '']);
+                        $periodeOld[$kunci][] = $ro;
+                    }
+                @endphp
                 <div class="step">
-                    <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Rincian per Prodi</b><small>Prodi, jumlah orang, tanggal, dan ruangan</small></div></div>
+                    <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Rincian per Tanggal</b><small>Tiap periode tanggal: ruangan apa saja &amp; berapa orang</small></div></div>
                     <div id="rcWrap">
-                        @foreach($rowsOld as $ri => $ro)
-                            @include('instansi._rincian_row', ['ri' => $ri, 'ro' => (array) $ro])
+                        @foreach($periodeOld as $rowsP)
+                            @include('instansi._rincian_periode', ['rows' => $rowsP])
                         @endforeach
                     </div>
-                    <button type="button" class="btn-add" id="rcAdd"><i class="bi bi-plus-lg me-1"></i>Tambah rincian</button>
+                    <button type="button" class="btn-add" id="rcAdd"><i class="bi bi-calendar-plus me-1"></i>Tambah periode tanggal</button>
+                    @unless($grup)<button type="button" class="btn-add ms-1" id="rcMinggu" title="Bagi periode booking menjadi satu periode per minggu"><i class="bi bi-calendar-week me-1"></i>Bagi ulang per minggu</button>@endunless
+                    <div class="hint mt-1"><i class="bi bi-calendar-week me-1"></i>Setelah Periode Mulai &amp; Selesai diisi, rincian otomatis dibagi <b>per minggu</b>. Tanggal tiap periode tetap bisa diubah, dihapus, atau ditambah.</div>
                     <div class="rc-sum mt-2" id="rcSum" data-sudah="{{ $gSudah }}" data-rentang='@json($gRentang)'></div>
-                    <div class="hint mt-2 rot-on"><i class="bi bi-arrow-repeat me-1"></i><b>Rotasi:</b> satu rincian = satu ruangan pada satu periode (mis. 04–09 Jan · Poli Obgyn · 1 orang, 04–09 Jan · Ponek · 6 orang, 10–16 Jan · Merak · 3 orang, …). Jumlah orang pada periode yang sama tidak boleh melebihi total; ruangan dipesan sepanjang rincian.</div>
+                    <div class="hint mt-2 rot-on"><i class="bi bi-arrow-repeat me-1"></i><b>Rotasi:</b> tiap periode berisi ruangan &amp; jumlah orangnya (mis. 04–09 Jan → Poli Obgyn 1 orang, Ponek 6 orang; 10–16 Jan → Merak 3 orang, …). Jumlah orang dalam satu periode tidak boleh melebihi total; ruangan dipesan sepanjang periodenya.</div>
                     @unless($isAdmin)
-                        <div class="hint mt-2 rot-off"><i class="bi bi-info-circle me-1"></i>Ruangan tiap rincian dipesan untuk <b>seluruh tanggal rincian</b> (semua minggu). Bila ruangan berganti tiap minggu, buat satu rincian per minggu atau pakai <b>Jadwal rotasi</b>.</div>
+                        <div class="hint mt-2 rot-off"><i class="bi bi-info-circle me-1"></i>Ruangan tiap rincian dipesan untuk <b>seluruh tanggal rincian</b> (semua minggu). Bila ruangan berganti tiap minggu, buat satu periode per minggu atau pakai <b>Jadwal rotasi</b>.</div>
                     @endunless
                 </div>
 
@@ -287,18 +298,36 @@
 </div>
 
 <template id="rcTpl">@include('instansi._rincian_row', ['ri' => '__I__', 'ro' => []])</template>
+<template id="prTpl">@include('instansi._rincian_periode', ['rows' => []])</template>
 <style>
     .rc-induk { display:flex; gap:24px; flex-wrap:wrap; background:#fcf7f7; border:1px solid #f3e6e7; border-radius:12px; padding:10px 14px; }
     .rc-induk b { color:#1f2937; }
-    .rc-row { border:1.5px solid #eef2f7; border-radius:14px; padding:10px 12px 12px; margin-bottom:10px; background:#fff; transition:.12s; }
-    .rc-row.aktif { border-color:#e3b3b8; box-shadow:0 0 0 3px #fbe4e6; }
-    .rc-top { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
-    .rc-no { font-weight:800; color:var(--maroon); font-size:.82rem; }
-    .rc-badge { font-size:.68rem; font-weight:700; border-radius:20px; padding:2px 9px; }
+    /* satu periode tanggal -> beberapa ruangan */
+    .pr-blok { border:1.5px solid #eef2f7; border-radius:14px; padding:12px; margin-bottom:12px; background:#fff; }
+    .pr-blok:has(.rc-row.aktif) { border-color:#e3b3b8; }
+    .pr-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .pr-no { font-weight:800; color:var(--maroon); font-size:.85rem; min-width:72px; }
+    .pr-tgl { display:flex; align-items:center; gap:6px; flex:1; min-width:250px; }
+    .pr-tgl .form-control { max-width:170px; }
+    .pr-sd { color:#94a3b8; font-size:.78rem; font-weight:700; }
+    .pr-del { margin-left:auto; border:1px solid #e5e7eb; background:#fff; color:#94a3b8; border-radius:9px; width:32px; height:32px; }
+    .pr-del:hover { color:#dc2626; border-color:#fca5a5; }
+    .pr-prodi { margin:8px 0 0; font-size:.8rem; }
+    .pr-prodi summary { cursor:pointer; color:#64748b; font-weight:700; font-size:.76rem; }
+    .pr-rooms { margin:10px 0 8px; border-left:3px solid #fbe4e6; padding-left:12px; }
+    .rc-row { display:grid; grid-template-columns:28px minmax(0,1fr) 120px 32px; gap:8px; align-items:center; padding:5px 6px; border-radius:10px; transition:.12s; }
+    .rc-row + .rc-row { margin-top:4px; }
+    .rc-row.aktif { background:#fdf5f5; }
+    .rc-no { font-weight:800; color:#94a3b8; font-size:.74rem; text-align:right; }
+    .rc-jml { display:flex; align-items:center; gap:5px; }
+    .rc-jml span { font-size:.74rem; color:#64748b; }
+    .rc-badge { grid-column:2 / -1; justify-self:start; font-size:.68rem; font-weight:700; border-radius:20px; padding:2px 9px; }
     .rc-badge:empty { display:none; }
     .rc-badge.ok { background:#dcfce7; color:#15803d; } .rc-badge.warn { background:#fef3c7; color:#b45309; } .rc-badge.bad { background:#fee2e2; color:#b91c1c; }
-    .rc-del { margin-left:auto; border:1px solid #e5e7eb; background:#fff; color:#94a3b8; border-radius:9px; width:30px; height:30px; }
+    .rc-del { border:1px solid #e5e7eb; background:#fff; color:#94a3b8; border-radius:9px; width:30px; height:30px; }
     .rc-del:hover { color:#dc2626; border-color:#fca5a5; }
+    .pr-addroom { padding:4px 10px; font-size:.75rem; }
+    @media (max-width:576px) { .rc-row { grid-template-columns:22px minmax(0,1fr) 96px 30px; } .pr-tgl .form-control { max-width:none; } }
     .rc-sum { font-size:.8rem; font-weight:600; }
     .rc-sum .ok { color:#15803d; } .rc-sum .warn { color:#b45309; } .rc-sum .bad { color:#b91c1c; }
 </style>
@@ -440,7 +469,9 @@
         // Rincian sebelumnya di form ini (ruangan sama & tanggal beririsan) ikut mengurangi kuota — sama dengan server
         function pakaiForm(row, rid, s, e) {
             var n = 0;
-            for (var r = rcWrap.firstElementChild; r && r !== row; r = r.nextElementSibling) {
+            var semuaR = rcWrap.querySelectorAll('.rc-row');
+            for (var x = 0; x < semuaR.length && semuaR[x] !== row; x++) {
+                var r = semuaR[x];
                 var rr = r.querySelector('.rc-ruangan').value, rs = r.querySelector('.rc-mulai').value, re = r.querySelector('.rc-selesai').value;
                 if (!rr || !rs || !re || +rr !== +rid) continue;
                 var rE = akhirRuangan(rs, re);
@@ -483,11 +514,19 @@
                     chip.style.display = ''; chip.querySelector('span').innerText = hari + ' hari · ' + Math.ceil(hari / 7) + ' minggu';
                 } else { chip.style.display = 'none'; }
             }
+            var bloks = rcWrap.querySelectorAll('.pr-blok');
+            bloks.forEach(function (bk, bi) {
+                bk.querySelector('.pr-no').textContent = 'Periode ' + (bi + 1);
+                ['.pr-mulai', '.pr-selesai'].forEach(function (c) { var i = bk.querySelector(c); i.min = gM || ''; i.max = gS || ''; });
+                var m = bk.querySelector('.pr-mulai').value; if (m) bk.querySelector('.pr-selesai').min = m;
+                bk.querySelector('.pr-del').style.visibility = bloks.length > 1 ? '' : 'hidden';
+                var rr = bk.querySelectorAll('.rc-del');
+                rr.forEach(function (d) { d.style.visibility = rr.length > 1 ? '' : 'hidden'; });
+            });
             rcWrap.querySelectorAll('.rc-row').forEach(function (row) {
                 no++;
-                row.querySelector('.rc-no').textContent = 'Rincian #' + no;
+                row.querySelector('.rc-no').textContent = '#' + no;
                 var j = +row.querySelector('.rc-jumlah').value || 0; jml += j;
-                ['.rc-mulai', '.rc-selesai'].forEach(function (c) { var i = row.querySelector(c); i.min = gM || ''; i.max = gS || ''; });
                 var s = row.querySelector('.rc-mulai').value, e = row.querySelector('.rc-selesai').value;
                 var b = row.querySelector('.rc-badge'), h = hitungBaris(row);
                 if (s && e && gM && gS && (s < gM || e > gS)) { b.className = 'rc-badge bad'; b.textContent = 'di luar periode booking'; }
@@ -507,16 +546,12 @@
                 if (total && bs > total) box.innerHTML = '<span class="bad"><i class="bi bi-exclamation-octagon me-1"></i>' + tr + ' — melebihi total.</span>';
                 else if (total && bs < total) box.innerHTML = '<span class="warn"><i class="bi bi-info-circle me-1"></i>' + tr + ' · ' + (total - bs) + ' orang belum terjadwal di hari tersibuk.</span>';
                 else box.innerHTML = '<span class="ok"><i class="bi bi-check-circle me-1"></i>' + tr + '.</span>';
-                var del0 = rcWrap.querySelectorAll('.rc-del');
-                del0.forEach(function (d) { d.style.visibility = del0.length > 1 ? '' : 'hidden'; });
                 return;
             }
             var txt = '<b>' + semua + '</b> dari <b>' + total + '</b> orang sudah dirinci' + (sudah ? ' (' + sudah + ' di rincian sebelumnya)' : '');
             if (total && semua > total) box.innerHTML = '<span class="bad"><i class="bi bi-exclamation-octagon me-1"></i>' + txt + ' — melebihi total booking.</span>';
             else if (total && semua < total) box.innerHTML = '<span class="warn"><i class="bi bi-info-circle me-1"></i>' + txt + ' · <b>' + (total - semua) + ' belum dirinci</b> (boleh dirinci belakangan).</span>';
             else box.innerHTML = '<span class="ok"><i class="bi bi-check-circle me-1"></i>' + txt + '.</span>';
-            var del = rcWrap.querySelectorAll('.rc-del');
-            del.forEach(function (d) { d.style.visibility = del.length > 1 ? '' : 'hidden'; });
         }
 
         function updateQuota() {
@@ -524,7 +559,7 @@
             var rid = fR.value, s = fM.value, e = fS.value, j = +fJ.value || 0, box = $('quotaBody');
 
             if (!rid || !s || !e) {
-                box.innerHTML = '<div class="quota-empty"><i class="bi bi-door-open d-block fs-4 mb-1"></i>Pilih ruangan dan tanggal untuk melihat sisa kuota.</div>';
+                box.innerHTML = '<div class="quota-empty"><i class="bi bi-door-open d-block fs-4 mb-1"></i>Isi tanggal periode dan pilih ruangan untuk melihat sisa kuota.</div>';
                 return;
             }
             if (e < s) {
@@ -723,7 +758,9 @@
         });
         $('av-q').addEventListener('input', renderAvail);
         $('av-use').addEventListener('click', function () {
-            fM.value = av.s; fS.min = av.s; fS.value = av.e;
+            var bk = blokDari(aktif);
+            bk.querySelector('.pr-mulai').value = av.s; bk.querySelector('.pr-selesai').value = av.e;
+            sinkron(bk);
             if (av.pick) fR.value = String(av.pick);
             bootstrap.Modal.getOrCreateInstance($('modalAvail')).hide();
             updateQuota(); refreshCal(true);
@@ -742,62 +779,155 @@
         }
 
         if ($('g-rotasi') && !$('g-rotasi').disabled) $('g-rotasi').addEventListener('change', function () { updateQuota(); ringkas(); });
-        // Delegasi event: rincian bisa ditambah/dihapus
+        // ===== Rincian per tanggal: kotak periode (tanggal + prodi) berisi beberapa ruangan =====
+        var MAKS = {{ \App\Models\BookingGrup::MAKS_RINCIAN }};
         var nextI = rcWrap.querySelectorAll('.rc-row').length;
-        rcWrap.addEventListener('focusin', function (ev) {
-            var row = ev.target.closest('.rc-row');
-            if (row && row !== aktif) { pasang(row); updateQuota(); refreshCal(!!fM.value); }
-        });
-        rcWrap.addEventListener('input', function (ev) { if (ev.target.classList.contains('rc-jumlah')) updateQuota(); });
-        rcWrap.addEventListener('change', function (ev) {
-            var row = ev.target.closest('.rc-row'); if (!row) return;
-            if (row !== aktif) pasang(row);
-            if (ev.target.classList.contains('rc-mulai')) {
-                if (fS.value && fS.value < fM.value) fS.value = '';
-                fS.min = fM.value;
-                updateQuota(); refreshCal(true); return;
-            }
-            updateQuota(); refreshCal(false);
-        });
-        rcWrap.addEventListener('click', function (ev) {
-            var d = ev.target.closest('.rc-del'); if (!d) return;
-            var row = d.closest('.rc-row');
-            if (rcWrap.querySelectorAll('.rc-row').length <= 1) return;
-            var lain = row.previousElementSibling || row.nextElementSibling;
-            row.remove();
-            if (row === aktif) pasang(lain);
-            updateQuota(); refreshCal(false);
-        });
-        $('rcAdd').addEventListener('click', function () {
-            if (rcWrap.querySelectorAll('.rc-row').length >= {{ \App\Models\BookingGrup::MAKS_RINCIAN }}) { alert('Maksimal {{ \App\Models\BookingGrup::MAKS_RINCIAN }} rincian.'); return; }
+        function blokDari(el) { return el.closest('.pr-blok'); }
+        // Salin tanggal & prodi periode ke semua baris ruangannya (yang dikirim ke server)
+        function sinkron(bk) {
+            var v = {
+                '.rc-mulai': bk.querySelector('.pr-mulai').value, '.rc-selesai': bk.querySelector('.pr-selesai').value,
+                '.rc-jenjang': bk.querySelector('.pr-jenjang').value, '.rc-prodi': bk.querySelector('.pr-prodiv').value,
+                '.rc-semester': bk.querySelector('.pr-semester').value
+            };
+            bk.querySelectorAll('.rc-row').forEach(function (row) { Object.keys(v).forEach(function (c) { row.querySelector(c).value = v[c]; }); });
+        }
+        function jumlahBaris() { return rcWrap.querySelectorAll('.rc-row').length; }
+        function tambahRuangan(bk) {
+            if (jumlahBaris() >= MAKS) { alert('Maksimal ' + MAKS + ' ruangan dalam satu booking.'); return null; }
             var w = document.createElement('div');
             w.innerHTML = $('rcTpl').innerHTML.replace(/__I__/g, String(nextI++)).trim();
             var row = w.firstElementChild;
-            rcWrap.appendChild(row);
-            // Default: tanggal ikut periode booking, jumlah = sisa belum dirinci
-            row.querySelector('.rc-mulai').value = $('g-mulai').value || '';
-            row.querySelector('.rc-selesai').value = $('g-selesai').value || '';
-            var total = +$('g-total').value || 0, sudah = +$('rcSum').dataset.sudah || 0;
-            rcWrap.querySelectorAll('.rc-jumlah').forEach(function (x) { if (x !== row.querySelector('.rc-jumlah')) sudah += +x.value || 0; });
-            row.querySelector('.rc-jumlah').value = Math.max(1, total - sudah);
+            bk.querySelector('.pr-rooms').appendChild(row);
+            // Jumlah bawaan = sisa yang belum dibagi (rotasi: sisa di periode ini saja)
+            var total = +$('g-total').value || 0, pakai = isRotasi() ? 0 : (+$('rcSum').dataset.sudah || 0);
+            (isRotasi() ? bk : rcWrap).querySelectorAll('.rc-jumlah').forEach(function (x) { if (x !== row.querySelector('.rc-jumlah')) pakai += +x.value || 0; });
+            row.querySelector('.rc-jumlah').value = Math.max(1, total - pakai);
+            sinkron(bk);
+            return row;
+        }
+        // Akhir minggu: 7 hari dari mulai, tidak melewati periode booking
+        function akhirMinggu(mulai) {
+            var gS = $('g-selesai').value, d = parse(mulai); d.setDate(d.getDate() + 6);
+            var e = ymd(d); return gS && e > gS ? gS : e;
+        }
+        // Buat satu kotak periode (+1 baris ruangan); prodi ikut contoh (periode sebelumnya)
+        function buatPeriode(mulai, selesai, contoh) {
+            var w = document.createElement('div');
+            w.innerHTML = $('prTpl').innerHTML.trim();
+            var bk = w.firstElementChild;
+            rcWrap.appendChild(bk);
+            bk.querySelector('.pr-mulai').value = mulai || '';
+            bk.querySelector('.pr-selesai').value = selesai || '';
+            if (contoh) {
+                ['.pr-jenjang', '.pr-prodiv', '.pr-semester'].forEach(function (c) { bk.querySelector(c).value = contoh[c] || ''; });
+                if (contoh.open) bk.querySelector('.pr-prodi').open = true;
+            }
+            return tambahRuangan(bk);
+        }
+        function prodiDari(bk) {
+            if (!bk) return null;
+            var c = { open: bk.querySelector('.pr-prodi').open };
+            ['.pr-jenjang', '.pr-prodiv', '.pr-semester'].forEach(function (k) { c[k] = bk.querySelector(k).value; });
+            return c;
+        }
+        function tambahPeriode() {
+            if (jumlahBaris() >= MAKS) { alert('Maksimal ' + MAKS + ' ruangan dalam satu booking.'); return; }
+            var bks = rcWrap.querySelectorAll('.pr-blok'), prev = bks.length ? bks[bks.length - 1] : null;
+            var akhir = prev ? prev.querySelector('.pr-selesai').value : '', gS = $('g-selesai').value;
+            // Lanjut sehari setelah periode sebelumnya, satu minggu
+            var mulai = akhir ? addDay(akhir) : $('g-mulai').value;
+            if (gS && mulai && mulai > gS) mulai = '';
+            var row = buatPeriode(mulai, mulai ? akhirMinggu(mulai) : '', prodiDari(prev));
+            if (!row) return;
             pasang(row); updateQuota(); refreshCal(true);
-            row.querySelector('.rc-prodi').focus();
+            (mulai ? row.querySelector('.rc-ruangan') : blokDari(row).querySelector('.pr-mulai')).focus();
+        }
+        // Bawaan: rincian dipetakan per minggu sepanjang periode booking
+        function belumDiisi() { return ![].some.call(rcWrap.querySelectorAll('.rc-ruangan'), function (x) { return !!x.value; }); }
+        function petakanMingguan() {
+            var gM = $('g-mulai').value, gS = $('g-selesai').value;
+            if (!gM || !gS || gS < gM) return false;
+            var contoh = prodiDari(rcWrap.querySelector('.pr-blok'));
+            rcWrap.innerHTML = '';
+            var m = gM, n = 0;
+            while (m <= gS && n < MAKS) { var e = akhirMinggu(m); buatPeriode(m, e, contoh); m = addDay(e); n++; }
+            pasang(rcWrap.querySelector('.rc-row')); updateQuota(); refreshCal(true);
+            return true;
+        }
+        rcWrap.querySelectorAll('.pr-blok').forEach(sinkron);
+
+        rcWrap.addEventListener('focusin', function (ev) {
+            var row = ev.target.closest('.rc-row');
+            if (!row) { var bk = blokDari(ev.target); if (bk && !bk.contains(aktif)) row = bk.querySelector('.rc-row'); }
+            if (row && row !== aktif) { pasang(row); updateQuota(); refreshCal(!!fM.value); }
+        });
+        rcWrap.addEventListener('input', function (ev) {
+            if (ev.target.classList.contains('pr-semester')) sinkron(blokDari(ev.target));
+            if (ev.target.classList.contains('rc-jumlah')) updateQuota();
+        });
+        rcWrap.addEventListener('change', function (ev) {
+            var bk = blokDari(ev.target); if (!bk) return;
+            var t = ev.target.classList;
+            if (t.contains('pr-mulai') || t.contains('pr-selesai') || t.contains('pr-jenjang') || t.contains('pr-prodiv') || t.contains('pr-semester')) {
+                if (t.contains('pr-mulai')) {
+                    var sl = bk.querySelector('.pr-selesai');
+                    if (sl.value && sl.value < ev.target.value) sl.value = '';
+                }
+                sinkron(bk);
+                if (!bk.contains(aktif)) pasang(bk.querySelector('.rc-row'));
+                updateQuota(); refreshCal(t.contains('pr-mulai')); return;
+            }
+            var row = ev.target.closest('.rc-row'); if (!row) return;
+            if (row !== aktif) pasang(row);
+            updateQuota(); refreshCal(false);
+        });
+        rcWrap.addEventListener('click', function (ev) {
+            var bk = blokDari(ev.target); if (!bk) return;
+            if (ev.target.closest('.pr-addroom')) {
+                var row = tambahRuangan(bk);
+                if (row) { pasang(row); updateQuota(); refreshCal(false); row.querySelector('.rc-ruangan').focus(); }
+                return;
+            }
+            if (ev.target.closest('.pr-del')) {
+                var semua = rcWrap.querySelectorAll('.pr-blok');
+                if (semua.length <= 1) return;
+                var lain = bk.previousElementSibling || bk.nextElementSibling;
+                var adaAktif = bk.contains(aktif);
+                bk.remove();
+                if (adaAktif) pasang(lain.querySelector('.rc-row'));
+                updateQuota(); refreshCal(false); return;
+            }
+            var d = ev.target.closest('.rc-del'); if (!d) return;
+            var row2 = d.closest('.rc-row');
+            if (bk.querySelectorAll('.rc-row').length <= 1) return;
+            var lain2 = row2.previousElementSibling || row2.nextElementSibling;
+            row2.remove();
+            if (row2 === aktif) pasang(lain2);
+            updateQuota(); refreshCal(false);
+        });
+        $('rcAdd').addEventListener('click', tambahPeriode);
+        if ($('rcMinggu')) $('rcMinggu').addEventListener('click', function () {
+            if (!$('g-mulai').value || !$('g-selesai').value) { alert('Isi Periode Mulai dan Periode Selesai dulu.'); return; }
+            if (!belumDiisi() && !confirm('Rincian yang sudah diisi akan diganti dengan periode per minggu (ruangan dikosongkan). Lanjutkan?')) return;
+            petakanMingguan();
         });
         ['g-mulai', 'g-selesai', 'g-total'].forEach(function (id) {
             var el = $(id); if (!el || el.type === 'hidden') return;
             el.addEventListener(id === 'g-total' ? 'input' : 'change', function () {
+                if (id !== 'g-total' && belumDiisi() && petakanMingguan()) return;
                 // Rincian pertama yang tanggalnya masih kosong ikut periode booking
-                if (id !== 'g-total') rcWrap.querySelectorAll('.rc-row').forEach(function (r) {
-                    var m = r.querySelector('.rc-mulai'), sl = r.querySelector('.rc-selesai');
+                if (id !== 'g-total') rcWrap.querySelectorAll('.pr-blok').forEach(function (bk) {
+                    var m = bk.querySelector('.pr-mulai'), sl = bk.querySelector('.pr-selesai');
                     if (id === 'g-mulai' && !m.value) m.value = el.value;
                     if (id === 'g-selesai' && !sl.value) sl.value = el.value;
+                    sinkron(bk);
                 });
                 updateQuota(); refreshCal(id === 'g-mulai');
             });
         });
         document.querySelectorAll('input[name="status"]').forEach(function (r) { r.addEventListener('change', updateQuota); });
 
-        if (fM.value) fS.min = fM.value;
         updateQuota(); refreshCal(true);
     });
 </script>
