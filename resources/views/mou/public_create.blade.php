@@ -169,6 +169,9 @@
             display: flex;
             align-items: center;
             gap: 1rem;
+            /* Batas area klik tautan WA (stretched-link) hanya di kotak ini.
+               Tanpa ini area kliknya melebar menutupi seluruh halaman, sehingga klik di form membuka WhatsApp. */
+            position: relative;
         }
 
         .contact-icon {
@@ -328,7 +331,7 @@
                         <div>
                             <p class="mb-1 text-muted small fw-bold text-uppercase">Butuh Bantuan Koordinasi?</p>
                             <h6 class="fw-bold mb-1">Contact Person – Diklat RSUD Simpang Lima Gumul</h6>
-                            <a href="https://wa.me/6282245415977" target="_blank" class="text-decoration-none text-dark stretched-link">
+                            <a href="https://wa.me/6282245415977" target="_blank" rel="noopener" class="text-decoration-none text-dark stretched-link">
                                 0822 4541 5977
                             </a>
                         </div>
