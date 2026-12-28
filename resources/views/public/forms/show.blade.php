@@ -6,10 +6,10 @@
     <title>{{ $form->title }} - Sindikat RSUD Simpang Lima Gumul</title>
     
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css"/>
-    <script src="https://fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    <link rel="stylesheet" href="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css') }}">
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
+    <link rel="stylesheet" href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css') }}"/>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js') }}"></script>
 
     <style>
         :root {

@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
 @section('content')
-<script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
-<script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="https://code.jquery.com/jquery-3.4.1.slim.min.js"></script>
-<link href="https://fastly.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css" rel="stylesheet">
-<script src="https://fastly.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.js"></script>
-<script src="https://fastly.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+<script defer src="{{ asset('vendor/cdn/unpkg.com/alpinejs@3.x.x/dist/cdn.min.js') }}"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
+<script src="{{ asset('vendor/cdn/code.jquery.com/jquery-3.4.1.slim.min.js') }}"></script>
+<link href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css') }}" rel="stylesheet">
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.js') }}"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js') }}"></script>
 <style>
     :root { --primary: #7c1316; --secondary: #1a202c; --bg: #f4f7f6; }
     body { background: var(--bg);  }
@@ -288,6 +288,6 @@
     }
 }
 </script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css') }}">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 @endsection

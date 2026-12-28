@@ -290,7 +290,7 @@
 
 @section('scripts')
     {{-- SweetAlert Integration --}}
-    <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
 
     {{-- Notifikasi Sukses/Error dari Session --}}
     @if (session('success'))

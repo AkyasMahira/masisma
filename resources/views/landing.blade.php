@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Sindikat | Sistem Informasi Pendidikan dan Pelatihan Diklat</title>
-<script src="https://fastly.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js') }}"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('icon.png') }}">
 <link rel="shortcut icon" href="{{ asset('icon.png') }}">
 <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fastly.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css') }}" rel="stylesheet">
 
     <style>
     /* ================== TAMBAHAN CSS CHATBOT AI ================== */
@@ -1076,8 +1076,8 @@
 }
 
     </style>
-    <link href="https://fastly.jsdelivr.net/npm/dflip@1.0.0/css/dflip.min.css" rel="stylesheet">
-<link href="https://fastly.jsdelivr.net/npm/dflip@1.0.0/css/themify-icons.min.css" rel="stylesheet">
+    <link href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/dflip@1.0.0/css/dflip.min.css') }}" rel="stylesheet">
+<link href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/dflip@1.0.0/css/themify-icons.min.css') }}" rel="stylesheet">
 <style>/* --- POSISI FLOATING BUTTONS --- */
 .chat-panel {
     position: fixed;
@@ -2296,9 +2296,9 @@
     </div>
 </footer>
 <!-- Masukkan jQuery, Bootstrap JS, dan dFlip JS terlebih dahulu jika belum ada -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://fastly.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://fastly.jsdelivr.net/npm/dflip@1.0.0/js/dflip.min.js"></script>
+<script src="{{ asset('vendor/cdn/code.jquery.com/jquery-3.6.0.min.js') }}"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/dflip@1.0.0/js/dflip.min.js') }}"></script>
 
 <script>
 // =========================================================================

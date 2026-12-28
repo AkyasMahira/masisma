@@ -16,8 +16,8 @@
     @endphp
 
     {{-- Library Choices.js --}}
-    <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
-    <script src="https://fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    <link rel="stylesheet" href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css') }}" />
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js') }}"></script>
 
     {{-- 2. Style CSS: Disamakan dengan Kode 2 --}}
     <style>

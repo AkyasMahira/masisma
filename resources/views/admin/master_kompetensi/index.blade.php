@@ -4,7 +4,7 @@
 
 @section('content')
     {{-- xlsx-js-style: SheetJS + gaya sel (warna judul, garis, wrap) --}}
-    <script src="https://fastly.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js') }}"></script>
 
     <style>
         :root { --custom-maroon: #7c1316; --custom-maroon-light: #a3191d; --custom-maroon-subtle: #fcf0f1; --text-dark: #1f2937; --text-muted: #64748b; --card-radius: 12px; --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.05); --transition: 0.3s ease; }
@@ -240,7 +240,7 @@
         $dataExport = $kompetensi->sortBy('nama_kompetensi', SORT_NATURAL | SORT_FLAG_CASE)->values()
             ->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama_kompetensi, 'deskripsi' => (string) $k->deskripsi_default, 'indikator' => $k->daftar_indikator]);
     @endphp
-    <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             // Konfirmasi Hapus

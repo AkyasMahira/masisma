@@ -2,7 +2,7 @@
 
 @section('content')
     {{-- Memanggil CSS Choices.js --}}
-    <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+    <link rel="stylesheet" href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css') }}" />
 
     <style>
         :root {
@@ -456,11 +456,11 @@
 
 @section('scripts')
     {{-- JS Choices & External Libs --}}
-    <script src="https://fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-    <link rel="stylesheet" type="text/css" href="https://fastly.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
-    <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="https://fastly.jsdelivr.net/npm/toastify-js"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js') }}"></script>
+    <script src="{{ asset('vendor/cdn/cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js') }}"></script>
+    <link rel="stylesheet" type="text/css" href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/toastify-js/src/toastify.min.css') }}">
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/toastify-js/index.js') }}"></script>
 
     <script>
         // INISIALISASI CHOICES JS

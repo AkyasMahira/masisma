@@ -353,7 +353,7 @@
         <div class="d-flex justify-content-center mt-4 animate-up" style="animation-delay: 0.3s;">
             {{ $presentasi->withQueryString()->links() }}
         </div>
-<script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
 <script>
 function syncToPerpustakaan() {
     const btn = document.getElementById('btnSync');

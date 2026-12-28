@@ -444,8 +444,8 @@
 @endsection
 
 @section('scripts')
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-    <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('vendor/cdn/cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js') }}"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
     <script>
         function confirmDelete(id) {
             Swal.fire({

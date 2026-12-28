@@ -29,7 +29,7 @@
     </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js') }}"></script>
 <script>
 document.getElementById('btnUnduhIdCard')?.addEventListener('click', function () {
     var btn = this; btn.disabled = true;

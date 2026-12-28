@@ -161,7 +161,7 @@
     </div>
 </div>
 
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="{{ asset('vendor/cdn/cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js') }}"></script>
 <script>
     var X_RINGKAS = @json($xRingkas);
     var X_RINCI = @json($xRinci);

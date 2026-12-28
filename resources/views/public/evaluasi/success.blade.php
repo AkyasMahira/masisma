@@ -6,8 +6,8 @@
     <title>Terima Kasih - Evaluasi Diklat</title>
     <link rel="icon" type="image/png" href="{{ asset('icon.png') }}">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link rel="stylesheet" href="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css') }}"/>
     <style>
         :root { --primary-color: #7c1316; --primary-hover: #5e0e10; --bg-color: #f0f2f5; --text-dark: #1f2937; }
         body { background-color: var(--bg-color); font-family: 'Poppins', sans-serif; color: var(--text-dark); height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; }

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css') }}">
 
 <style>
     :root { 
@@ -283,7 +283,7 @@
     <div class="mt-4">{{ $results->withQueryString()->links() }}</div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js') }}"></script>
 <script>
 async function exportToExcel() {
     const btn = document.getElementById('btnExport');

@@ -4,7 +4,7 @@
 @section('page-title', 'Kalender Jadwal Ruangan')
 
 @section('content')
-<script src='https://fastly.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js'></script>
+<script src='{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js') }}'></script>
 
 <style>
     :root { --maroon:#7c1316; --maroon-light:#a3191d; }

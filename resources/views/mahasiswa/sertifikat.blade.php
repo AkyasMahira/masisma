@@ -594,7 +594,7 @@
     </div>
     
     <!-- Panggil html2canvas -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js') }}"></script>
     
     <script>
         function downloadIdCard() {

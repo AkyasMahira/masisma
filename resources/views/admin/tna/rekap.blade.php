@@ -55,7 +55,7 @@
 </div>
 @endsection
 @section('scripts')
-<script src="https://fastly.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js') }}"></script>
 <script>
 function unduhExcel() {
     if (!window.XLSX) { alert('Pustaka Excel belum termuat, coba lagi.'); return; }

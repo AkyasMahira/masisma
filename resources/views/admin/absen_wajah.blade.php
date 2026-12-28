@@ -162,7 +162,7 @@
 @endsection
 
 @push('styles')
-<link href="https://fastly.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+<link href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css') }}" rel="stylesheet">
 <style>
     .pe-wrap { width: 100%; margin: 8px 0 24px; }
     .pe-head { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
@@ -222,7 +222,7 @@
 @endpush
 
 @push('scripts')
-<script src="https://fastly.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js') }}"></script>
 <script>
     new TomSelect('#kecualiMhs', { maxOptions: 400 });
     document.getElementById('ambang').addEventListener('input', function () {

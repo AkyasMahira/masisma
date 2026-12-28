@@ -2,7 +2,7 @@
 @section('title', 'Rekap Penilaian & Kelulusan')
 
 @section('content')
-    <script src="https://fastly.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js') }}"></script>
     <style>
         :root {
             --custom-maroon: #7c1316;

@@ -8,9 +8,9 @@
     
     {{-- Fonts & Libraries --}}
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-    <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/cdn/unpkg.com/leaflet@1.9.4/dist/leaflet.css') }}"/>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
 
     <style>
         :root {
@@ -688,7 +688,7 @@
 </div>
 
 {{-- SCRIPT --}}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ asset('vendor/cdn/unpkg.com/leaflet@1.9.4/dist/leaflet.js') }}"></script>
 <script>
 
 // --- Set Sapaan Dinamis Berdasarkan Jam (Lokal User) ---

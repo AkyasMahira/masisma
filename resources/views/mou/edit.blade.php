@@ -483,7 +483,7 @@
 
 @section('scripts')
     {{-- Pastikan SweetAlert di-load, jika belum ada di layout utama --}}
-    <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const jenisSelect = document.getElementById('jenis_instansi');

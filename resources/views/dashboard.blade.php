@@ -361,9 +361,9 @@
         </div>
     @endif
 
-  <script src="https://fastly.jsdelivr.net/npm/chart.js"></script>
-        <script src='https://fastly.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js'></script>
-        <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/chart.js/index.js') }}"></script>
+        <script src='{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js') }}'></script>
+        <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
 
         <script>
             function esc(s){return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}

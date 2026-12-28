@@ -5,7 +5,7 @@
 
 {{-- Tambahkan CSS Summernote & Custom Styles --}}
 @push('styles')
-<link href="https://fastly.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css" rel="stylesheet">
+<link href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css') }}" rel="stylesheet">
 <style>
     :root {
         --custom-maroon: #7c1316;
@@ -345,9 +345,9 @@
 @endsection
 
 @push('scripts')
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://fastly.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.js"></script>
-<script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{{ asset('vendor/cdn/code.jquery.com/jquery-3.6.0.min.js') }}"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.js') }}"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
 
 <script>
     $(document).ready(function() {

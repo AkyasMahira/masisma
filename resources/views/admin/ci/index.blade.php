@@ -213,7 +213,7 @@
 @endsection
 
 @section('scripts')
-    <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
     <script>
         // Konfirmasi Hapus dengan SweetAlert
         document.addEventListener('DOMContentLoaded', function() {

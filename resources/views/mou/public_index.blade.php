@@ -313,10 +313,10 @@
 
 @section('scripts')
     {{-- Hapus semua JS admin tools (Export, Import, Copy URL, Delete Confirmation) --}}
-    <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
     {{-- Jika Toastify digunakan di public layout, biarkan. Jika tidak, hapus link CSS & JS nya --}}
-    <link rel="stylesheet" type="text/css" href="https://fastly.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
-    <script src="https://fastly.jsdelivr.net/npm/toastify-js"></script>
+    <link rel="stylesheet" type="text/css" href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/toastify-js/src/toastify.min.css') }}">
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/toastify-js/index.js') }}"></script>
 
     <script>
         function showToast(message, type = 'success') {

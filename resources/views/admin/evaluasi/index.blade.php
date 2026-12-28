@@ -319,8 +319,8 @@
 @endsection
 
 @section('scripts')
-    <script src="https://fastly.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/chart.js/index.js') }}"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
     
     <script>
         document.addEventListener('DOMContentLoaded', function() {

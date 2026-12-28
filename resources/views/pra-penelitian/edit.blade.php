@@ -527,7 +527,7 @@
 @endsection
 
 @section('scripts')
-    <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const list = document.getElementById('mahasiswa-list');

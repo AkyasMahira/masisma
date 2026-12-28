@@ -6,7 +6,7 @@
     <title>Media Sosial - RSUD Simpang Lima Gumul Kediri</title>
     <link rel="icon" type="image/png" href="{{ asset('icon.png') }}">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css') }}">
     <style>
         :root { --maroon:#7c1316; --maroon-dark:#5f0f12; }
         * { font-family:'Plus Jakarta Sans',sans-serif; box-sizing:border-box; }

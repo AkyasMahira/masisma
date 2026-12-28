@@ -370,7 +370,7 @@
     @media (max-width: 576px) { .av-top { grid-template-columns:minmax(0,1fr) 54px 54px 62px; } .av-top .av-act { grid-column:1 / -1; } }
 </style>
 
-<script src="https://fastly.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js') }}"></script>
 <script>
     function tambahKD() {
         var w = document.getElementById('kdWrap');

@@ -3,8 +3,8 @@
 @section('title', 'Pembaruan Data Pelatihan - RSUD SLG')
 
 @section('content')
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css') }}">
+<link rel="stylesheet" href="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css') }}">
 
 <style>
     :root {
@@ -378,7 +378,7 @@
     </div>
 </div>
 
-<script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
 <script>
     function toggleLms(val) {
         const wrapper = document.getElementById('lms_email_wrapper');

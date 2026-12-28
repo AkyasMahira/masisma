@@ -1,9 +1,9 @@
 @extends('layouts.app')
 
 @section('content')
-<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
-<script src="https://fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+<link rel="stylesheet" href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css') }}">
+<link rel="stylesheet" href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css') }}" />
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js') }}"></script>
 
 <style>
     :root {
@@ -209,11 +209,15 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // 1. Initialize Choices.js (Hanya untuk class yang ditentukan)
-    const singleSelects = document.querySelectorAll('.choices-single');
-    singleSelects.forEach(el => new Choices(el, { searchEnabled: true, itemSelectText: '', shouldSort: false }));
-    
-    const multiSelect = document.querySelector('.choices-multiple');
-    new Choices(multiSelect, { removeItemButton: true, searchEnabled: true });
+    // Dijaga: bila pustaka Choices gagal dimuat, kotak pilihan tetap bisa dipakai apa adanya
+    // dan hitung subtotal/total di bawah tetap berjalan (sebelumnya error di sini menghentikan semuanya).
+    try {
+        if (window.Choices) {
+            document.querySelectorAll('.choices-single').forEach(el => new Choices(el, { searchEnabled: true, itemSelectText: '', shouldSort: false }));
+            const multiSelect = document.querySelector('.choices-multiple');
+            if (multiSelect) new Choices(multiSelect, { removeItemButton: true, searchEnabled: true });
+        }
+    } catch (err) { console.error('Choices gagal dipasang:', err); }
 
     // Script instansi-select lama DIHAPUS karena sudah pakai datalist native
 
@@ -290,6 +294,9 @@ document.addEventListener('DOMContentLoaded', function() {
             calculateAll();
         }
     });
+
+    // Hitung sekali saat halaman dibuka (mis. isian yang dipulihkan browser setelah kembali/muat ulang)
+    calculateAll();
 });
 </script>
 @endsection

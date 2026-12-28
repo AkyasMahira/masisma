@@ -90,7 +90,7 @@
     </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js') }}"></script>
 <script>
 document.addEventListener('click', function (e) {
     var s = e.target.closest('[data-salin]');

@@ -6,13 +6,13 @@
 @section('content')
 {{-- CDN LIBRARY WAJIB (FullCalendar & ChartJS) --}}
 {{-- CDN LIBRARY WAJIB (FullCalendar & ChartJS & SweetAlert2) --}}
-<link href='https://fastly.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css' rel='stylesheet' />
-<script src="https://fastly.jsdelivr.net/npm/chart.js"></script>
-<script src='https://fastly.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js'></script>
-<script src='https://fastly.jsdelivr.net/npm/fullcalendar@5.11.3/locales/id.js'></script> 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<link href='{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css') }}' rel='stylesheet' />
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/chart.js/index.js') }}"></script>
+<script src='{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js') }}'></script>
+<script src='{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/fullcalendar@5.11.3/locales/id.js') }}'></script> 
+<script src="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js') }}"></script>
 <!-- TAMBAHKAN INI -->
-<script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
     <style>
         :root {
             --custom-maroon: #7c1316;
@@ -846,8 +846,8 @@ a.fc-event, a.fc-event:hover {
         </div>
     </div>
 
-    <script src="https://fastly.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/chart.js/index.js') }}"></script>
+    <script src="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js') }}"></script>
     
 <script>
         // 1. Chart Donat

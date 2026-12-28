@@ -4,7 +4,7 @@
 @section('page-title', 'Tambah Pengajuan Penelitian')
 
 @section('content')
-<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+<link rel="stylesheet" href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css') }}" />
 <style>
   
 
@@ -569,7 +569,7 @@
             </div>
         </div>
     </template>
-<script src="https://fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+<script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js') }}"></script>
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
@@ -603,7 +603,7 @@
         }, false);
     });
 </script>
-    <script src="https://fastly.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/sweetalert2@11/index.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const list = document.getElementById('mahasiswa-list');
