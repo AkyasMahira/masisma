@@ -270,14 +270,15 @@
         $('ub-ket').value = x.ket || '';
         $('ub-komp').innerHTML = ''; (x.komp || []).forEach(tambahKomp);
         $('ub-poin').innerHTML = ''; (x.poin || []).forEach(tambahPoin);
-        $('ub-min').textContent = (+d.terisi ? 'Sudah ' + d.terisi + ' peserta terdaftar — jumlah minimal ' + d.terisi + '. ' : '')
-            + 'Tanggal boleh digeser atau diperpanjang; periode booking ikut menyesuaikan.';
         var acc = d.status === 'approved';
+        $('ub-mulai').readOnly = $('ub-selesai').readOnly = acc;
+        $('ub-min').textContent = (+d.terisi ? 'Sudah ' + d.terisi + ' peserta terdaftar — jumlah minimal ' + d.terisi + '. ' : '')
+            + (acc ? 'Tanggal terkunci karena rincian sudah disetujui.' : 'Tanggal boleh digeser atau diperpanjang; periode booking ikut menyesuaikan.');
         $('ub-alasan-wrap').style.display = acc ? '' : 'none';
         $('ub-info').innerHTML = acc
-            ? '<i class="bi bi-info-circle me-1"></i>Rincian ini sudah <b>disetujui</b>. Perubahan dikirim sebagai <b>pengajuan</b> ke admin; selama menunggu, rincian lama tetap berlaku. Saat dicek, jatah lama rincian ini dilepas dulu lalu kuota ruangan dihitung ulang.'
+            ? '<i class="bi bi-info-circle me-1"></i>Rincian ini sudah <b>disetujui</b>: tanggal tidak bisa diubah. Prodi, semester, kompetensi, poin penilaian, dan keterangan <b>langsung tersimpan</b>. Bila <b>ruangan atau jumlah</b> diganti, perubahan dikirim sebagai pengajuan ke admin dan rincian lama tetap berlaku sampai disetujui.'
             : '<i class="bi bi-info-circle me-1"></i>Rincian ini masih <b>menunggu</b> persetujuan, jadi perubahan langsung disimpan.';
-        $('ub-kirim').innerHTML = acc ? '<i class="bi bi-send me-1"></i>Ajukan Perubahan' : '<i class="bi bi-save me-1"></i>Simpan';
+        $('ub-kirim').innerHTML = '<i class="bi bi-save me-1"></i>Simpan';
         bootstrap.Modal.getOrCreateInstance($('modalUbah')).show();
     });
 })();

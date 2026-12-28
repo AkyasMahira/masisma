@@ -345,12 +345,25 @@ class InstansiController extends Controller
             $data['keterangan'] = trim('[IMPOR-MAPPING] ' . str_replace('[IMPOR-MAPPING]', '', (string) ($data['keterangan'] ?? '')));
         }
 
+        // Sudah disetujui: tanggal dikunci (jadwal ruangan & mahasiswa sudah berjalan)
+        if ($booking->status === 'approved') {
+            $data['tanggal_mulai'] = $booking->tanggal_mulai->toDateString();
+            $data['tanggal_selesai'] = $booking->tanggal_selesai->toDateString();
+        }
+
         $cek = $this->cekPerubahan($booking, $data, true);
         if (is_string($cek)) return back()->with('error', $cek);
 
         if ($booking->status === 'pending') {
             $this->terapkanPerubahan($booking, $cek);
             return back()->with('success', 'Rincian booking diperbarui (masih menunggu persetujuan admin).');
+        }
+
+        // Disetujui & ruangan/jumlah tetap: prodi, kompetensi, poin penilaian, keterangan langsung disimpan
+        if ((int) $cek['data']['ruangan_id'] === (int) $booking->ruangan_id && (int) $cek['data']['jumlah_peserta'] === (int) $booking->jumlah_peserta) {
+            $cek['data']['ruangan_selesai'] = $booking->ruangan_selesai?->toDateString(); // jatah ruangan lama tidak diubah
+            $this->terapkanPerubahan($booking, $cek);
+            return back()->with('success', 'Rincian booking diperbarui.');
         }
 
         $booking->update([
