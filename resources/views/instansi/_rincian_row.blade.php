@@ -41,7 +41,7 @@
             <input type="date" name="rincian[{{ $ri }}][tanggal_selesai]" class="form-control rc-selesai" value="{{ $ro['tanggal_selesai'] ?? '' }}" required>
         </div>
         <div class="col-md-4">
-            <label class="form-label">Ruangan minggu pertama <span class="text-danger">*</span></label>
+            <label class="form-label">Ruangan <span class="text-danger">*</span></label>
             <select name="rincian[{{ $ri }}][ruangan_id]" class="form-select rc-ruangan" required>
                 <option value="">— Pilih ruangan —</option>
                 @foreach($ruangans as $r)<option value="{{ $r->id }}" {{ (string) ($ro['ruangan_id'] ?? '') === (string) $r->id ? 'selected' : '' }}>{{ $r->nm_ruangan }} · kap. {{ (int) $r->kuota_ruangan }}</option>@endforeach

@@ -70,7 +70,7 @@
                     </div>
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
-                            <thead><tr><th>Prodi</th><th>Ruangan minggu pertama</th><th class="text-center">Jumlah</th><th>Tanggal</th><th class="text-center">Status</th><th class="text-center">Anak Magang</th><th>Catatan</th><th></th></tr></thead>
+                            <thead><tr><th>Prodi</th><th>Ruangan</th><th class="text-center">Jumlah</th><th>Tanggal</th><th class="text-center">Status</th><th class="text-center">Anak Magang</th><th>Catatan</th><th></th></tr></thead>
                             <tbody>
                                 @foreach($k['items'] as $b)
                                 <tr>
@@ -91,7 +91,7 @@
                                         {{ $b->catatan_admin ?: '-' }}
                                         @if($b->adaPerubahanMenunggu())
                                             @php $pj = $b->perubahan_json; @endphp
-                                            <div class="mt-1" style="color:#075985;">Diajukan: {{ $pj['jumlah_peserta'] }} org · {{ \Carbon\Carbon::parse($pj['tanggal_mulai'])->format('d/m') }}–{{ \Carbon\Carbon::parse($pj['tanggal_selesai'])->format('d/m/Y') }} · {{ optional($ruangans->firstWhere('id', $pj['ruangan_id']))->nm_ruangan }}</div>
+                                            <div class="mt-1" style="color:#075985;">Diajukan: @if(array_key_exists('prodi', $pj)){{ trim(($pj['jenjang'] ?? '') . ' ' . ($pj['prodi'] ?? '')) ?: '-' }} · @endif{{ $pj['jumlah_peserta'] }} org · {{ \Carbon\Carbon::parse($pj['tanggal_mulai'])->format('d/m') }}–{{ \Carbon\Carbon::parse($pj['tanggal_selesai'])->format('d/m/Y') }} · {{ optional($ruangans->firstWhere('id', $pj['ruangan_id']))->nm_ruangan }}</div>
                                         @elseif($b->perubahan_status === 'ditolak')
                                             <div class="mt-1 text-danger">Perubahan ditolak: {{ $b->perubahan_catatan }}</div>
                                         @endif
@@ -102,6 +102,7 @@
                                                 <form action="{{ route('instansi.booking.ubah.batal', $b->id) }}" method="POST" onsubmit="return confirm('Batalkan pengajuan perubahan?');">@csrf<button class="btn btn-sm btn-light border">Batal ubah</button></form>
                                             @else
                                                 <button type="button" class="btn btn-sm btn-light border btn-ubah"
+                                                    data-id="{{ $b->id }}"
                                                     data-url="{{ route('instansi.booking.ubah', $b->id) }}"
                                                     data-status="{{ $b->status }}"
                                                     data-ruangan="{{ $b->ruangan_id }}" data-jumlah="{{ $b->jumlah_peserta }}"
@@ -125,9 +126,22 @@
     </div>
 </div>
 
-{{-- MODAL UBAH RINCIAN --}}
+{{-- MODAL UBAH RINCIAN (semua isian) --}}
+@php
+    $ubahData = [];
+    foreach ($bookings as $b) {
+        $ubahData[$b->id] = [
+            'jenjang'  => (string) $b->jenjang,
+            'prodi'    => (string) $b->prodi,
+            'semester' => (string) $b->semester,
+            'ket'      => trim(str_replace('[IMPOR-MAPPING]', '', (string) $b->keterangan)),
+            'komp'     => array_values(array_filter((array) ($b->kompetensi_dimiliki_json ?: []), 'is_string')),
+            'poin'     => array_values((array) ($b->poin_penilaian_json ?: [])),
+        ];
+    }
+@endphp
 <div class="modal fade" id="modalUbah" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
         <form method="POST" class="modal-content border-0" style="border-radius:16px;overflow:hidden;" id="formUbah">
             @csrf
             <div class="modal-header text-white" style="background:linear-gradient(135deg,#7c1316,#5f0f12);">
@@ -136,20 +150,60 @@
             </div>
             <div class="modal-body">
                 <div class="alert py-2 small" id="ub-info" style="background:#f0f9ff;color:#075985;border:none;"></div>
-                <div class="mb-2">
-                    <label class="form-label small fw-semibold">Ruangan minggu pertama</label>
-                    <select name="ruangan_id" id="ub-ruangan" class="form-select" required>
-                        @foreach($ruangans as $r)<option value="{{ $r->id }}">{{ $r->nm_ruangan }} · kapasitas {{ (int) $r->kuota_ruangan }}</option>@endforeach
-                    </select>
-                </div>
+
+                <div class="ub-sec">Program studi</div>
                 <div class="row g-2 mb-2">
-                    <div class="col-4"><label class="form-label small fw-semibold">Jumlah</label><input type="number" name="jumlah_peserta" id="ub-jumlah" class="form-control" min="1" required></div>
-                    <div class="col-4"><label class="form-label small fw-semibold">Mulai</label><input type="date" name="tanggal_mulai" id="ub-mulai" class="form-control" required></div>
-                    <div class="col-4"><label class="form-label small fw-semibold">Selesai</label><input type="date" name="tanggal_selesai" id="ub-selesai" class="form-control" required></div>
+                    <div class="col-md-3 col-6">
+                        <label class="form-label small fw-semibold">Jenjang</label>
+                        <select name="jenjang" id="ub-jenjang" class="form-select">
+                            <option value="">—</option>
+                            @foreach($jenjangList as $j)<option value="{{ $j }}">{{ $j }}</option>@endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-3 col-6 order-md-last">
+                        <label class="form-label small fw-semibold">Semester</label>
+                        <input type="text" name="semester" id="ub-semester" class="form-control" maxlength="20" placeholder="mis. 5">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Program Studi</label>
+                        <select name="prodi" id="ub-prodi" class="form-select">
+                            <option value="">— Pilih prodi —</option>
+                            @foreach($listProdi as $gp => $items)
+                                <optgroup label="{{ $gp }}">@foreach($items as $p)<option value="{{ $p }}">{{ $p }}</option>@endforeach</optgroup>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="ub-sec">Ruangan, jumlah &amp; tanggal</div>
+                <div class="row g-2 mb-1">
+                    <div class="col-md-12">
+                        <label class="form-label small fw-semibold">Ruangan <span class="text-muted fw-normal">(dipesan untuk semua tanggal rincian)</span></label>
+                        <select name="ruangan_id" id="ub-ruangan" class="form-select" required>
+                            @foreach($ruangans as $r)<option value="{{ $r->id }}">{{ $r->nm_ruangan }} · kapasitas {{ (int) $r->kuota_ruangan }}</option>@endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-4 col-12"><label class="form-label small fw-semibold">Jumlah orang</label><input type="number" name="jumlah_peserta" id="ub-jumlah" class="form-control" min="1" required></div>
+                    <div class="col-md-4 col-6"><label class="form-label small fw-semibold">Mulai</label><input type="date" name="tanggal_mulai" id="ub-mulai" class="form-control" required></div>
+                    <div class="col-md-4 col-6"><label class="form-label small fw-semibold">Selesai</label><input type="date" name="tanggal_selesai" id="ub-selesai" class="form-control" required></div>
                 </div>
                 <div class="small text-muted mb-2" id="ub-min"></div>
-                <label class="form-label small fw-semibold">Alasan perubahan</label>
-                <textarea name="alasan" class="form-control" rows="2" placeholder="mis. rolling kampus berubah, tambah 2 mahasiswa"></textarea>
+
+                <div class="ub-sec">Kompetensi yang sudah dimiliki</div>
+                <div id="ub-komp" class="d-grid gap-1 mb-1"></div>
+                <button type="button" class="btn btn-sm btn-light border mb-2" id="ub-komp-add"><i class="bi bi-plus-lg me-1"></i>Tambah kompetensi</button>
+
+                <div class="ub-sec">Poin penilaian kampus</div>
+                <div id="ub-poin" class="d-grid gap-1 mb-1"></div>
+                <button type="button" class="btn btn-sm btn-light border mb-2" id="ub-poin-add"><i class="bi bi-plus-lg me-1"></i>Tambah poin</button>
+
+                <div class="ub-sec">Keterangan</div>
+                <textarea name="keterangan" id="ub-ket" class="form-control mb-2" rows="2" maxlength="2000" placeholder="mis. kebutuhan khusus, catatan untuk RS"></textarea>
+
+                <div id="ub-alasan-wrap">
+                    <label class="form-label small fw-semibold">Alasan perubahan</label>
+                    <textarea name="alasan" class="form-control" rows="2" maxlength="500" placeholder="mis. rolling kampus berubah, tambah 2 mahasiswa"></textarea>
+                </div>
             </div>
             <div class="modal-footer border-0">
                 <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
@@ -162,24 +216,71 @@
     .bk-grup { border:1px solid #eef2f7; border-radius:14px; overflow:hidden; }
     .bk-grup-h { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 14px; background:#fcf7f7; border-bottom:1px solid #f3e6e7; }
     .bk-grup-h b { color:#7c1316; }
+    .ub-sec { font-size:.72rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#7c1316; margin:12px 0 6px; padding-top:10px; border-top:1px dashed #eadcdd; }
+    .ub-sec:first-of-type { border-top:0; padding-top:0; margin-top:4px; }
+    .ub-item { display:flex; gap:6px; }
+    .ub-item .btn { flex:0 0 auto; }
 </style>
 <script>
-document.addEventListener('click', function (e) {
-    var b = e.target.closest('.btn-ubah'); if (!b) return;
-    var d = b.dataset, $ = function (id) { return document.getElementById(id); };
-    $('formUbah').action = d.url;
-    $('ub-label').textContent = d.label;
-    $('ub-ruangan').value = d.ruangan; $('ub-jumlah').value = d.jumlah; $('ub-jumlah').min = Math.max(1, +d.terisi || 0);
-    $('ub-mulai').value = d.mulai; $('ub-selesai').value = d.selesai;
-    if (d.gmulai) { $('ub-mulai').min = $('ub-selesai').min = d.gmulai; $('ub-mulai').max = $('ub-selesai').max = d.gselesai; }
-    $('ub-min').textContent = (+d.terisi ? 'Sudah ' + d.terisi + ' peserta terdaftar — jumlah minimal ' + d.terisi + '. ' : '')
-        + (d.gmulai ? 'Tanggal di dalam periode booking.' : '');
-    $('ub-info').innerHTML = d.status === 'approved'
-        ? '<i class="bi bi-info-circle me-1"></i>Rincian ini sudah <b>disetujui</b>. Perubahan dikirim sebagai <b>pengajuan</b> ke admin; selama menunggu, rincian lama tetap berlaku. Saat dicek, jatah lama rincian ini dilepas dulu lalu kuota ruangan dihitung ulang.'
-        : '<i class="bi bi-info-circle me-1"></i>Rincian ini masih <b>menunggu</b> persetujuan, jadi perubahan langsung disimpan.';
-    $('ub-kirim').innerHTML = d.status === 'approved' ? '<i class="bi bi-send me-1"></i>Ajukan Perubahan' : '<i class="bi bi-save me-1"></i>Simpan';
-    bootstrap.Modal.getOrCreateInstance($('modalUbah')).show();
-});
+(function () {
+    var UBAH = @json($ubahData);
+    var $ = function (id) { return document.getElementById(id); };
+
+    function setSelect(sel, val) {
+        val = val || '';
+        if (val && !Array.prototype.some.call(sel.options, function (o) { return o.value === val; })) {
+            var o = document.createElement('option'); o.value = val; o.textContent = val; sel.appendChild(o);
+        }
+        sel.value = val;
+    }
+    function hapusBtn() {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm btn-light border'; b.title = 'Hapus';
+        b.innerHTML = '<i class="bi bi-x-lg"></i>';
+        b.addEventListener('click', function () { b.parentNode.remove(); });
+        return b;
+    }
+    function input(name, val, ph, max) {
+        var i = document.createElement('input'); i.type = 'text'; i.name = name; i.className = 'form-control form-control-sm';
+        i.value = val || ''; i.placeholder = ph; i.maxLength = max; return i;
+    }
+    function tambahKomp(v) {
+        var d = document.createElement('div'); d.className = 'ub-item';
+        d.appendChild(input('kompetensi_dimiliki[]', v, 'mis. Pemasangan infus', 255)); d.appendChild(hapusBtn());
+        $('ub-komp').appendChild(d);
+    }
+    function tambahPoin(p) {
+        p = p || {};
+        var d = document.createElement('div'); d.className = 'ub-item';
+        d.appendChild(input('poin_nama[]', p.nama, 'mis. Asuhan Keperawatan', 150));
+        var k = input('poin_kategori[]', p.kategori, 'Kelompok (opsional)', 80); k.style.maxWidth = '40%'; d.appendChild(k);
+        d.appendChild(hapusBtn());
+        $('ub-poin').appendChild(d);
+    }
+    $('ub-komp-add').addEventListener('click', function () { tambahKomp(''); });
+    $('ub-poin-add').addEventListener('click', function () { tambahPoin(); });
+
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest('.btn-ubah'); if (!b) return;
+        var d = b.dataset, x = UBAH[d.id] || {};
+        $('formUbah').action = d.url;
+        $('ub-label').textContent = d.label;
+        setSelect($('ub-jenjang'), x.jenjang); setSelect($('ub-prodi'), x.prodi); $('ub-semester').value = x.semester || '';
+        $('ub-ruangan').value = d.ruangan; $('ub-jumlah').value = d.jumlah; $('ub-jumlah').min = Math.max(1, +d.terisi || 0);
+        $('ub-mulai').value = d.mulai; $('ub-selesai').value = d.selesai;
+        $('ub-ket').value = x.ket || '';
+        $('ub-komp').innerHTML = ''; (x.komp || []).forEach(tambahKomp);
+        $('ub-poin').innerHTML = ''; (x.poin || []).forEach(tambahPoin);
+        $('ub-min').textContent = (+d.terisi ? 'Sudah ' + d.terisi + ' peserta terdaftar — jumlah minimal ' + d.terisi + '. ' : '')
+            + 'Tanggal boleh digeser atau diperpanjang; periode booking ikut menyesuaikan.';
+        var acc = d.status === 'approved';
+        $('ub-alasan-wrap').style.display = acc ? '' : 'none';
+        $('ub-info').innerHTML = acc
+            ? '<i class="bi bi-info-circle me-1"></i>Rincian ini sudah <b>disetujui</b>. Perubahan dikirim sebagai <b>pengajuan</b> ke admin; selama menunggu, rincian lama tetap berlaku. Saat dicek, jatah lama rincian ini dilepas dulu lalu kuota ruangan dihitung ulang.'
+            : '<i class="bi bi-info-circle me-1"></i>Rincian ini masih <b>menunggu</b> persetujuan, jadi perubahan langsung disimpan.';
+        $('ub-kirim').innerHTML = acc ? '<i class="bi bi-send me-1"></i>Ajukan Perubahan' : '<i class="bi bi-save me-1"></i>Simpan';
+        bootstrap.Modal.getOrCreateInstance($('modalUbah')).show();
+    });
+})();
 </script>
 @php $pgPop = \App\Support\PengingatMou::untuk($mou); @endphp
 @if($pgPop && in_array($pgPop['level'], ['habis', 'segera', 'dekat']))

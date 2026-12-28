@@ -33,7 +33,14 @@
                                         <div class="mb-2 p-2" style="background:#f0f9ff;border-radius:10px;font-size:.8rem;">
                                             <div class="fw-bold mb-1" style="color:#075985;"><i class="bi bi-pencil-square me-1"></i>Pengajuan perubahan dari kampus</div>
                                             <div>Sekarang: <b>{{ $b->jumlah_peserta }} org</b> · {{ $namaRuangan }} · {{ $m->format('d/m') }}–{{ $s->format('d/m/Y') }}</div>
-                                            <div>Diajukan: <b>{{ $pj['jumlah_peserta'] }} org</b> · {{ optional($rBaru)->nm_ruangan }} · {{ \Carbon\Carbon::parse($pj['tanggal_mulai'])->format('d/m') }}–{{ \Carbon\Carbon::parse($pj['tanggal_selesai'])->format('d/m/Y') }}</div>
+                                            <div>Diajukan: @if(array_key_exists('prodi', $pj))<b>{{ trim(($pj['jenjang'] ?? '') . ' ' . ($pj['prodi'] ?? '')) ?: '-' }}</b>@if(!empty($pj['semester'])) smt {{ $pj['semester'] }}@endif · @endif<b>{{ $pj['jumlah_peserta'] }} org</b> · {{ optional($rBaru)->nm_ruangan }} · {{ \Carbon\Carbon::parse($pj['tanggal_mulai'])->format('d/m') }}–{{ \Carbon\Carbon::parse($pj['tanggal_selesai'])->format('d/m/Y') }}</div>
+                                            @php
+                                                $ubahLain = [];
+                                                if (array_key_exists('kompetensi_dimiliki_json', $pj) && json_encode($pj['kompetensi_dimiliki_json'] ?: []) !== json_encode($b->kompetensi_dimiliki_json ?: [])) $ubahLain[] = 'kompetensi dimiliki';
+                                                if (array_key_exists('poin_penilaian_json', $pj) && json_encode($pj['poin_penilaian_json'] ?: null) !== json_encode($b->poin_penilaian_json ?: null)) $ubahLain[] = 'poin penilaian';
+                                                if (array_key_exists('keterangan', $pj) && trim((string) $pj['keterangan']) !== trim((string) $b->keterangan)) $ubahLain[] = 'keterangan';
+                                            @endphp
+                                            @if($ubahLain)<div class="text-muted">Juga mengubah: {{ implode(', ', $ubahLain) }}.</div>@endif
                                             @if(!empty($pj['total_baru']))<div class="text-muted">Total booking ikut naik menjadi {{ $pj['total_baru'] }} orang.</div>@endif
                                             @if(!empty($pj['alasan']))<div class="text-muted">Alasan: {{ $pj['alasan'] }}</div>@endif
                                             <div class="text-muted">Saat disetujui, jatah lama rincian ini dilepas lalu kuota dicek ulang. Peserta terdaftar: {{ $terisi }}.</div>

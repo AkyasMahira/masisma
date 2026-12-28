@@ -190,7 +190,7 @@
                 </div>
 
                 <div class="step">
-                    <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Rincian per Prodi</b><small>Prodi, jumlah orang, tanggal, dan ruangan minggu pertama</small></div></div>
+                    <div class="step-h"><span class="step-n">{{ ++$n }}</span><div><b>Rincian per Prodi</b><small>Prodi, jumlah orang, tanggal, dan ruangan</small></div></div>
                     <div id="rcWrap">
                         @foreach($rowsOld as $ri => $ro)
                             @include('instansi._rincian_row', ['ri' => $ri, 'ro' => (array) $ro])
@@ -200,7 +200,7 @@
                     <div class="rc-sum mt-2" id="rcSum" data-sudah="{{ $gSudah }}" data-rentang='@json($gRentang)'></div>
                     <div class="hint mt-2 rot-on"><i class="bi bi-arrow-repeat me-1"></i><b>Rotasi:</b> satu rincian = satu ruangan pada satu periode (mis. 04–09 Jan · Poli Obgyn · 1 orang, 04–09 Jan · Ponek · 6 orang, 10–16 Jan · Merak · 3 orang, …). Jumlah orang pada periode yang sama tidak boleh melebihi total; ruangan dipesan sepanjang rincian.</div>
                     @unless($isAdmin)
-                        <div class="hint mt-2 rot-off"><i class="bi bi-info-circle me-1"></i>Ruangan tiap rincian dipesan untuk <b>minggu pertama</b> rincian itu saja. Rolling ruangan berikutnya diatur admin, kepala ruangan, atau mahasiswa sendiri — tidak mengubah booking.</div>
+                        <div class="hint mt-2 rot-off"><i class="bi bi-info-circle me-1"></i>Ruangan tiap rincian dipesan untuk <b>seluruh tanggal rincian</b> (semua minggu). Bila ruangan berganti tiap minggu, buat satu rincian per minggu atau pakai <b>Jadwal rotasi</b>.</div>
                     @endunless
                 </div>
 
@@ -425,13 +425,8 @@
         function fmt(s) { return parse(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }); }
         function addDay(s) { var d = parse(s); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 
-        // Booking instansi: ruangan hanya dipakai minggu pertama (7 hari) dari periode magang
-        function akhirRuangan(s, e) {
-            if (IS_ADMIN || isRotasi() || !s || !e) return e;
-            var d = parse(s); d.setDate(d.getDate() + 6);
-            var r = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-            return r < e ? r : e;
-        }
+        // Ruangan dipesan sepanjang rincian (semua minggu)
+        function akhirRuangan(s, e) { return e; }
 
         // Aturan sama dengan server: kapasitas - jumlah booking approved yang periodenya beririsan
         function hitung(rid, s, e) {
