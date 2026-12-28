@@ -16,9 +16,8 @@
     <link href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css') }}" rel="stylesheet">
 
     {{-- Choices.js CSS --}}
-    <link rel="stylesheet" href="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/choices.js/1.1.6/styles/css/choices.min.css') }}"
-        integrity="sha512-+8K1k6gM6+6a2r9oQwB+8u8Zxq2u1Jp0xFhZkq6Ykq1F0s3rVw1Z3QXw6k3Qw6s1y2z7x7Y9G6q2K1M1Q=="
-        crossorigin="anonymous" referrerpolicy="no-referrer" />
+    {{-- Sama dengan layouts.app (versi lama 1.1.6 dengan kode integrity yang salah tidak pernah termuat) --}}
+    <link rel="stylesheet" href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css') }}" />
 
     <link href="{{ asset('vendor/cdn/cdn.quilljs.com/1.3.6/quill.snow.css') }}" rel="stylesheet">
 
@@ -114,9 +113,7 @@
 
     {{-- Scripts --}}
     <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js') }}"></script>
-    <script src="{{ asset('vendor/cdn/cdnjs.cloudflare.com/ajax/libs/choices.js/1.1.6/choices.min.js') }}"
-        integrity="sha512-+kq1Zk6gM6+6a2r9oQwB+8u8Zxq2u1Jp0xFhZkq6Ykq1F0s3rVw1Z3QXw6k3Qw6s1y2z7x7Y9G6q2K1M1Q=="
-        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js') }}"></script>
     <script src="{{ asset('vendor/cdn/cdn.quilljs.com/1.3.6/quill.js') }}"></script>
     {{-- Semua dropdown panjang diberi kotak cari --}}
     <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js') }}"></script>
