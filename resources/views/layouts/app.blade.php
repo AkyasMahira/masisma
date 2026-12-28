@@ -147,6 +147,8 @@
     </style>
 
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/dropdown-cari.css') }}?v={{ @filemtime(public_path('css/dropdown-cari.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/sindikat.css') }}?v={{ @filemtime(public_path('css/sindikat.css')) }}">
 </head>
 
@@ -205,6 +207,9 @@
     <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js') }}"></script>
     <script src="{{ asset('vendor/cdn/cdn.quilljs.com/1.3.6/quill.js') }}"></script>
+    {{-- Semua dropdown panjang diberi kotak cari --}}
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js') }}"></script>
+    <script src="{{ asset('js/dropdown-cari.js') }}?v={{ @filemtime(public_path('js/dropdown-cari.js')) }}"></script>
     <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/chart.js/index.js') }}"></script>
 
     <script>

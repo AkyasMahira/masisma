@@ -68,6 +68,8 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/dropdown-cari.css') }}?v={{ @filemtime(public_path('css/dropdown-cari.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/sindikat.css') }}?v={{ @filemtime(public_path('css/sindikat.css')) }}">
 </head>
 
@@ -116,6 +118,9 @@
         integrity="sha512-+kq1Zk6gM6+6a2r9oQwB+8u8Zxq2u1Jp0xFhZkq6Ykq1F0s3rVw1Z3QXw6k3Qw6s1y2z7x7Y9G6q2K1M1Q=="
         crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="{{ asset('vendor/cdn/cdn.quilljs.com/1.3.6/quill.js') }}"></script>
+    {{-- Semua dropdown panjang diberi kotak cari --}}
+    <script src="{{ asset('vendor/cdn/fastly.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js') }}"></script>
+    <script src="{{ asset('js/dropdown-cari.js') }}?v={{ @filemtime(public_path('js/dropdown-cari.js')) }}"></script>
     
     <script>
         document.addEventListener('DOMContentLoaded', function() {

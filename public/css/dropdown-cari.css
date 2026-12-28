@@ -1,0 +1,13 @@
+/* Dropdown dengan kotak cari (public/js/dropdown-cari.js) — disamakan dengan gaya form Sindikat */
+.ts-wrapper.single .ts-control { border-radius: 10px; min-height: calc(1.5em + .9rem + 3px); cursor: pointer; }
+.ts-wrapper.single.focus .ts-control, .ts-wrapper.single.dropdown-active .ts-control { border-color: #7c1316; box-shadow: 0 0 0 .2rem rgba(124, 19, 22, .1); }
+.ts-wrapper .ts-control > input { cursor: text; }
+.ts-dropdown { border-radius: 10px; border-color: #e2e8f0; box-shadow: 0 10px 28px rgba(15, 23, 42, .14); z-index: 2000; overflow: hidden; }
+.ts-dropdown .ts-dropdown-content { max-height: 280px; }
+.ts-dropdown .option, .ts-dropdown .optgroup-header, .ts-dropdown .no-results { padding: 7px 12px; font-size: .88rem; }
+.ts-dropdown .optgroup-header { font-weight: 800; color: #7c1316; font-size: .74rem; text-transform: uppercase; letter-spacing: .3px; background: #fcf7f7; }
+.ts-dropdown .active { background: #fcf0f1; color: #7c1316; }
+.ts-dropdown .option .highlight { background: #fde68a; border-radius: 2px; }
+.ts-dropdown .no-results { color: #94a3b8; }
+.ts-wrapper.disabled .ts-control { background: #f1f5f9; opacity: .8; }
+.modal .ts-dropdown { z-index: 1065; }
