@@ -9,7 +9,7 @@ class BookingRuangan extends Model
     protected $table = 'booking_ruangans';
 
     protected $fillable = [
-        'mou_id', 'ruangan_id', 'user_id', 'jenjang', 'prodi', 'semester',
+        'mou_id', 'ruangan_id', 'stase', 'user_id', 'jenjang', 'prodi', 'semester',
         'jumlah_peserta', 'tanggal_mulai', 'tanggal_selesai', 'ruangan_selesai', 'keterangan',
         'status', 'catatan_admin', 'batas_pengisian', 'kompetensi_dimiliki_json',
         'poin_penilaian_json', 'grup_id', 'perubahan_json', 'perubahan_status', 'perubahan_catatan',

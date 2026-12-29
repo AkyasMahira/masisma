@@ -469,18 +469,154 @@ public function dispensasis()
     }
 
     /**
-     * Ruangan rolling periode ini yang belum diinput nilainya oleh karu (nama ruangan).
+     * Ruangan rolling periode ini yang belum diinput nilainya oleh karu (nama ruangan, + stase bila ada).
      * Data lama tanpa nilai per ruangan tetapi punya nilai_karu dianggap sudah lengkap.
      */
     public function ruanganBelumDinilai()
     {
-        $nilai = is_string($this->nilai_ruangan_json) ? json_decode($this->nilai_ruangan_json, true) : ($this->nilai_ruangan_json ?? []);
-        if (!is_array($nilai)) $nilai = [];
+        $nilai = $this->petaNilaiRuangan();
         if (empty($nilai) && $this->nilai_karu !== null && $this->nilai_karu !== '') return collect();
 
-        return $this->roomSequences->pluck('ruangan')->filter()->unique('id')
-            ->reject(fn ($r) => isset($nilai[$r->id]))
-            ->pluck('nm_ruangan')->values();
+        return $this->slotPenilaian()->filter(fn ($s) => $s['dari_jadwal'] && $s['nilai'] === null)
+            ->pluck('label')->values();
+    }
+
+    // --- STASE & SLOT PENILAIAN ---
+    // Nilai karu disimpan per "slot": ruangan tanpa stase -> kunci "12" (format lama),
+    // ruangan dengan stase -> kunci "12|KMB". Ruangan sama bisa dinilai lagi di stase berbeda.
+
+    /** Rapikan teks stase; kosong = null. */
+    public static function rapikanStase($v): ?string
+    {
+        $v = trim(preg_replace('/\s+/u', ' ', (string) $v));
+        return $v === '' ? null : mb_substr($v, 0, 100);
+    }
+
+    /** Kunci nilai untuk ruangan (+ stase). Tanpa stase = id ruangan saja (kompatibel data lama). */
+    public static function kunciNilai($ruanganId, $stase = null): string
+    {
+        $s = self::rapikanStase($stase);
+        return $s === null ? (string) (int) $ruanganId : (int) $ruanganId . '|' . mb_strtoupper($s);
+    }
+
+    /** Saran isian stase (datalist): contoh umum + yang pernah dipakai. */
+    public static function daftarStase(): array
+    {
+        $umum = ['KMB', 'Gadar', 'Manajemen', 'Maternitas', 'Anak', 'Jiwa', 'Komunitas', 'Gerontik', 'Keluarga'];
+        try {
+            $pakai = RoomSequence::whereNotNull('stase')->distinct()->pluck('stase')
+                ->merge(BookingRuangan::whereNotNull('stase')->distinct()->pluck('stase'))->all();
+        } catch (\Throwable $e) { $pakai = []; }
+        $hasil = [];
+        foreach (array_merge($umum, $pakai) as $v) {
+            $v = self::rapikanStase($v);
+            if ($v !== null) $hasil[mb_strtoupper($v)] ??= $v;
+        }
+        return array_values($hasil);
+    }
+
+    /** Id ruangan dari kunci nilai ("12" atau "12|KMB"). */
+    public static function ruanganDariKunci($kunci): int
+    {
+        return (int) explode('|', (string) $kunci, 2)[0];
+    }
+
+    /** Stase dari kunci nilai (null bila tanpa stase). */
+    public static function staseDariKunci($kunci): ?string
+    {
+        $p = explode('|', (string) $kunci, 2);
+        return isset($p[1]) && $p[1] !== '' ? $p[1] : null;
+    }
+
+    /** Label tampilan: "PICU · Stase KMB". */
+    public static function labelSlot(?string $namaRuangan, ?string $stase): string
+    {
+        $n = $namaRuangan ?: 'Ruangan';
+        return $stase ? $n . ' · Stase ' . $stase : $n;
+    }
+
+    public function petaNilaiRuangan(): array
+    {
+        $n = is_string($this->nilai_ruangan_json) ? json_decode($this->nilai_ruangan_json, true) : ($this->nilai_ruangan_json ?? []);
+        return is_array($n) ? $n : [];
+    }
+
+    public function petaNilaiEvaluasi(): array
+    {
+        $e = is_string($this->nilai_evaluasi) ? json_decode($this->nilai_evaluasi, true) : ($this->nilai_evaluasi ?? []);
+        return is_array($e) ? $e : [];
+    }
+
+    /**
+     * Daftar slot penilaian mahasiswa, urut tanggal: satu per (ruangan, stase) dari jadwal ruangan,
+     * ditambah kunci nilai yang tidak ada di jadwal (data lama). Tiap slot:
+     *   kunci, kunci_baca (kunci tempat nilai tersimpan; nilai lama tanpa stase dibaca untuk stase pertama
+     *   ruangan itu), ruangan_id, nama_ruangan, stase, label, mulai, selesai, nilai, evaluasi, dari_jadwal.
+     * $ruanganId: hanya slot ruangan itu (tanpa jadwal -> satu slot tanpa stase).
+     */
+    public function slotPenilaian(?int $ruanganId = null)
+    {
+        $nilai = $this->petaNilaiRuangan();
+        $eval  = $this->petaNilaiEvaluasi();
+        $ada   = fn ($k) => array_key_exists($k, $nilai) || array_key_exists($k, $eval);
+
+        $slots = [];
+        foreach ($this->roomSequences->sortBy('start_date') as $seq) {
+            if (!$seq->ruangan_id) continue;
+            $k = self::kunciNilai($seq->ruangan_id, $seq->stase);
+            if (!isset($slots[$k])) {
+                $slots[$k] = [
+                    'kunci' => $k, 'kunci_baca' => $k, 'ruangan_id' => (int) $seq->ruangan_id,
+                    'nama_ruangan' => optional($seq->ruangan)->nm_ruangan, 'stase' => self::rapikanStase($seq->stase),
+                    'mulai' => $seq->start_date, 'selesai' => $seq->end_date, 'dari_jadwal' => true,
+                ];
+            } else {
+                if ($seq->end_date > $slots[$k]['selesai']) $slots[$k]['selesai'] = $seq->end_date;
+            }
+        }
+
+        // Kunci tersimpan yang bukan slot jadwal
+        $namaRuangan = null;
+        $kunciSimpan = array_unique(array_map('strval', array_merge(array_keys($nilai), array_keys($eval))));
+        foreach ($kunciSimpan as $k) {
+            if (isset($slots[$k]) || self::ruanganDariKunci($k) <= 0) continue;
+            $rid = self::ruanganDariKunci($k);
+            if (self::staseDariKunci($k) === null) {
+                // Nilai lama tanpa stase: pakai untuk slot stase pertama ruangan itu yang belum bernilai sendiri
+                $calon = collect($slots)->first(fn ($s) => $s['ruangan_id'] === $rid && $s['kunci_baca'] === $s['kunci'] && !$ada($s['kunci']));
+                if ($calon) { $slots[$calon['kunci']]['kunci_baca'] = $k; continue; }
+            }
+            $namaRuangan ??= \App\Models\Ruangan::pluck('nm_ruangan', 'id');
+            $slots[$k] = [
+                'kunci' => $k, 'kunci_baca' => $k, 'ruangan_id' => $rid,
+                'nama_ruangan' => $namaRuangan[$rid] ?? null, 'stase' => self::staseDariKunci($k),
+                'mulai' => null, 'selesai' => null, 'dari_jadwal' => false,
+            ];
+        }
+
+        $hasil = collect($slots)->map(function ($s) use ($nilai, $eval) {
+            $v = $nilai[$s['kunci_baca']] ?? null;
+            $e = $eval[$s['kunci_baca']] ?? [];
+            $s['nilai'] = ($v === '' ? null : $v);
+            $s['evaluasi'] = is_array($e) ? $e : [];
+            $s['label'] = self::labelSlot($s['nama_ruangan'] ?: ('Ruangan #' . $s['ruangan_id']), $s['stase']);
+            return $s;
+        })->values();
+
+        if ($ruanganId !== null) {
+            $hasil = $hasil->where('ruangan_id', (int) $ruanganId)->values();
+            if ($hasil->isEmpty()) {
+                $k = (string) (int) $ruanganId;
+                $v = $nilai[$k] ?? null;
+                $hasil = collect([[
+                    'kunci' => $k, 'kunci_baca' => $k, 'ruangan_id' => (int) $ruanganId,
+                    'nama_ruangan' => null, 'stase' => null, 'mulai' => null, 'selesai' => null, 'dari_jadwal' => false,
+                    'nilai' => ($v === '' ? null : $v), 'evaluasi' => is_array($eval[$k] ?? null) ? $eval[$k] : [],
+                    'label' => 'Ruangan ini',
+                ]]);
+            }
+        }
+        return $hasil;
     }
 
     // --- HELPER ATTRIBUTES ---
@@ -522,25 +658,17 @@ public function dispensasis()
      */
     public function getNilaiKaruFinalAttribute()
     {
-        // 1. Hitung jumlah ruangan UNIK, bukan jumlah baris jadwal mingguan
-        $totalRuanganDitugaskan = $this->roomSequences->pluck('ruangan_id')->unique()->count();
-
-        // 2. Jika ada data JSON, proses perhitungan
-        if (!empty($this->nilai_ruangan_json) && is_array($this->nilai_ruangan_json)) {
-            
-            // Jumlahkan total skor yang sudah masuk
-            $totalNilai = array_sum($this->nilai_ruangan_json);
-            
-            // Tentukan angka pembagi berdasarkan RUANGAN UNIK
-            $pembagi = $totalRuanganDitugaskan > 0 ? $totalRuanganDitugaskan : count($this->nilai_ruangan_json);
-
-            // Hitung rata-rata: Total Skor / Total Ruangan Unik
+        // Pembagi = jumlah slot penilaian di jadwal (ruangan unik; ruangan dengan stase berbeda dihitung per stase)
+        $nilai = $this->petaNilaiRuangan();
+        if (!empty($nilai)) {
+            $totalNilai = array_sum(array_filter($nilai, 'is_numeric'));
+            $totalSlot = $this->slotPenilaian()->where('dari_jadwal', true)->count();
+            $pembagi = $totalSlot > 0 ? $totalSlot : count($nilai);
             return $pembagi > 0 ? round($totalNilai / $pembagi, 1) : 0;
         }
 
-        // 3. Fallback: Jika JSON kosong, gunakan nilai_karu lama yang murni angka
+        // Fallback: Jika JSON kosong, gunakan nilai_karu lama yang murni angka
         $rawNilaiKaru = $this->nilai_karu ?? 0;
-        
         return is_numeric($rawNilaiKaru) ? (float) $rawNilaiKaru : 0;
     }
     // Mendapatkan Nama Ruangan Saat Ini (Cek Rolling dulu, baru Master)

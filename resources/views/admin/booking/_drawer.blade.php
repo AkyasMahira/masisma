@@ -24,6 +24,7 @@
                                 <div class="dw-box mini-form">
                                     <div class="dw-ket mb-2">
                                         <div><i class="bi bi-calendar3 me-1 text-muted"></i>{{ $b->tanggal_mulai ? $m->format('d/m/Y') : '-' }} – {{ $b->tanggal_selesai ? $s->format('d/m/Y') : '-' }}</div>
+                                        @if($b->stase)<div class="mt-1"><i class="bi bi-bookmark-fill me-1" style="color:#7c1316;"></i>Stase <b>{{ $b->stase }}</b></div>@endif
                                         @if($ketBersih)<div class="mt-1 text-muted" style="font-size:.78rem;"><i class="bi bi-chat-left-text me-1"></i>{{ $ketBersih }}</div>@endif
                                         @if($b->status==='rejected' && $b->catatan_admin)<div class="mt-1 text-danger" style="font-size:.78rem;"><i class="bi bi-x-circle me-1"></i>{{ $b->catatan_admin }}</div>@endif
                                     </div>
@@ -38,6 +39,7 @@
                                                 $ubahLain = [];
                                                 if (array_key_exists('kompetensi_dimiliki_json', $pj) && json_encode($pj['kompetensi_dimiliki_json'] ?: []) !== json_encode($b->kompetensi_dimiliki_json ?: [])) $ubahLain[] = 'kompetensi dimiliki';
                                                 if (array_key_exists('poin_penilaian_json', $pj) && json_encode($pj['poin_penilaian_json'] ?: null) !== json_encode($b->poin_penilaian_json ?: null)) $ubahLain[] = 'poin penilaian';
+                                                if (array_key_exists('stase', $pj) && (string) $pj['stase'] !== (string) $b->stase) $ubahLain[] = 'stase → ' . ($pj['stase'] ?: 'tanpa stase');
                                                 if (array_key_exists('keterangan', $pj) && trim((string) $pj['keterangan']) !== trim((string) $b->keterangan)) $ubahLain[] = 'keterangan';
                                             @endphp
                                             @if($ubahLain)<div class="text-muted">Juga mengubah: {{ implode(', ', $ubahLain) }}.</div>@endif

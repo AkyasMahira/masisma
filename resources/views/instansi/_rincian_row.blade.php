@@ -12,6 +12,7 @@
         <option value="">— Pilih ruangan —</option>
         @foreach($ruangans as $r)<option value="{{ $r->id }}" {{ (string) ($ro['ruangan_id'] ?? '') === (string) $r->id ? 'selected' : '' }}>{{ $r->nm_ruangan }} · kap. {{ (int) $r->kuota_ruangan }}</option>@endforeach
     </select>
+    <input type="text" name="rincian[{{ $ri }}][stase]" class="form-control rc-stase" maxlength="100" list="daftarStaseBooking" value="{{ $ro['stase'] ?? '' }}" placeholder="Stase (opsional)" aria-label="Stase (opsional)" title="Stase, mis. KMB / Gadar / Manajemen. Kosongkan bila tanpa stase.">
     <div class="rc-jml">
         <input type="number" name="rincian[{{ $ri }}][jumlah_peserta]" class="form-control rc-jumlah" min="1" value="{{ $ro['jumlah_peserta'] ?? 1 }}" required aria-label="Jumlah orang">
         <span>orang</span>

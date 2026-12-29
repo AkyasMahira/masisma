@@ -40,13 +40,19 @@ class EvaluasiRuangan
         Mahasiswa::whereNotNull('nilai_evaluasi')->select(['id', 'nilai_evaluasi'])->chunkById(200, function ($list) use ($ruanganId, $lama, $baru, &$n) {
             foreach ($list as $m) {
                 $e = self::evaluasi($m);
-                $r = $e[$ruanganId] ?? null;
-                if (!is_array($r) || !array_key_exists($lama, $r)) continue;
-                // Nama baru sudah bernilai (mis. dua indikator bertukar nama): jangan buang nilai lama
-                if (array_key_exists($baru, $r) && $r[$baru] !== null && $r[$baru] !== '') continue;
-                $r[$baru] = $r[$lama];
-                unset($r[$lama]);
-                $e[$ruanganId] = $r;
+                $berubah = false;
+                // Kunci "12" atau "12|STASE": semua slot milik ruangan ini
+                foreach ($e as $kunci => $r) {
+                    if (Mahasiswa::ruanganDariKunci($kunci) !== $ruanganId) continue;
+                    if (!is_array($r) || !array_key_exists($lama, $r)) continue;
+                    // Nama baru sudah bernilai (mis. dua indikator bertukar nama): jangan buang nilai lama
+                    if (array_key_exists($baru, $r) && $r[$baru] !== null && $r[$baru] !== '') continue;
+                    $r[$baru] = $r[$lama];
+                    unset($r[$lama]);
+                    $e[$kunci] = $r;
+                    $berubah = true;
+                }
+                if (!$berubah) continue;
                 $m->nilai_evaluasi = $e;
                 $m->saveQuietly();
                 $n++;
@@ -110,11 +116,12 @@ class EvaluasiRuangan
                 if ($m->pakaiPoinKampus()) continue; // format penilaian kampus: jangan dicampur indikator ruangan
                 $e = self::evaluasi($m);
                 $berubah = false;
-                foreach ($e as $rid => $r) {
+                foreach ($e as $kunci => $r) {
+                    $rid = Mahasiswa::ruanganDariKunci($kunci);
                     if (!is_array($r) || !isset($indPerRuangan[$rid])) continue;
                     $baru = self::selaraskan($r, $indPerRuangan[$rid]);
                     if ($baru !== $r) {
-                        $e[$rid] = $baru;
+                        $e[$kunci] = $baru;
                         $berubah = true;
                         $rincian[$rid] = ($rincian[$rid] ?? 0) + 1;
                     }

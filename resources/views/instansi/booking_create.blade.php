@@ -297,6 +297,7 @@
     </div>
 </div>
 
+<datalist id="daftarStaseBooking">@foreach(\App\Models\Mahasiswa::daftarStase() as $st)<option value="{{ $st }}">@endforeach</datalist>
 <template id="rcTpl">@include('instansi._rincian_row', ['ri' => '__I__', 'ro' => []])</template>
 <template id="prTpl">@include('instansi._rincian_periode', ['rows' => []])</template>
 <style>
@@ -315,10 +316,11 @@
     .pr-prodi { margin:8px 0 0; font-size:.8rem; }
     .pr-prodi summary { cursor:pointer; color:#64748b; font-weight:700; font-size:.76rem; }
     .pr-rooms { margin:10px 0 8px; border-left:3px solid #fbe4e6; padding-left:12px; }
-    .rc-row { display:grid; grid-template-columns:28px minmax(0,1fr) 120px 32px; gap:8px; align-items:center; padding:5px 6px; border-radius:10px; transition:.12s; }
+    .rc-row { display:grid; grid-template-columns:28px minmax(0,1fr) 130px 120px 32px; gap:8px; align-items:center; padding:5px 6px; border-radius:10px; transition:.12s; }
     .rc-row + .rc-row { margin-top:4px; }
     .rc-row.aktif { background:#fdf5f5; }
     .rc-no { font-weight:800; color:#94a3b8; font-size:.74rem; text-align:right; }
+    .rc-stase { font-size:.8rem; }
     .rc-jml { display:flex; align-items:center; gap:5px; }
     .rc-jml span { font-size:.74rem; color:#64748b; }
     .rc-badge { grid-column:2 / -1; justify-self:start; font-size:.68rem; font-weight:700; border-radius:20px; padding:2px 9px; }
@@ -327,7 +329,7 @@
     .rc-del { border:1px solid #e5e7eb; background:#fff; color:#94a3b8; border-radius:9px; width:30px; height:30px; }
     .rc-del:hover { color:#dc2626; border-color:#fca5a5; }
     .pr-addroom { padding:4px 10px; font-size:.75rem; }
-    @media (max-width:576px) { .rc-row { grid-template-columns:22px minmax(0,1fr) 96px 30px; } .pr-tgl .form-control { max-width:none; } }
+    @media (max-width:576px) { .rc-row { grid-template-columns:22px minmax(0,1fr) 96px 30px; } .rc-stase { grid-column:2 / 4; grid-row:2; } .pr-tgl .form-control { max-width:none; } }
     .rc-sum { font-size:.8rem; font-weight:600; }
     .rc-sum .ok { color:#15803d; } .rc-sum .warn { color:#b45309; } .rc-sum .bad { color:#b91c1c; }
 </style>

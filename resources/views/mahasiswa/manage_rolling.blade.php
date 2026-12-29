@@ -212,6 +212,7 @@
 
     {{-- HIDDEN INPUTS --}}
     <div id="hiddenInputsArea"></div>
+    <datalist id="daftarStase">@foreach(\App\Models\Mahasiswa::daftarStase() as $st)<option value="{{ $st }}">@endforeach</datalist>
 </form>
 
 <script>
@@ -239,7 +240,7 @@
 
     function addPeriod() {
         const newIndex = periodsData.length;
-        const newObj = { ruangan_id: '', start_date: '', end_date: '' };
+        const newObj = { ruangan_id: '', stase: '', start_date: '', end_date: '' };
         periodsData.push(newObj);
         renderPeriodCard(newIndex, newObj);
     }
@@ -270,12 +271,17 @@
                             ${roomOptions}
                         </select>
                     </div>
-                    <div class="col-6 col-md-4">
+                    <div class="col-12 col-md-2">
+                        <label class="form-label-sm">Stase <span class="text-muted fw-normal">(opsional)</span></label>
+                        <input type="text" class="form-control-modern w-100" id="stase-${index}" list="daftarStase" maxlength="100"
+                               placeholder="mis. KMB" value="${escAttr(data.stase || '')}" onchange="updateData(${index}, 'stase', this.value)">
+                    </div>
+                    <div class="col-6 col-md-3">
                         <label class="form-label-sm">Tanggal Mulai</label>
                         <input type="date" class="form-control-modern w-100" id="start-${index}" 
                                value="${data.start_date || ''}" onchange="updateData(${index}, 'start_date', this.value)">
                     </div>
-                    <div class="col-6 col-md-4">
+                    <div class="col-6 col-md-3">
                         <label class="form-label-sm">Tanggal Selesai</label>
                         <input type="date" class="form-control-modern w-100" id="end-${index}" 
                                value="${data.end_date || ''}" onchange="updateData(${index}, 'end_date', this.value)">
@@ -466,6 +472,7 @@
                 const roomId = document.getElementById(`room-${idx}`).value;
                 const start = document.getElementById(`start-${idx}`).value;
                 const end = document.getElementById(`end-${idx}`).value;
+                const stase = (document.getElementById(`stase-${idx}`)?.value || '').trim();
 
                 if (!roomId || !start || !end) {
                     Swal.fire('Gagal', `Periode #${idx+1} belum lengkap!`, 'error');
@@ -474,6 +481,7 @@
 
                 hiddenArea.innerHTML += `
                     <input type="hidden" name="sequences[${seqCounter}][ruangan_id]" value="${roomId}">
+                    <input type="hidden" name="sequences[${seqCounter}][stase]" value="${escAttr(stase)}">
                     <input type="hidden" name="sequences[${seqCounter}][start_date]" value="${start}">
                     <input type="hidden" name="sequences[${seqCounter}][end_date]" value="${end}">
                 `;

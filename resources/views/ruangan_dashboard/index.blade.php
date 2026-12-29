@@ -98,9 +98,8 @@
         $mhsBelumDinilai = 0;
 
         foreach($mahasiswas as $m) {
-            $nilaiJson = is_string($m->nilai_ruangan_json) ? json_decode($m->nilai_ruangan_json, true) : ($m->nilai_ruangan_json ?? []);
-            
-            if(!isset($nilaiJson[$ruangan->id])) $mhsBelumDinilai++;
+            $slotM = $m->slot_nilai ?? $m->slotPenilaian($ruangan->id);
+            if($slotM->contains(fn ($s) => $s['nilai'] === null)) $mhsBelumDinilai++;
             if($m->status_badge == 'Masuk' || $m->status_badge == 'Selesai') $mhsAktifHariIni++;
             if($m->status_badge == 'Belum Hadir') $mhsAlphaHariIni++;
         }
@@ -281,36 +280,32 @@
                         </td>
 
                         <td class="align-middle">
-                            @php 
-                                // Decode JSON
-                                $nilaiJson = is_string($mhs->nilai_ruangan_json) ? json_decode($mhs->nilai_ruangan_json, true) : ($mhs->nilai_ruangan_json ?? []);
-                                $nilaiRuanganIni = $nilaiJson[$ruangan->id] ?? null; 
+                            @php
+                                $slotIni = $mhs->slot_nilai ?? $mhs->slotPenilaian($ruangan->id);
+                                $pakaiStase = $slotIni->contains(fn ($s) => $s['stase']);
                             @endphp
 
                             <div class="nilai-box mb-2">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="small fw-bold text-dark"><i class="bi bi-pencil-square me-1" style="color:var(--primary-maroon);"></i> Nilai Ruangan Ini:</span>
-                                    <!--<form action="{{ route('kepala_ruangan.simpan_nilai', $mhs->id) }}" method="POST" class="m-0">-->
-                                    <!--    @csrf-->
-                                    <!--    <input type="number" -->
-                                    <!--           name="nilai_karu" -->
-                                    <!--           placeholder="Nilai"-->
-                                    <!--           value="{{ $nilaiRuanganIni }}" -->
-                                    <!--           class="form-control form-control-sm input-nilai {{ $nilaiRuanganIni !== null ? 'has-value' : '' }}" -->
-                                    <!--           onchange="this.form.submit()"-->
-                                    <!--           min="0" max="100">-->
-                                    <!--</form>-->
-                                    <button type="button" class="btn btn-sm w-100 fw-bold {{ $nilaiRuanganIni !== null ? 'btn-success' : 'btn-outline-primary' }}" data-bs-toggle="modal" data-bs-target="#evaluasiModal-{{ $mhs->id }}">
-    @if($nilaiRuanganIni !== null)
-        <i class="bi bi-check2-circle me-1"></i> Nilai: {{ $nilaiRuanganIni }} (Edit)
-    @else
-        <i class="bi bi-pencil-square me-1"></i> Beri Penilaian
-    @endif
-</button>
-                                </div>
-                                @if($nilaiRuanganIni === null)
-                                    <div class="text-end mt-1"><small class="text-danger fw-bold" style="font-size: 0.65rem;">*Wajib Diisi</small></div>
-                                @endif
+                                <span class="small fw-bold text-dark d-block mb-1"><i class="bi bi-pencil-square me-1" style="color:var(--primary-maroon);"></i> Nilai Ruangan Ini{{ $pakaiStase ? ' (per stase)' : '' }}:</span>
+                                @foreach($slotIni as $iSlot => $slot)
+                                    @php $nilaiSlot = $slot['nilai']; @endphp
+                                    @if($pakaiStase)
+                                        <div class="small text-muted mt-1" style="font-size:.72rem;">
+                                            <i class="bi bi-bookmark-fill me-1" style="color:var(--primary-maroon);"></i><b>{{ $slot['stase'] ? 'Stase ' . $slot['stase'] : 'Tanpa stase' }}</b>
+                                            @if($slot['mulai']) · {{ \Carbon\Carbon::parse($slot['mulai'])->isoFormat('D MMM') }}–{{ \Carbon\Carbon::parse($slot['selesai'])->isoFormat('D MMM') }} @endif
+                                        </div>
+                                    @endif
+                                    <button type="button" class="btn btn-sm w-100 fw-bold {{ $nilaiSlot !== null ? 'btn-success' : 'btn-outline-primary' }} {{ $pakaiStase ? 'mb-1' : '' }}" data-bs-toggle="modal" data-bs-target="#evaluasiModal-{{ $mhs->id }}-{{ $iSlot }}">
+                                        @if($nilaiSlot !== null)
+                                            <i class="bi bi-check2-circle me-1"></i> Nilai: {{ $nilaiSlot }} (Edit)
+                                        @else
+                                            <i class="bi bi-pencil-square me-1"></i> Beri Penilaian
+                                        @endif
+                                    </button>
+                                    @if($nilaiSlot === null && !$pakaiStase)
+                                        <div class="text-end mt-1"><small class="text-danger fw-bold" style="font-size: 0.65rem;">*Wajib Diisi</small></div>
+                                    @endif
+                                @endforeach
                             </div>
 
                             @php
@@ -328,22 +323,14 @@
                             <div class="mt-2">
                                 <span class="d-block text-muted fw-bold mb-1" style="font-size: 0.7rem; text-transform:uppercase;">Histori Ruangan Lain:</span>
                                 @php
-                                    $ruanganLain = collect();
-                                    
-                                    // Ambil list ruangan unik yang pernah disinggahi mhs ini (selain ruangan sekarang)
-                                    if($mhs->roomSequences) {
-                                        foreach($mhs->roomSequences as $seq) {
-                                            if($seq->ruangan && $seq->ruangan_id != $ruangan->id) {
-                                                $ruanganLain->put($seq->ruangan_id, $seq->ruangan->nm_ruangan);
-                                            }
-                                        }
-                                    }
+                                    // Slot penilaian ruangan lain (ruangan + stase bila ada)
+                                    $ruanganLain = $mhs->slotPenilaian()->filter(fn ($s) => $s['ruangan_id'] != $ruangan->id);
                                 @endphp
 
                                 @if($ruanganLain->isNotEmpty())
                                     <ul class="histori-list list-unstyled mb-0">
-                                        @foreach($ruanganLain as $r_id => $r_nama)
-                                            @php $nilaiLain = $nilaiJson[$r_id] ?? null; @endphp
+                                        @foreach($ruanganLain as $slotLain)
+                                            @php $r_nama = $slotLain['label']; $nilaiLain = $slotLain['nilai']; @endphp
                                             <li class="d-flex justify-content-between align-items-center px-2 py-2" style="font-size: 0.75rem;">
                                                 <span class="text-secondary text-truncate pe-2" style="max-width: 150px;" title="{{ $r_nama }}"><i class="bi bi-door-open me-1"></i>{{ $r_nama }}</span>
                                                 @if($nilaiLain !== null)
@@ -394,7 +381,9 @@
 </div>
 
 @foreach($mahasiswas as $mhs)
+@foreach(($mhs->slot_nilai ?? $mhs->slotPenilaian($ruangan->id)) as $iSlot => $slot)
 @include('ruangan_dashboard.partials.modal_evaluasi')
+@endforeach
 <div class="modal fade" id="detailModal-{{ $mhs->id }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">

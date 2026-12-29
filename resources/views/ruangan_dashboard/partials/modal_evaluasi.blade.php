@@ -1,16 +1,11 @@
-{{-- Modal input/edit evaluasi nilai mahasiswa oleh Karu. Butuh: $mhs, $ruangan, $indikators. --}}
-<div class="modal fade" id="evaluasiModal-{{ $mhs->id }}" tabindex="-1" aria-hidden="true">
+{{-- Modal input/edit evaluasi nilai mahasiswa oleh Karu. Butuh: $mhs, $ruangan, $indikators, $slot, $iSlot (slot ruangan+stase). --}}
+<div class="modal fade" id="evaluasiModal-{{ $mhs->id }}-{{ $iSlot }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
             @php 
-                // Ambil data evaluasi JSON yang sudah ada (jika sedang mode edit)
-                $evalJson = is_string($mhs->nilai_evaluasi) ? json_decode($mhs->nilai_evaluasi, true) : ($mhs->nilai_evaluasi ?? []);
-                $evalRuanganIni = $evalJson[$ruangan->id] ?? [];
-                if (!is_array($evalRuanganIni)) $evalRuanganIni = [];
-                
-                // Ambil nilai utama untuk sertifikat
-                $nilaiJson = is_string($mhs->nilai_ruangan_json) ? json_decode($mhs->nilai_ruangan_json, true) : ($mhs->nilai_ruangan_json ?? []);
-                $nilaiRuanganIni = $nilaiJson[$ruangan->id] ?? null;
+                // Data evaluasi slot ini (ruangan + stase); nilai akhir untuk sertifikat
+                $evalRuanganIni = $slot['evaluasi'] ?? [];
+                $nilaiRuanganIni = $slot['nilai'] ?? null;
             @endphp
 
             <div class="modal-header text-white" style="background-color: var(--primary-maroon);">
@@ -24,9 +19,16 @@
                 </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
+            @if(!empty($slot['stase']))
+            <div class="px-4 py-2 small fw-bold" style="background:#fcf0f1;color:#7c1316;">
+                <i class="bi bi-bookmark-fill me-1"></i>Stase {{ $slot['stase'] }}
+                @if($slot['mulai']) <span class="fw-normal text-muted">· {{ \Carbon\Carbon::parse($slot['mulai'])->isoFormat('D MMM Y') }} – {{ \Carbon\Carbon::parse($slot['selesai'])->isoFormat('D MMM Y') }}</span> @endif
+            </div>
+            @endif
             
             <form action="{{ route('kepala_ruangan.simpan_nilai', $mhs->id) }}" method="POST">
                 @csrf
+                <input type="hidden" name="slot" value="{{ $slot['kunci'] }}">
                 <div class="modal-body p-4 bg-light" style="max-height:62vh; overflow-y:auto;">
                     <!-- 1. Nilai Akhir (Sertifikat) - OTOMATIS rata-rata indikator -->
                     <div class="card border-0 shadow-sm mb-4 border-start border-4 border-primary">

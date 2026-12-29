@@ -32,7 +32,7 @@ class LaporanPenilaianController extends Controller
         $start     = $request->get('start');
         $end       = $request->get('end');
 
-        $q = Mahasiswa::with('mou');
+        $q = Mahasiswa::with('mou', 'roomSequences');
         if ($search !== '') $q->where('nm_mahasiswa', 'like', "%{$search}%");
         if ($prodi) $q->where('prodi', $prodi);
         if ($instansi) {
@@ -64,10 +64,15 @@ class LaporanPenilaianController extends Controller
             if (!is_array($nilaiJson)) $nilaiJson = [];
             if (!is_array($evalJson)) $evalJson = [];
 
-            foreach ($nilaiJson as $rid => $nilaiAkhir) {
-                if ($ruanganId && (int) $rid !== (int) $ruanganId) continue;
+            // Tulisan stase asli dari jadwal (kunci menyimpan huruf kapital)
+            $staseAsli = $m->roomSequences->filter(fn ($sq) => $sq->stase)->mapWithKeys(fn ($sq) => [$sq->kunci_nilai => $sq->stase])->all();
+            foreach ($nilaiJson as $kunci => $nilaiAkhir) {
+                // Kunci "12" (tanpa stase) atau "12|KMB" (ruangan + stase)
+                $rid = Mahasiswa::ruanganDariKunci($kunci);
+                $stase = Mahasiswa::staseDariKunci($kunci);
+                if ($ruanganId && $rid !== (int) $ruanganId) continue;
 
-                $eval = $evalJson[$rid] ?? [];
+                $eval = $evalJson[$kunci] ?? [];
                 if (!is_array($eval)) $eval = [];
 
                 $perInd = [];
@@ -89,7 +94,7 @@ class LaporanPenilaianController extends Controller
                     'mhs'        => $m,
                     'instansi'   => $m->mou->nama_universitas ?? ($m->univ_asal ?: '-'),
                     'periode'    => optional($m->tanggal_mulai)->format('d/m/Y') . ' - ' . optional($m->tanggal_berakhir)->format('d/m/Y'),
-                    'ruangan'    => $ruanganMap[$rid] ?? ('Ruang #' . $rid),
+                    'ruangan'    => Mahasiswa::labelSlot($ruanganMap[$rid] ?? ('Ruang #' . $rid), $staseAsli[$kunci] ?? $stase),
                     'nilai'      => $nilaiAkhir,
                     'indikator'  => $perInd,
                     'catatan'    => $eval['catatan'] ?? '',

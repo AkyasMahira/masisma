@@ -159,7 +159,8 @@ class RoomSequenceController extends Controller
         }
 
         // Simpan
-        RoomSequence::create($request->all());
+        // Stase hanya diatur admin
+        RoomSequence::create(auth()->user()->role === 'admin' ? $request->all() : $request->except('stase'));
         
         // Update status active room di tabel Mahasiswa
         $roomSyncService->syncRooms();
@@ -238,7 +239,9 @@ class RoomSequenceController extends Controller
         }
 
         $lama = $sequence->replicate();
-        $sequence->update($request->only('ruangan_id', 'start_date', 'end_date'));
+        $sequence->update(auth()->user()->role === 'admin'
+            ? $request->only('ruangan_id', 'stase', 'start_date', 'end_date')
+            : $request->only('ruangan_id', 'start_date', 'end_date'));
         \App\Models\ShiftSchedule::bersihkanSetelahUbahPeriode($lama, $sequence);
         $roomSyncService->syncRooms();
 

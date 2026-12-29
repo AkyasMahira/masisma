@@ -91,20 +91,17 @@
                         {{-- Nilai per ruangan + rincian indikator --}}
                         <div class="ins-box">
                             <h6><i class="bi bi-door-open"></i> Nilai per Ruangan</h6>
-                            @php
-                                $nr = is_array($m->nilai_ruangan_json) ? $m->nilai_ruangan_json : [];
-                                $ev = is_array($m->nilai_evaluasi) ? $m->nilai_evaluasi : (is_string($m->nilai_evaluasi) ? (json_decode($m->nilai_evaluasi, true) ?: []) : []);
-                                $ridSemua = collect(array_keys($nr))->merge(array_keys($ev))->merge($m->roomSequences->pluck('ruangan_id'))->filter(fn ($r) => is_numeric($r))->unique();
-                            @endphp
-                            @forelse($ridSemua as $rid)
+                            @forelse($m->slotPenilaian() as $slot)
                                 @php
-                                    $er = is_array($ev[$rid] ?? null) ? $ev[$rid] : [];
+                                    // Per ruangan, atau per ruangan + stase bila jadwalnya ber-stase
+                                    $er = $slot['evaluasi'];
                                     $rinci = collect($er)->except('catatan')->filter(fn ($v) => is_scalar($v) && $v !== '');
+                                    $adaN = is_numeric($slot['nilai']);
                                 @endphp
                                 <div class="mb-2 pb-2" style="border-bottom:1px dashed #eef2f6;">
                                     <div class="d-flex justify-content-between align-items-center">
-                                        <span class="fw-semibold small">{{ $namaRuangan[$rid] ?? 'Ruangan #' . $rid }}</span>
-                                        <span class="ins-nilai {{ isset($nr[$rid]) && is_numeric($nr[$rid]) ? '' : 'kosong' }}" style="height:26px;min-width:42px;font-size:.85rem;">{{ isset($nr[$rid]) && is_numeric($nr[$rid]) ? $nr[$rid] : '–' }}</span>
+                                        <span class="fw-semibold small">{{ $namaRuangan[$slot['ruangan_id']] ?? 'Ruangan #' . $slot['ruangan_id'] }}@if($slot['stase']) <span class="badge rounded-pill" style="background:#fcf0f1;color:#7c1316;font-size:.66rem;">Stase {{ $slot['stase'] }}</span>@endif</span>
+                                        <span class="ins-nilai {{ $adaN ? '' : 'kosong' }}" style="height:26px;min-width:42px;font-size:.85rem;">{{ $adaN ? $slot['nilai'] : '–' }}</span>
                                     </div>
                                     @foreach($rinci as $k => $v)
                                         <div class="ins-kv" style="padding:3px 0 3px 8px;font-size:.76rem;"><span>{{ $k }}</span><b>{{ $v }}</b></div>

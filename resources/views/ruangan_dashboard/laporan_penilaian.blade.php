@@ -106,6 +106,7 @@
                     <tr>
                         <td class="ps-3 text-muted">{{ $i + 1 }}</td>
                         <td class="fw-semibold">{{ $r['mhs']->nm_mahasiswa }}
+                            @if(!empty($r['stase']))<br><span class="badge rounded-pill fw-semibold" style="background:#fcf0f1;color:#7c1316;font-size:.64rem;"><i class="bi bi-bookmark-fill me-1"></i>Stase {{ $r['stase'] }}</span>@endif
                             @if($r['mhs']->pakaiPoinKampus())<br><span class="badge rounded-pill fw-semibold" style="background:#e0f2fe;color:#075985;font-size:.64rem;" title="Dinilai dengan poin dari kampus (tidak dapat diubah)"><i class="bi bi-mortarboard-fill me-1"></i>Indikator kampus</span>@endif
                         </td>
                         <td class="small">{{ $r['mhs']->prodi ?: '-' }}</td>
@@ -128,7 +129,7 @@
                         </td>
                         <td class="small text-muted" style="max-width:220px;">{{ $r['catatan'] ?: '-' }}</td>
                         <td class="text-center pe-3">
-                            <button type="button" class="btn btn-sm btn-edit-nilai {{ $r['nilai'] !== null ? 'btn-outline-success' : 'btn-outline-primary' }}" data-form="{{ route('kepala_ruangan.mahasiswa.form_nilai', $r['mhs']->id) }}">
+                            <button type="button" class="btn btn-sm btn-edit-nilai {{ $r['nilai'] !== null ? 'btn-outline-success' : 'btn-outline-primary' }}" data-form="{{ route('kepala_ruangan.mahasiswa.form_nilai', ['id' => $r['mhs']->id, 'slot' => $r['slot'] ?? null]) }}">
                                 <i class="bi {{ $r['nilai'] !== null ? 'bi-pencil-square' : 'bi-plus-circle' }} me-1"></i>{{ $r['nilai'] !== null ? 'Edit Nilai' : 'Beri Nilai' }}
                             </button>
                         </td>
@@ -138,7 +139,7 @@
             </table>
         </div>
     </div>
-    <div class="small text-muted mt-2">{{ count($rows) }} mahasiswa. Nilai Akhir = rata-rata indikator (yang masuk sertifikat).</div>
+    <div class="small text-muted mt-2">{{ count($rows) }} baris penilaian (mahasiswa dengan stase berbeda di ruangan ini tampil per stase). Nilai Akhir = rata-rata indikator (yang masuk sertifikat).</div>
     @else
         <div class="empty-state">
             <i class="bi bi-inbox fs-1 d-block mb-2"></i>

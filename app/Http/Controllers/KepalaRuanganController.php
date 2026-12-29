@@ -286,11 +286,12 @@ class KepalaRuanganController extends Controller
         // 1. Analisis & Tempelkan Status Prioritas ke Tiap Mahasiswa
         $processedData->transform(function($mhs) use ($ruangan) {
             // A. Cek Status Penilaian di Ruangan Ini
-            $nilaiJson = $mhs->nilai_ruangan_json ?? [];
-            if (is_string($nilaiJson)) {
-                $nilaiJson = json_decode($nilaiJson, true) ?? [];
-            }
-            $mhs->is_graded_here = array_key_exists($ruangan->id, $nilaiJson) && $nilaiJson[$ruangan->id] !== null;
+            // Slot = ruangan ini (+ stase). Dianggap sudah dinilai bila semua slot yang sudah dimulai bernilai.
+            $mhs->slot_nilai = $mhs->slotPenilaian($ruangan->id);
+            $hariIni = now()->toDateString();
+            $slotJalan = $mhs->slot_nilai->filter(fn ($s) => !$s['mulai'] || substr((string) $s['mulai'], 0, 10) <= $hariIni);
+            if ($slotJalan->isEmpty()) $slotJalan = $mhs->slot_nilai;
+            $mhs->is_graded_here = $slotJalan->every(fn ($s) => $s['nilai'] !== null);
 
             // B. Cek Status Aktif Magang
             $endDate = $mhs->tanggal_berakhir ? \Carbon\Carbon::parse($mhs->tanggal_berakhir)->startOfDay() : now()->startOfDay();
@@ -448,7 +449,11 @@ class KepalaRuanganController extends Controller
             || $mhs->shiftSchedules()->where('ruangan_id', $ruangan->id)->exists();
         abort_unless($boleh, 403, 'Mahasiswa ini tidak memiliki riwayat magang di ruangan Anda.');
         $indikators = $this->indikatorRuangan($ruangan->id);
-        return view('ruangan_dashboard.partials.modal_evaluasi', compact('mhs', 'ruangan', 'indikators'));
+        $slots = $mhs->slotPenilaian($ruangan->id);
+        $iSlot = $slots->search(fn ($s) => $s['kunci'] === (string) request('slot', ''));
+        $iSlot = $iSlot === false ? 0 : (int) $iSlot;
+        $slot = $slots[$iSlot] ?? $slots->first();
+        return view('ruangan_dashboard.partials.modal_evaluasi', compact('mhs', 'ruangan', 'indikators', 'slot', 'iSlot'));
     }
 
     /** Kembalikan indikator ruangan ke standar Tim Diklat. */
@@ -524,10 +529,9 @@ class KepalaRuanganController extends Controller
 
         $rows = [];
         foreach ($list as $m) {
-            $evalJson  = is_string($m->nilai_evaluasi) ? json_decode($m->nilai_evaluasi, true) : ($m->nilai_evaluasi ?? []);
-            $nilaiJson = is_string($m->nilai_ruangan_json) ? json_decode($m->nilai_ruangan_json, true) : ($m->nilai_ruangan_json ?? []);
-            $eval = $evalJson[$ruangan->id] ?? [];
-            if (!is_array($eval)) $eval = [];
+          // Satu baris per slot penilaian ruangan ini (ruangan + stase bila ada)
+          foreach ($m->slotPenilaian($ruangan->id) as $slot) {
+            $eval = $slot['evaluasi'];
 
             $perInd = [];
             foreach ($indikators as $ind) $perInd[$ind->nama] = $eval[$ind->nama] ?? '';
@@ -546,11 +550,16 @@ class KepalaRuanganController extends Controller
             $rows[] = [
                 'mhs'       => $m,
                 'instansi'  => $m->mou->nama_universitas ?? ($m->univ_asal ?: '-'),
-                'periode'   => optional($m->tanggal_mulai)->format('d/m/Y') . ' - ' . optional($m->tanggal_berakhir)->format('d/m/Y'),
-                'nilai'     => $nilaiJson[$ruangan->id] ?? null,
+                'periode'   => $slot['stase'] && $slot['mulai']
+                    ? Carbon::parse($slot['mulai'])->format('d/m/Y') . ' - ' . Carbon::parse($slot['selesai'])->format('d/m/Y') . ' (Stase ' . $slot['stase'] . ')'
+                    : optional($m->tanggal_mulai)->format('d/m/Y') . ' - ' . optional($m->tanggal_berakhir)->format('d/m/Y') . ($slot['stase'] ? ' (Stase ' . $slot['stase'] . ')' : ''),
+                'nilai'     => $slot['nilai'],
                 'indikator' => $perInd,
                 'catatan'   => $eval['catatan'] ?? '',
+                'slot'      => $slot['kunci'],
+                'stase'     => $slot['stase'],
             ];
+          }
         }
 
         // Kolom tambahan: indikator di data evaluasi yang bukan indikator ruangan (poin penilaian kampus)
@@ -813,16 +822,20 @@ class KepalaRuanganController extends Controller
             return abort(403, 'Akses Ditolak. Mahasiswa ini tidak memiliki riwayat magang di ruangan Anda.');
         }
 
-        // 4. Siapkan Array JSON Lama
-        // Format nilai akhir (untuk sertifikat)
-        $nilaiJson = is_string($mahasiswa->nilai_ruangan_json) 
-            ? json_decode($mahasiswa->nilai_ruangan_json, true) 
-            : ($mahasiswa->nilai_ruangan_json ?? []);
-            
-        // Format nilai evaluasi detail (untuk analitik admin)
-        $evaluasiJson = is_string($mahasiswa->nilai_evaluasi) 
-            ? json_decode($mahasiswa->nilai_evaluasi, true) 
-            : ($mahasiswa->nilai_evaluasi ?? []);
+        // 4. Slot penilaian: ruangan ini (+ stase bila jadwalnya ber-stase). Default slot pertama.
+        $slots = $mahasiswa->slotPenilaian($ruangan->id);
+        $minta = (string) $request->input('slot', '');
+        $slot = $minta !== '' ? $slots->firstWhere('kunci', $minta) : $slots->first();
+        if (!$slot) {
+            // Slot bukan milik ruangan ini / jadwal berubah: jangan sampai menimpa nilai stase lain
+            return back()->with('error', 'Stase yang dinilai tidak ditemukan di jadwal ruangan ini. Muat ulang halaman lalu coba lagi.');
+        }
+        $kunci = $slot['kunci'];
+        $kunciLama = $slot['kunci_baca'];   // nilai lama tanpa stase dipindah ke kunci stase saat disimpan
+
+        $nilaiJson = $mahasiswa->petaNilaiRuangan();     // nilai akhir (untuk sertifikat)
+        $evaluasiJson = $mahasiswa->petaNilaiEvaluasi(); // nilai detail per indikator
+        if ($kunciLama !== $kunci) { unset($nilaiJson[$kunciLama], $evaluasiJson[$kunciLama]); }
 
         // 5. Hitung nilai akhir = RATA-RATA semua indikator yang diisi
         $evalInput  = $request->input('evaluasi', []);
@@ -843,18 +856,18 @@ class KepalaRuanganController extends Controller
 
         if (empty($numeric)) {
             // Tidak ada nilai terisi -> hapus evaluasi ruangan ini
-            unset($nilaiJson[$ruangan->id]);
-            unset($evaluasiJson[$ruangan->id]);
-            $pesan = 'Evaluasi ruangan ini dihapus (tidak ada nilai terisi).';
+            unset($nilaiJson[$kunci]);
+            unset($evaluasiJson[$kunci]);
+            $pesan = 'Evaluasi ' . ($slot['stase'] ? 'stase ' . $slot['stase'] : 'ruangan ini') . ' dihapus (tidak ada nilai terisi).';
         } else {
             $rata = round(array_sum($numeric) / count($numeric), 1);
-            $nilaiJson[$ruangan->id] = $rata; // nilai akhir untuk sertifikat (rata-rata)
+            $nilaiJson[$kunci] = $rata; // nilai akhir untuk sertifikat (rata-rata)
 
             $simpanEval = $numeric; // { nama: nilai }
             if ($catatan !== null && $catatan !== '') $simpanEval['catatan'] = $catatan;
-            $evaluasiJson[$ruangan->id] = $simpanEval;
+            $evaluasiJson[$kunci] = $simpanEval;
 
-            $pesan = 'Evaluasi disimpan. Nilai akhir (rata-rata) = ' . $rata . '.';
+            $pesan = 'Evaluasi' . ($slot['stase'] ? ' stase ' . $slot['stase'] : '') . ' disimpan. Nilai akhir (rata-rata) = ' . $rata . '.';
         }
 
         // 6. Simpan Kembali ke Database

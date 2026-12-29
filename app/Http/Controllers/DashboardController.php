@@ -220,7 +220,7 @@ public function evaluasiInstitusi(Request $request)
         $filterProdi = $request->input('prodi');
         $sortMahasiswa = $request->input('sort_mhs', 'asc');
 
-        $query = \App\Models\Mahasiswa::with('mou')->whereNotNull('nilai_evaluasi');
+        $query = \App\Models\Mahasiswa::with('mou', 'roomSequences')->whereNotNull('nilai_evaluasi');
 
         if ($search) {
             $query->where('nm_mahasiswa', 'like', "%{$search}%");
@@ -319,7 +319,10 @@ public function evaluasiInstitusi(Request $request)
                     $mhs_sum_sikap += $rata_sikap_ruang;
                     $mhs_sum_keahlian += $rata_keahlian_ruang;
 
-                    $nama_ruangan = $ruanganMap[$ruangan_id] ?? "Ruang ID {$ruangan_id}";
+                    // Kunci "12" atau "12|KMB" (ruangan + stase)
+                    $ridAsli = \App\Models\Mahasiswa::ruanganDariKunci($ruangan_id);
+                    $staseAsli = optional($mhs->roomSequences->first(fn ($sq) => $sq->stase && $sq->kunci_nilai === (string) $ruangan_id))->stase;
+                    $nama_ruangan = \App\Models\Mahasiswa::labelSlot($ruanganMap[$ridAsli] ?? "Ruang ID {$ridAsli}", $staseAsli ?? \App\Models\Mahasiswa::staseDariKunci($ruangan_id));
                     
                     // Simpan ke rincian untuk ditampilkan di tabel collapse
                     $rincian_ruangan[] = [

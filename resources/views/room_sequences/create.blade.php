@@ -100,6 +100,15 @@
                             @endif
                         </div>
 
+                        @if(auth()->user()->role === 'admin')
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Stase <span class="text-muted fw-normal small">(opsional — mis. KMB, Gadar, Manajemen)</span></label>
+                            <input type="text" name="stase" class="form-control" maxlength="100" list="daftarStase" value="{{ old('stase') }}" placeholder="Kosongkan bila tanpa stase">
+                            <div class="form-text">Ruangan yang sama dengan stase berbeda dinilai terpisah oleh kepala ruangan.</div>
+                            <datalist id="daftarStase">@foreach(\App\Models\Mahasiswa::daftarStase() as $st)<option value="{{ $st }}">@endforeach</datalist>
+                        </div>
+                        @endif
+
                         {{-- INPUT TANGGAL --}}
                         <div class="row">
                             <div class="col-md-6 mb-4">

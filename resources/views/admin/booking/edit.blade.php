@@ -94,6 +94,12 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="mb-3">
+                    <label class="form-label">Stase <span class="text-muted fw-normal small">(opsional — mis. KMB, Gadar, Manajemen)</span></label>
+                    <input type="text" name="stase" class="form-control" maxlength="100" list="daftarStaseAdm" value="{{ old('stase', $booking->stase) }}" placeholder="Kosongkan bila tanpa stase">
+                    <datalist id="daftarStaseAdm">@foreach(\App\Models\Mahasiswa::daftarStase() as $st)<option value="{{ $st }}">@endforeach</datalist>
+                    <div class="form-text">Ikut ke jadwal ruangan mahasiswa dari rincian ini. Ruangan sama dengan stase berbeda dinilai terpisah oleh kepala ruangan.</div>
+                </div>
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label class="form-label">Tanggal Mulai <span class="text-danger">*</span></label>

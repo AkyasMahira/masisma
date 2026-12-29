@@ -75,7 +75,7 @@
                                 @foreach($k['items'] as $b)
                                 <tr>
                                     <td class="fw-semibold small">{{ trim(($b->jenjang ? $b->jenjang . ' ' : '') . ($b->prodi ?: '')) ?: '-' }}</td>
-                                    <td class="small">{{ optional($b->ruangan)->nm_ruangan ?? '-' }}</td>
+                                    <td class="small">{{ optional($b->ruangan)->nm_ruangan ?? '-' }}@if($b->stase)<div><span class="pill" style="background:#fcf0f1;color:#7c1316;">Stase {{ $b->stase }}</span></div>@endif</td>
                                     <td class="text-center">{{ $b->jumlah_peserta }}</td>
                                     <td class="small text-nowrap">{{ optional($b->tanggal_mulai)->format('d/m/Y') }} - {{ optional($b->tanggal_selesai)->format('d/m/Y') }}</td>
                                     <td class="text-center">
@@ -134,6 +134,7 @@
             'jenjang'  => (string) $b->jenjang,
             'prodi'    => (string) $b->prodi,
             'semester' => (string) $b->semester,
+            'stase'    => (string) $b->stase,
             'ket'      => trim(str_replace('[IMPOR-MAPPING]', '', (string) $b->keterangan)),
             'komp'     => array_values(array_filter((array) ($b->kompetensi_dimiliki_json ?: []), 'is_string')),
             'poin'     => array_values((array) ($b->poin_penilaian_json ?: [])),
@@ -177,11 +178,16 @@
 
                 <div class="ub-sec">Ruangan, jumlah &amp; tanggal</div>
                 <div class="row g-2 mb-1">
-                    <div class="col-md-12">
+                    <div class="col-md-8">
                         <label class="form-label small fw-semibold">Ruangan <span class="text-muted fw-normal">(dipesan untuk semua tanggal rincian)</span></label>
                         <select name="ruangan_id" id="ub-ruangan" class="form-select" required>
                             @foreach($ruangans as $r)<option value="{{ $r->id }}">{{ $r->nm_ruangan }} · kapasitas {{ (int) $r->kuota_ruangan }}</option>@endforeach
                         </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Stase <span class="text-muted fw-normal">(opsional)</span></label>
+                        <input type="text" name="stase" id="ub-stase" class="form-control" maxlength="100" list="daftarStaseUbah" placeholder="mis. KMB">
+                        <datalist id="daftarStaseUbah">@foreach(\App\Models\Mahasiswa::daftarStase() as $st)<option value="{{ $st }}">@endforeach</datalist>
                     </div>
                     <div class="col-md-4 col-12"><label class="form-label small fw-semibold">Jumlah orang</label><input type="number" name="jumlah_peserta" id="ub-jumlah" class="form-control" min="1" required></div>
                     <div class="col-md-4 col-6"><label class="form-label small fw-semibold">Mulai</label><input type="date" name="tanggal_mulai" id="ub-mulai" class="form-control" required></div>
@@ -264,7 +270,7 @@
         var d = b.dataset, x = UBAH[d.id] || {};
         $('formUbah').action = d.url;
         $('ub-label').textContent = d.label;
-        setSelect($('ub-jenjang'), x.jenjang); setSelect($('ub-prodi'), x.prodi); $('ub-semester').value = x.semester || '';
+        setSelect($('ub-jenjang'), x.jenjang); setSelect($('ub-prodi'), x.prodi); $('ub-semester').value = x.semester || ''; $('ub-stase').value = x.stase || '';
         $('ub-ruangan').value = d.ruangan; $('ub-jumlah').value = d.jumlah; $('ub-jumlah').min = Math.max(1, +d.terisi || 0);
         $('ub-mulai').value = d.mulai; $('ub-selesai').value = d.selesai;
         $('ub-ket').value = x.ket || '';

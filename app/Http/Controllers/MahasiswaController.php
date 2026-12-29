@@ -247,6 +247,7 @@ class MahasiswaController extends Controller
         // Validasi
         $request->validate([
             'sequences.*.ruangan_id' => 'required|exists:ruangans,id',
+            'sequences.*.stase'      => 'nullable|string|max:100',
             'sequences.*.start_date' => 'required|date',
             'sequences.*.end_date'   => 'required|date|after_or_equal:sequences.*.start_date',
             'shifts.*.tanggal'       => 'required|date',
@@ -267,6 +268,7 @@ class MahasiswaController extends Controller
             foreach ((array) $request->input('sequences', []) as $seq) {
                 $periodeBaru[] = $mahasiswa->roomSequences()->create([
                     'ruangan_id' => $seq['ruangan_id'],
+                    'stase'      => $seq['stase'] ?? null,
                     'start_date' => $seq['start_date'],
                     'end_date'   => $seq['end_date'],
                 ]);
@@ -913,6 +915,7 @@ private function storeSingleMahasiswa(Request $request)
             RoomSequence::create([
                 'mahasiswa_id' => $mhsBaru->id,
                 'ruangan_id'   => $bookingDipilih->ruangan_id,
+                'stase'        => $bookingDipilih->stase,
                 'start_date'   => $bookingDipilih->tanggal_mulai,
                 'end_date'     => $bookingDipilih->akhir_ruangan,
             ]);
@@ -1398,18 +1401,26 @@ private function storeSingleMahasiswa(Request $request)
 
         $mahasiswa = Mahasiswa::findOrFail($id);
         
-        // Parsing JSON lama
-        $nilaiJson = is_string($mahasiswa->nilai_ruangan_json) 
-            ? json_decode($mahasiswa->nilai_ruangan_json, true) 
-            : ($mahasiswa->nilai_ruangan_json ?? []);
+        // ruangan_id berisi kunci slot: "12" atau "12|KMB" (ruangan + stase)
+        $kunci = (string) $request->ruangan_id;
+        $slot = $mahasiswa->slotPenilaian()->firstWhere('kunci', $kunci);
+        $kunciLama = $slot['kunci_baca'] ?? $kunci;
+        $nilaiJson = $mahasiswa->petaNilaiRuangan();
+        if ($kunciLama !== $kunci && array_key_exists($kunciLama, $nilaiJson)) {
+            // Nilai lama tanpa stase dipindah ke kunci stase
+            $nilaiJson[$kunci] = $nilaiJson[$kunciLama];
+            unset($nilaiJson[$kunciLama]);
+            $ev = $mahasiswa->petaNilaiEvaluasi();
+            if (array_key_exists($kunciLama, $ev)) { $ev[$kunci] = $ev[$kunciLama]; unset($ev[$kunciLama]); $mahasiswa->nilai_evaluasi = $ev ?: null; }
+        }
 
         // Cek apakah ini aksi RESET
         if ($request->has('reset_nilai') && $request->reset_nilai == '1') {
-            unset($nilaiJson[$request->ruangan_id]);
+            unset($nilaiJson[$kunci]);
             $pesan = 'Nilai berhasil di-reset. Mahasiswa kini muncul kembali di dashboard ruangan.';
         } else {
             // Aksi SIMPAN / EDIT
-            $nilaiJson[$request->ruangan_id] = $request->nilai;
+            $nilaiJson[$kunci] = $request->nilai;
             $pesan = 'Nilai ruangan berhasil diperbarui.';
         }
 

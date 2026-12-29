@@ -400,23 +400,25 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($mahasiswa->roomSequences->unique('ruangan_id') as $seq)
+                            @forelse($mahasiswa->slotPenilaian()->where('dari_jadwal', true) as $slot)
                                 @php
-                                    $rId = $seq->ruangan_id;
-                                    $adaNilai = array_key_exists($rId, $nilaiRuangan);
-                                    $nilai = $nilaiRuangan[$rId] ?? null;
+                                    // Satu baris per ruangan, atau per ruangan + stase bila jadwalnya ber-stase
+                                    $rId = $slot['kunci'];
+                                    $nilai = $slot['nilai'];
+                                    $adaNilai = $nilai !== null;
                                 @endphp
                                 <tr>
                                     <td>
                                         <!-- FIX: Menggunakan nm_ruangan (Sesuai Kolom Database) -->
-                                        <div class="fw-bolder text-dark fs-6">{{ $seq->ruangan->nm_ruangan ?? 'Ruangan Terhapus' }}</div>
+                                        <div class="fw-bolder text-dark fs-6">{{ $slot['nama_ruangan'] ?? 'Ruangan Terhapus' }}</div>
+                                        @if($slot['stase'])<span class="badge rounded-pill" style="background:#fcf0f1;color:#7c1316;">Stase {{ $slot['stase'] }}</span>@endif
                                     </td>
                                     <td>
                                         <div class="d-flex align-items-center text-muted small fw-medium">
                                             <i class="bi bi-calendar-event me-2 text-secondary"></i>
                                             <div>
-                                                {{ \Carbon\Carbon::parse($seq->start_date)->format('d M Y') }} <br>
-                                                <span class="text-primary opacity-75">s/d {{ \Carbon\Carbon::parse($seq->end_date)->format('d M Y') }}</span>
+                                                {{ \Carbon\Carbon::parse($slot['mulai'])->format('d M Y') }} <br>
+                                                <span class="text-primary opacity-75">s/d {{ \Carbon\Carbon::parse($slot['selesai'])->format('d M Y') }}</span>
                                             </div>
                                         </div>
                                     </td>

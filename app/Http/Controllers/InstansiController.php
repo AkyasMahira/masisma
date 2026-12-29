@@ -176,6 +176,7 @@ class InstansiController extends Controller
             'rincian.*.jenjang'         => 'nullable|string|max:20',
             'rincian.*.prodi'           => 'nullable|string|max:255',
             'rincian.*.semester'        => 'nullable|string|max:20',
+            'rincian.*.stase'           => 'nullable|string|max:100',
             'rincian.*.jumlah_peserta'  => 'required|integer|min:1',
             'rincian.*.tanggal_mulai'   => 'required|date',
             'rincian.*.tanggal_selesai' => 'required|date',
@@ -243,6 +244,7 @@ class InstansiController extends Controller
                 'jenjang'         => $r['jenjang'] ?? null,
                 'prodi'           => $r['prodi'] ?? null,
                 'semester'        => $r['semester'] ?? null,
+                'stase'           => Mahasiswa::rapikanStase($r['stase'] ?? null),
                 'jumlah_peserta'  => $jml,
                 'tanggal_mulai'   => $mulai,
                 'tanggal_selesai' => $selesai,
@@ -325,6 +327,7 @@ class InstansiController extends Controller
             'jenjang'         => 'nullable|string|max:20',
             'prodi'           => 'nullable|string|max:255',
             'semester'        => 'nullable|string|max:20',
+            'stase'           => 'nullable|string|max:100',
             'keterangan'      => 'nullable|string|max:2000',
             'kompetensi_dimiliki'   => 'nullable|array|max:40',
             'kompetensi_dimiliki.*' => 'nullable|string|max:255',
@@ -424,7 +427,8 @@ class InstansiController extends Controller
             'ruangan_selesai' => null,
         ];
         // Isian lain: ikut diubah bila dikirim (pengajuan lama yang tidak memuatnya = tetap)
-        foreach (['jenjang', 'prodi', 'semester', 'keterangan', 'kompetensi_dimiliki_json', 'poin_penilaian_json'] as $k) {
+        if (array_key_exists('stase', $data)) $data['stase'] = Mahasiswa::rapikanStase($data['stase']);
+        foreach (['jenjang', 'prodi', 'semester', 'stase', 'keterangan', 'kompetensi_dimiliki_json', 'poin_penilaian_json'] as $k) {
             if (array_key_exists($k, $data)) {
                 $v = $data[$k];
                 $baru[$k] = is_string($v) ? (trim($v) === '' ? null : trim($v)) : ($v ?: null);
@@ -441,7 +445,10 @@ class InstansiController extends Controller
         DB::transaction(function () use ($booking, $cek, $tambahan) {
             $poinBerubah = array_key_exists('poin_penilaian_json', $cek['data'])
                 && json_encode($cek['data']['poin_penilaian_json']) !== json_encode($booking->poin_penilaian_json ?: null);
+            $staseBerubah = array_key_exists('stase', $cek['data']) && $cek['data']['stase'] !== $booking->stase;
+            $lama = ['ruangan_id' => $booking->ruangan_id, 'mulai' => $booking->tanggal_mulai?->toDateString()];
             $booking->update($cek['data'] + $tambahan);
+            if ($staseBerubah) $this->sinkronStase($booking, $lama['ruangan_id'], $lama['mulai']);
             if ($booking->grup) {
                 $g = $booking->grup;
                 $upd = [];
@@ -452,6 +459,23 @@ class InstansiController extends Controller
             }
             if ($poinBerubah) $this->sinkronPoinPenilaian($booking);
         });
+    }
+
+    /**
+     * Stase rincian berubah: jadwal ruangan mahasiswa dari rincian ini (ruangan & tanggal mulai sama) ikut diganti.
+     * Nilai yang sudah diinput karu tidak dipindah (tetap di kunci lama, tampil sebagai nilai tersimpan).
+     */
+    private function sinkronStase(BookingRuangan $booking, $ruanganLama, ?string $mulaiLama): void
+    {
+        if (!$mulaiLama) return;
+        $mhsIds = \App\Models\BookingPeserta::whereNotNull('mahasiswa_id')
+            ->where(function ($q) use ($booking) {
+                $q->where('booking_ruangan_id', $booking->id)->orWhereJsonContains('rotasi_json', (int) $booking->id);
+            })->pluck('mahasiswa_id');
+        if ($mhsIds->isEmpty()) return;
+        \App\Models\RoomSequence::whereIn('mahasiswa_id', $mhsIds)
+            ->where('ruangan_id', $ruanganLama)->whereDate('start_date', $mulaiLama)
+            ->update(['stase' => $booking->stase]);
     }
 
     /* ======================= ABSENSI HARIAN ======================= */
@@ -677,12 +701,8 @@ class InstansiController extends Controller
         $baris = [];
         $kolomInd = [];
         foreach ($list as $m) {
-            $nr = is_array($m->nilai_ruangan_json) ? $m->nilai_ruangan_json : [];
-            $ev = $m->nilai_evaluasi;
-            if (is_string($ev)) $ev = json_decode($ev, true);
-            $ev = is_array($ev) ? $ev : [];
-            $rids = collect(array_keys($nr))->merge(array_keys($ev))->merge($m->roomSequences->pluck('ruangan_id'))
-                ->filter(fn ($r) => is_numeric($r))->unique()->values();
+            // Slot penilaian: per ruangan, atau per ruangan + stase bila jadwalnya ber-stase
+            $rids = $m->slotPenilaian();
             $o = $ori->get($m->id);
             $umum = [
                 'nama' => $m->nm_mahasiswa, 'prodi' => $m->prodi,
@@ -694,8 +714,8 @@ class InstansiController extends Controller
                 'pre' => $o->pre_test_score ?? '', 'post' => $o->post_test_score ?? '',
             ];
             if ($rids->isEmpty()) { $baris[] = $umum + ['ruangan' => '', 'nilai' => '', 'ind' => [], 'catatan' => '']; continue; }
-            foreach ($rids as $rid) {
-                $er = is_array($ev[$rid] ?? null) ? $ev[$rid] : [];
+            foreach ($rids as $slot) {
+                $er = $slot['evaluasi'];
                 $ind = [];
                 foreach ($er as $k => $v) {
                     if ($k === 'catatan' || !is_scalar($v) || $v === '') continue;
@@ -703,8 +723,8 @@ class InstansiController extends Controller
                     $kolomInd[$k] = true;
                 }
                 $baris[] = $umum + [
-                    'ruangan' => $namaRuangan[$rid] ?? ('Ruangan #' . $rid),
-                    'nilai' => isset($nr[$rid]) && is_numeric($nr[$rid]) ? $nr[$rid] : '',
+                    'ruangan' => \App\Models\Mahasiswa::labelSlot($namaRuangan[$slot['ruangan_id']] ?? ('Ruangan #' . $slot['ruangan_id']), $slot['stase']),
+                    'nilai' => is_numeric($slot['nilai']) ? $slot['nilai'] : '',
                     'ind' => $ind,
                     'catatan' => is_string($er['catatan'] ?? null) ? $er['catatan'] : '',
                 ];
@@ -1218,6 +1238,7 @@ class InstansiController extends Controller
             'batas_pengisian' => 'nullable|date',
             'keterangan'      => 'nullable|string',
             'catatan_admin'   => 'nullable|string',
+            'stase'           => 'nullable|string|max:100',
             'poin_nama'       => 'nullable|array|max:40',
             'poin_nama.*'     => 'nullable|string|max:150',
             'poin_kategori'   => 'nullable|array',
@@ -1269,7 +1290,16 @@ class InstansiController extends Controller
         unset($data['abaikan_kuota']);
 
         $data['batas_pengisian'] = $data['batas_pengisian'] ?? null;
+        $staseBerubah = false; $lamaRuangan = $booking->ruangan_id; $lamaMulai = $booking->tanggal_mulai?->toDateString();
+        if ($request->has('stase')) {
+            $data['stase'] = Mahasiswa::rapikanStase($data['stase'] ?? null);
+            $staseBerubah = $data['stase'] !== $booking->stase;
+        } else {
+            unset($data['stase']);
+        }
         $booking->update($data);
+        // Stase ikut ke jadwal ruangan mahasiswa dari rincian ini
+        if ($staseBerubah) $this->sinkronStase($booking, $lamaRuangan, $lamaMulai);
 
         // Poin penilaian kampus ikut ke mahasiswa yang sudah dibuat dari booking ini
         $this->sinkronPoinPenilaian($booking);
@@ -1623,6 +1653,7 @@ class InstansiController extends Controller
                     \App\Models\RoomSequence::create([
                         'mahasiswa_id' => $mahasiswa->id,
                         'ruangan_id'   => $r->ruangan_id,
+                        'stase'        => $r->stase,
                         'start_date'   => $r->tanggal_mulai,
                         'end_date'     => $r->tanggal_selesai,
                     ]);
@@ -1631,6 +1662,7 @@ class InstansiController extends Controller
                 \App\Models\RoomSequence::create([
                     'mahasiswa_id' => $mahasiswa->id,
                     'ruangan_id'   => $booking->ruangan_id,
+                    'stase'        => $booking->stase,
                     'start_date'   => $booking->tanggal_mulai,
                     'end_date'     => $booking->akhir_ruangan,   // booking instansi: minggu pertama saja
                 ]);
