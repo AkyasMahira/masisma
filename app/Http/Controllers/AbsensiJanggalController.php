@@ -194,7 +194,8 @@ class AbsensiJanggalController extends Controller
         $utama = $periode->last();
 
         // Hitungan titik memakai SEMUA absen akun ini (bukan hanya rentang) supaya titik lama tetap dikenali
-        $semua = Absensi::whereIn('mahasiswa_id', $periode->pluck('id'))->whereNotNull('latitude')->orderBy('created_at')->get();
+        $seluruh = Absensi::whereIn('mahasiswa_id', $periode->pluck('id'))->orderBy('created_at')->get();
+        $semua = $seluruh->whereNotNull('latitude')->values();
         $hitung = []; $hari = [];
         foreach ($semua as $a) {
             $k = $a->latitude . ',' . $a->longitude;
@@ -246,6 +247,11 @@ class AbsensiJanggalController extends Controller
         $riwayatRuangan = collect($penempatan)->flatten(1)->sortBy('mulai')->values();
         $titik = collect($titik)->sortByDesc('n')->values();
 
+        // Riwayat absen per hari sesi (termasuk absen tanpa GPS / dispensasi) untuk rincian saat baris diklik
+        $harian = $seluruh->filter(function ($a) use ($dari, $sampai) {
+            return (!$dari || $a->created_at >= $dari) && (!$sampai || $a->created_at <= $sampai);
+        })->groupBy(function ($a) { return $a->mahasiswa_id . '|' . ($a->jam_masuk ?: $a->created_at)->toDateString(); });
+
         $nPalsu = $absen->where('lokasi_status', 'palsu')->count();
         $ringkas = [
             'total' => $absen->count(),
@@ -262,6 +268,12 @@ class AbsensiJanggalController extends Controller
             'persen' => $absen->count() > 0 ? round($nPalsu / $absen->count() * 100) : 0,
         ];
         $ringkas['tingkat'] = self::tingkat($ringkas['palsu'], $ringkas['total'], $ringkas['palsu'] + $ringkas['berulang']);
+
+        // Mode ringkas: potongan HTML untuk baris yang dibuka di halaman rekap (tanpa perbandingan antar-mahasiswa)
+        if ($request->boolean('ringkas')) {
+            $terakhir = $absen->whereIn('lokasi_status', ['palsu', 'berulang', 'luar'])->sortByDesc('created_at')->take(8)->values();
+            return view('absensi._janggal_ringkas', compact('user', 'utama', 'ringkas', 'titik', 'perRuangan', 'terakhir', 'dari', 'sampai', 'batas'));
+        }
 
         // --- Kemiripan dengan mahasiswa lain ---
         $lain = $this->ringkasanPerAkun($dari, $sampai)->filter(function ($b) { return $b->palsu > 0; })->values();
@@ -290,6 +302,6 @@ class AbsensiJanggalController extends Controller
             : collect();
 
         return view('absensi.janggal_laporan', compact('user', 'periode', 'utama', 'absen', 'titik', 'ringkas',
-            'lain', 'peringkat', 'titikBersama', 'perangkatBersama', 'dari', 'sampai', 'batas', 'perRuangan', 'riwayatRuangan'));
+            'lain', 'peringkat', 'titikBersama', 'perangkatBersama', 'dari', 'sampai', 'batas', 'perRuangan', 'riwayatRuangan', 'harian'));
     }
 }
