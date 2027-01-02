@@ -43,6 +43,8 @@ class InfoDispenAbsen
     public static function tandai($rows): void
     {
         $rows = $rows instanceof Collection ? $rows : collect($rows);
+        // baris lama tanpa created_at & jam_masuk tidak bisa dicocokkan tanggalnya
+        $rows = $rows->filter(function ($a) { return $a->jam_masuk || $a->created_at; });
         if ($rows->isEmpty()) return;
 
         // 1. Absen pulang asli yang pasangannya absen masuk dari dispen (mis. masuk sementara dispen terlambat)

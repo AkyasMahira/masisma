@@ -197,7 +197,7 @@ class AbsensiJanggalController extends Controller
         $utama = $periode->last();
 
         // Hitungan titik memakai SEMUA absen akun ini (bukan hanya rentang) supaya titik lama tetap dikenali
-        $seluruh = Absensi::whereIn('mahasiswa_id', $periode->pluck('id'))->orderBy('created_at')->get();
+        $seluruh = Absensi::whereIn('mahasiswa_id', $periode->pluck('id'))->whereNotNull('created_at')->orderBy('created_at')->get();
         \App\Support\InfoDispenAbsen::tandai($seluruh);
         $semua = $seluruh->whereNotNull('latitude')->reject(function ($a) { return str_starts_with((string) $a->keterangan, 'Dispen'); })->values();
         $hitung = []; $hari = [];

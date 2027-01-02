@@ -252,8 +252,9 @@
                             </td>
                             <td>
                                 <div class="d-flex flex-column">
-                                    <span class="fw-bold text-dark">{{ $a->created_at->format('H:i') }} WIB</span>
-                                    <small class="text-muted" style="font-size: 0.75rem;">{{ $a->created_at->format('d M Y') }}</small>
+                                    @php $waktuA = $a->created_at ?? $a->jam_keluar ?? $a->jam_masuk; @endphp
+                                    <span class="fw-bold text-dark">{{ $waktuA ? $waktuA->format('H:i') . ' WIB' : '-' }}</span>
+                                    <small class="text-muted" style="font-size: 0.75rem;">{{ $waktuA ? $waktuA->format('d M Y') : 'waktu tidak tercatat' }}</small>
                                 </div>
                             </td>
                             <td>
@@ -306,7 +307,7 @@
                             <td class="text-center">@include('partials.foto_wajah_absen', ['a' => $a])</td>
                             <td class="text-center no-export">
                                 <form method="POST" action="{{ route('absensi.hapus', $a->id) }}" class="d-inline"
-                                      data-pesan="{{ 'Hapus absen ' . ($a->type === 'masuk' ? 'MASUK' : 'PULANG') . ' ' . ($a->mahasiswa->nm_mahasiswa ?? '') . ' (' . $a->created_at->format('d M Y H:i') . ')?' . ($a->type === 'masuk' ? ' Absen pulang pasangannya juga ikut terhapus.' : ' Mahasiswa akan tercatat belum absen pulang.') }}" onsubmit="return confirm(this.dataset.pesan)">
+                                      data-pesan="{{ 'Hapus absen ' . ($a->type === 'masuk' ? 'MASUK' : 'PULANG') . ' ' . ($a->mahasiswa->nm_mahasiswa ?? '') . ' (' . ($waktuA ? $waktuA->format('d M Y H:i') : '-') . ')?' . ($a->type === 'masuk' ? ' Absen pulang pasangannya juga ikut terhapus.' : ' Mahasiswa akan tercatat belum absen pulang.') }}" onsubmit="return confirm(this.dataset.pesan)">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus absen"><i class="bi bi-trash"></i></button>
