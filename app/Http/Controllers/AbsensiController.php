@@ -69,17 +69,22 @@ class AbsensiController extends Controller
        return ['shift' => $shift, 'room_id' => $seq->ruangan->id, 'start' => $t['start'], 'end' => $t['end']];
    }
 
-   /** Ada dispensasi terlambat hari ini yang masih menunggu ACC & belum ada absen masuk hari ini. */
+   /**
+    * Dispensasi terlambat hari ini (menunggu ACC atau sudah disetujui) dan belum ada absen masuk hari ini.
+    * Mengembalikan dispensasinya (yang terbaru), atau null. Dispensasi yang disetujui sebelum shift dimulai
+    * tidak lagi membuat absen masuk di masa depan, jadi masuknya dibuat di sini saat mahasiswa menekan tombol.
+    */
    private function dispenTerlambatPending(Mahasiswa $mahasiswa, Carbon $now)
    {
        $today = $now->toDateString();
-       $pending = Dispensasi::where('mahasiswa_id', $mahasiswa->id)
-           ->where('kategori', 'terlambat')->where('status', 'pending')
+       $dispen = Dispensasi::where('mahasiswa_id', $mahasiswa->id)
+           ->where('kategori', 'terlambat')->whereIn('status', ['pending', 'approved'])
            ->whereDate('tanggal_mulai', '<=', $today)->whereDate('tanggal_selesai', '>=', $today)
-           ->exists();
-       if (!$pending) return false;
-       return !Absensi::where('mahasiswa_id', $mahasiswa->id)->where('type', 'masuk')
+           ->orderByDesc('id')->first();
+       if (!$dispen) return null;
+       $adaMasuk = Absensi::where('mahasiswa_id', $mahasiswa->id)->where('type', 'masuk')
            ->whereDate('created_at', $today)->exists();
+       return $adaMasuk ? null : $dispen;
    }
 
    /**
@@ -100,13 +105,14 @@ class AbsensiController extends Controller
    {
        $j = $this->jadwalMasukSementara($mahasiswa, $now);
        if (!$j) return null;
+       $disetujui = optional($this->dispenTerlambatPending($mahasiswa, $now))->status === 'approved';
 
        // Dibuat dari tombol absen (GPS, perangkat & area RSUD sudah divalidasi): simpan titik GPS-nya
        return Absensi::create([
            'mahasiswa_id' => $mahasiswa->id,
            'jam_masuk' => $j['start'],
            'type' => 'masuk',
-           'keterangan' => 'Dispen Terlambat (Pending)',
+           'keterangan' => $disetujui ? 'Dispen Disetujui (Shift ' . $j['shift'] . ')' : 'Dispen Terlambat (Pending)',
            'latitude' => $request?->input('lat'),
            'longitude' => $request?->input('lng'),
            'location_accuracy' => $request?->input('acc'),
@@ -242,7 +248,8 @@ class AbsensiController extends Controller
                 ->whereDate('tanggal_selesai', '>=', $today)->first();
 
             // Ambil absen terbaru
-            $lastAbsen = Absensi::where('mahasiswa_id', $mahasiswa->id)->latest()->first();
+            // id ikut diurutkan: masuk sementara dispen & pulangnya bisa tercatat pada detik yang sama
+            $lastAbsen = Absensi::where('mahasiswa_id', $mahasiswa->id)->orderByDesc('created_at')->orderByDesc('id')->first();
 
             if ($lastAbsen && $lastAbsen->type === 'masuk') {
                 // Sesi masuk yang belum checkout -> hangus bila sudah ganti hari / lewat window.
@@ -257,6 +264,7 @@ class AbsensiController extends Controller
 
             // Dispensasi terlambat menunggu ACC -> tombol dipakai untuk absen pulang
             $data['dispenPending'] = !$data['absenHariIni'] && $this->jadwalMasukSementara($mahasiswa, $now) !== null;
+            $data['dispenDisetujui'] = $data['dispenPending'] && optional($this->dispenTerlambatPending($mahasiswa, $now))->status === 'approved';
 
             // Load Riwayat
             // Riwayat sejak awal magang (dibatasi 400 baris); selfie hanya tampil bila yang membuka berhak melihat
@@ -378,7 +386,8 @@ if ($akurasi <= self::AKURASI_CURIGA && $this->titikGpsPernahDipakai($mahasiswa,
         }
         $now = Carbon::now();
         $today = $now->toDateString();
-     $lastAbsen = Absensi::where('mahasiswa_id', $mahasiswa->id)->latest()->first();
+     // id ikut diurutkan: masuk sementara dispen & pulangnya bisa tercatat pada detik yang sama
+     $lastAbsen = Absensi::where('mahasiswa_id', $mahasiswa->id)->orderByDesc('created_at')->orderByDesc('id')->first();
 
 $isCheckout = false;
 if ($lastAbsen && $lastAbsen->type === 'masuk') {
@@ -404,6 +413,10 @@ if (!$isCheckout) {
         // =====================================================================
         // SKENARIO KELUAR (PULANG)
         // =====================================================================
+        if ($isCheckout && !$dariDispenPending && $lastAbsen->jam_masuk
+            && Absensi::where('mahasiswa_id', $mahasiswa->id)->where('type', 'keluar')->where('jam_masuk', $lastAbsen->jam_masuk)->exists()) {
+            return back()->with('error', 'Anda sudah absen pulang untuk sesi ini.');
+        }
         if ($isCheckout) {
             // 1. Ambil Jam Masuk (Safe Carbon)
             $rawJamMasuk = $lastAbsen->jam_masuk;
@@ -450,7 +463,9 @@ if (!$isCheckout) {
             
             if (!$cekPulang['status']) {
                 if ($dariDispenPending) {
-                    return back()->with('success', 'Absen masuk sementara tercatat (dispensasi terlambat menunggu ACC). ' . $cekPulang['message']);
+                    return back()->with('success', (str_contains((string) $lastAbsen->keterangan, 'Disetujui')
+                        ? 'Absen masuk tercatat (dispensasi terlambat sudah disetujui). '
+                        : 'Absen masuk sementara tercatat (dispensasi terlambat menunggu ACC). ') . $cekPulang['message']);
                 }
                 return back()->with('error', $cekPulang['message']);
             }
@@ -479,7 +494,7 @@ if (!$isCheckout) {
             ] + $dataWajah);
 
             return back()->with('success', $dariDispenPending
-                ? 'Absen PULANG Berhasil. Jam masuk menunggu ACC dispensasi terlambat.'
+                ? (str_contains((string) $lastAbsen->keterangan, 'Disetujui') ? 'Absen PULANG Berhasil. Jam masuk mengikuti dispensasi terlambat yang disetujui.' : 'Absen PULANG Berhasil. Jam masuk menunggu ACC dispensasi terlambat.')
                 : 'Absen PULANG Berhasil.');
         }
 
@@ -1167,6 +1182,8 @@ public function getShiftTimes($shift, $refDate, $roomId) {
                 ->join('mahasiswas as mb', 'mb.id', '=', 'b.mahasiswa_id')
                 ->whereIn('b.mahasiswa_id', $mhsIds)
                 ->whereIn('b.latitude', $adaGps->pluck('latitude')->unique()->values()->all())
+                // masuk sementara dispen memakai GPS absen pulangnya (request yang sama): jangan dihitung kembar
+                ->where(function ($q) { $q->whereNull('b.keterangan')->orWhere('b.keterangan', 'not like', 'Dispen%'); })
                 ->groupBy('kunci_orang', 'b.latitude', 'b.longitude')
                 ->selectRaw("coalesce(concat('u', mb.user_id), concat('m', b.mahasiswa_id)) as kunci_orang, b.latitude, b.longitude, count(*) as n, count(distinct date(b.created_at)) as hari")
                 ->get();
@@ -1177,7 +1194,8 @@ public function getShiftTimes($shift, $refDate, $roomId) {
             $a->titik_kembar = 0; $a->titik_kembar_hari = 0;
             if ($a->jarak_rsud === null) { $a->lokasi_status = 'tanpa_gps'; continue; }
             $uid = optional($a->mahasiswa)->user_id;
-            $h = $kembar[($uid ? 'u' . $uid : 'm' . $a->mahasiswa_id) . '|' . $a->latitude . '|' . $a->longitude] ?? null;
+            $h = str_starts_with((string) $a->keterangan, 'Dispen') ? null
+                : ($kembar[($uid ? 'u' . $uid : 'm' . $a->mahasiswa_id) . '|' . $a->latitude . '|' . $a->longitude] ?? null);
             if ($h && $h->n > 1) { $a->titik_kembar = (int) $h->n; $a->titik_kembar_hari = (int) $h->hari; }
             if ($a->titik_kembar > 1 && $a->location_accuracy !== null && $a->location_accuracy <= self::AKURASI_CURIGA) $a->lokasi_status = 'palsu';
             elseif ($a->jarak_rsud > self::RADIUS_ABSEN) $a->lokasi_status = 'luar';

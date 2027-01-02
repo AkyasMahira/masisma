@@ -27,7 +27,10 @@ class AbsensiJanggalController extends Controller
 
     /** Jumlah pemakaian tiap titik per periode magang (dipakai untuk menandai titik kembar). */
     private const SUB_TITIK = '(select mahasiswa_id, latitude, longitude, count(*) c from absensis
-        where latitude is not null group by mahasiswa_id, latitude, longitude) x';
+        where latitude is not null and (keterangan is null or keterangan not like \'Dispen%\') group by mahasiswa_id, latitude, longitude) x';
+
+    /** Masuk sementara dispen memakai GPS absen pulangnya (request yang sama), jadi tidak ikut dihitung kembar. */
+    private const BUKAN_DISPEN = "(a.keterangan is null or a.keterangan not like 'Dispen%')";
 
     private function hanyaAdmin(): void
     {
@@ -70,7 +73,7 @@ class AbsensiJanggalController extends Controller
             ->join(DB::raw(self::SUB_TITIK), function ($j) {
                 $j->on('x.mahasiswa_id', '=', 'a.mahasiswa_id')->on('x.latitude', '=', 'a.latitude')->on('x.longitude', '=', 'a.longitude');
             })
-            ->whereNotNull('a.latitude')->whereNotNull('m.user_id');
+            ->whereNotNull('a.latitude')->whereNotNull('m.user_id')->whereRaw(self::BUKAN_DISPEN);
         if ($dari) $q->where('a.created_at', '>=', $dari);
         if ($sampai) $q->where('a.created_at', '<=', $sampai);
         if ($userId) $q->where('m.user_id', $userId);
@@ -133,7 +136,7 @@ class AbsensiJanggalController extends Controller
                 ->join(DB::raw(self::SUB_TITIK), function ($j) {
                     $j->on('x.mahasiswa_id', '=', 'a.mahasiswa_id')->on('x.latitude', '=', 'a.latitude')->on('x.longitude', '=', 'a.longitude');
                 })
-                ->whereIn('m.user_id', $baris->pluck('user_id'))->whereNotNull('a.latitude')->where('x.c', '>', 1);
+                ->whereIn('m.user_id', $baris->pluck('user_id'))->whereNotNull('a.latitude')->where('x.c', '>', 1)->whereRaw(self::BUKAN_DISPEN);
             if ($dari) $q->where('a.created_at', '>=', $dari);
             if ($sampai) $q->where('a.created_at', '<=', $sampai);
             $janggal = $q->selectRaw("m.user_id, a.mahasiswa_id, date(coalesce(a.jam_masuk, a.created_at)) as tgl, (a.location_accuracy <= $batas) as palsu")->get();
@@ -155,7 +158,7 @@ class AbsensiJanggalController extends Controller
 
         // Titik persis sama yang dipakai beberapa akun
         $q = DB::table('absensis as a')->join('mahasiswas as m', 'm.id', '=', 'a.mahasiswa_id')
-            ->whereNotNull('a.latitude')->whereNotNull('m.user_id');
+            ->whereNotNull('a.latitude')->whereNotNull('m.user_id')->whereRaw(self::BUKAN_DISPEN);
         if ($dari) $q->where('a.created_at', '>=', $dari);
         if ($sampai) $q->where('a.created_at', '<=', $sampai);
         $bersama = $q->groupBy('a.latitude', 'a.longitude')
@@ -196,7 +199,7 @@ class AbsensiJanggalController extends Controller
         // Hitungan titik memakai SEMUA absen akun ini (bukan hanya rentang) supaya titik lama tetap dikenali
         $seluruh = Absensi::whereIn('mahasiswa_id', $periode->pluck('id'))->orderBy('created_at')->get();
         \App\Support\InfoDispenAbsen::tandai($seluruh);
-        $semua = $seluruh->whereNotNull('latitude')->values();
+        $semua = $seluruh->whereNotNull('latitude')->reject(function ($a) { return str_starts_with((string) $a->keterangan, 'Dispen'); })->values();
         $hitung = []; $hari = [];
         foreach ($semua as $a) {
             $k = $a->latitude . ',' . $a->longitude;

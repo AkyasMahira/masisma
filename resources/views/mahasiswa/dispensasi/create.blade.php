@@ -121,6 +121,18 @@
                             <p class="small mb-0" id="note-terlambat-text">Dispensasi terlambat <b>HANYA</b> berlaku untuk absensi hari ini (<b>{{ \Carbon\Carbon::now()->isoFormat('D MMMM YYYY') }}</b>). Sistem mengunci tanggal otomatis.</p>
                         </div>
 
+                        {{-- Shift yang terlambat: hari ini, atau shift Malam kemarin (melewati tengah malam) --}}
+                        @if(!empty($malamKemarin))
+                        <div class="mb-3" id="wrap-shift-terlambat" style="display: none;">
+                            <label class="form-label fw-bold small text-muted">Shift yang terlambat <span class="text-danger">*</span></label>
+                            <div class="d-flex flex-wrap gap-3">
+                                <label class="form-check"><input class="form-check-input tgl-terlambat" type="radio" name="tanggal_mulai" value="{{ \Carbon\Carbon::today()->toDateString() }}" disabled {{ old('tanggal_mulai', \Carbon\Carbon::today()->toDateString()) === \Carbon\Carbon::today()->toDateString() ? 'checked' : '' }}> <span class="form-check-label">Shift hari ini ({{ \Carbon\Carbon::today()->isoFormat('D MMM') }})</span></label>
+                                <label class="form-check"><input class="form-check-input tgl-terlambat" type="radio" name="tanggal_mulai" value="{{ \Carbon\Carbon::yesterday()->toDateString() }}" disabled {{ old('tanggal_mulai') === \Carbon\Carbon::yesterday()->toDateString() ? 'checked' : '' }}> <span class="form-check-label">Shift Malam kemarin ({{ \Carbon\Carbon::yesterday()->isoFormat('D MMM') }}, mulai malam)</span></label>
+                            </div>
+                            <small class="text-muted">Pilih "Shift Malam kemarin" bila yang terlambat / gagal tercatat adalah absen masuk shift malam tadi malam.</small>
+                        </div>
+                        @endif
+
                         {{-- Tanggal khusus Lupa Pulang (maks BATAS_LUPA_PULANG_HARI hari ke belakang) --}}
                         <div class="row mb-3" id="wrap-tgl-lupa" style="display: none;">
                             <div class="col-md-6">
@@ -359,7 +371,15 @@
         const alertEl = document.getElementById('alert-note-terlambat');
         const ketLabel = document.getElementById('label-ket-terlambat');
 
+        function setShiftTerlambat(aktif) {
+            const w = document.getElementById('wrap-shift-terlambat');
+            if (!w) return;
+            w.style.display = aktif ? 'block' : 'none';
+            w.querySelectorAll('.tgl-terlambat').forEach(r => r.disabled = !aktif);
+        }
+
         if (kategori === 'biasa') {
+            setShiftTerlambat(false);
             document.getElementById('form-title').innerHTML = '<i class="bi bi-calendar2-check me-2"></i> Pengajuan Izin Biasa / Sakit';
             document.getElementById('form-subtitle').innerText = 'Ikuti prosedur hard-copy dan upload PDF.';
 
@@ -401,14 +421,18 @@
                 document.getElementById('form-subtitle').innerText = 'Isi data dan minta validasi langsung kepada penyetuju di ruangan.';
                 wrapTglLupa.style.display = 'none';
                 tglLupa.disabled = true; tglLupa.removeAttribute('required');
+                setShiftTerlambat(true);
                 alertEl.className = 'alert alert-danger shadow-sm border-0 mb-4';
-                noteEl.innerHTML = 'Dispensasi terlambat <b>HANYA</b> berlaku untuk absensi hari ini. Sistem mengunci tanggal otomatis.';
+                noteEl.innerHTML = document.getElementById('wrap-shift-terlambat')
+                    ? 'Dispensasi terlambat hanya untuk shift <b>hari ini</b> atau <b>shift Malam kemarin</b>. Pilih shift-nya di bawah.'
+                    : 'Dispensasi terlambat <b>HANYA</b> berlaku untuk absensi hari ini. Sistem mengunci tanggal otomatis.';
                 if (ketLabel) ketLabel.innerHTML = 'Kronologi / Alasan Terlambat <span class="text-danger">*</span>';
             } else {
                 document.getElementById('form-title').innerHTML = '<i class="bi bi-box-arrow-right me-2"></i> Pengajuan Dispensasi Lupa Pulang';
                 document.getElementById('form-subtitle').innerText = 'Untuk hari Anda lupa tap pulang (maks {{ \App\Models\Dispensasi::BATAS_LUPA_PULANG_HARI }} hari lalu). Perlu validasi Karu/CI.';
                 wrapTglLupa.style.display = 'flex';
                 tglLupa.disabled = false; tglLupa.setAttribute('required', 'true');
+                setShiftTerlambat(false);
                 alertEl.className = 'alert alert-warning shadow-sm border-0 mb-4';
                 noteEl.innerHTML = 'Lupa absen pulang dihitung <b>90%</b> bila disetujui. Pilih tanggal saat Anda lupa checkout (maksimal {{ \App\Models\Dispensasi::BATAS_LUPA_PULANG_HARI }} hari ke belakang).';
                 if (ketLabel) ketLabel.innerHTML = 'Kronologi / Alasan Lupa Absen Pulang <span class="text-danger">*</span>';

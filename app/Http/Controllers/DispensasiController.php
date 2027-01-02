@@ -70,8 +70,9 @@ class DispensasiController extends Controller
         }
 
         $ruangans = Ruangan::orderBy('nm_ruangan', 'asc')->get();
+        $malamKemarin = $this->malamKemarin($mahasiswa);
 
-        return view('mahasiswa.dispensasi.create', compact('mahasiswa', 'ruangans'));
+        return view('mahasiswa.dispensasi.create', compact('mahasiswa', 'ruangans', 'malamKemarin'));
     }
 
     public function store(Request $request)
@@ -133,7 +134,13 @@ class DispensasiController extends Controller
             if ($request->kategori === 'lupa_pulang') {
                 $tanggalMulai = $request->tanggal_mulai;              // tanggal lupa checkout (maks BATAS_LUPA_PULANG_HARI hari lalu)
             } else {
-                $tanggalMulai = $request->tanggal_mulai ?? Carbon::now()->toDateString(); // terlambat = hari ini
+                // terlambat = hari ini; boleh kemarin hanya bila kemarin shift Malam (shift melewati tengah malam)
+                $tanggalMulai = $request->tanggal_mulai ?? Carbon::now()->toDateString();
+                $bolehTgl = [Carbon::now()->toDateString()];
+                if ($this->malamKemarin($mahasiswa)) $bolehTgl[] = Carbon::yesterday()->toDateString();
+                if (!in_array($tanggalMulai, $bolehTgl, true)) {
+                    return back()->withInput()->withErrors(['tanggal_mulai' => 'Dispensasi terlambat hanya untuk shift hari ini' . (count($bolehTgl) > 1 ? ' atau shift malam kemarin.' : '.')]);
+                }
             }
             $tanggalSelesai = $tanggalMulai;
 
@@ -195,6 +202,13 @@ class DispensasiController extends Controller
      * "malam/siang/pagi" di keterangan hanya dipakai bila jadwal kosong.
      * @return array ['start' => Carbon, 'end' => Carbon, 'shift' => string]
      */
+    /** Kemarin mahasiswa ini dijadwalkan shift Malam (dispensasi terlambat boleh untuk shift itu). */
+    private function malamKemarin(Mahasiswa $mahasiswa): bool
+    {
+        return \App\Models\ShiftSchedule::where('mahasiswa_id', $mahasiswa->id)
+            ->where('tanggal', Carbon::yesterday()->toDateString())->where('shift_type', 'Malam')->exists();
+    }
+
     private function jadwalShiftTanggal($mahasiswaId, Carbon $date, $keterangan = '')
     {
         $date = $date->copy()->startOfDay();
@@ -522,6 +536,10 @@ class DispensasiController extends Controller
                         Absensi::where('mahasiswa_id', $dispensasi->mahasiswa_id)->where('type', 'keluar')
                             ->where('jam_masuk', $jamLama)->update(['jam_masuk' => $jamMasuk]);
                     }
+                } elseif ($jamMasuk->isFuture()) {
+                    // Shift belum dimulai: JANGAN buat absen masuk di masa depan (mahasiswa jadi tidak bisa absen).
+                    // Dispensasi cukup berstatus disetujui; absen masuknya dibuat saat mahasiswa menekan tombol absen.
+                    continue;
                 } else {
                     $masukBaru = new Absensi();
                     $masukBaru->mahasiswa_id = $dispensasi->mahasiswa_id;
