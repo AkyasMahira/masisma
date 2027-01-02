@@ -216,7 +216,7 @@
                         <td class="text-nowrap"><i class="bi bi-chevron-right lp-panah no-print"></i> {{ $i + 1 }}</td>
                         <td>{{ $a->created_at->translatedFormat('D, d M Y') }}</td>
                         <td>{{ $a->created_at->format('H:i') }}</td>
-                        <td>{{ $a->type === 'masuk' ? 'Masuk' : 'Pulang' }}</td>
+                        <td>{{ $a->type === 'masuk' ? 'Masuk' : 'Pulang' }}@include('partials.label_dispen', ['a' => $a, 'ringkas' => true])</td>
                         <td>{{ $a->keterangan }}</td>
                         <td>{{ $a->ruangan_absen ?? '-' }}@if ($a->ruangan_absen && !$a->ruangan_dari_jadwal)<span class="text-muted" title="Tidak ada jadwal penempatan pada tanggal ini; memakai ruangan utama periode magang">*</span>@endif</td>
                         <td><span class="lp-lencana lp-{{ $a->lokasi_status }}">{{ ['palsu' => 'Dugaan palsu', 'berulang' => 'Berulang', 'luar' => 'Di luar area', 'dalam' => 'Wajar'][$a->lokasi_status] }}</span></td>
@@ -244,6 +244,7 @@
                                         <div class="fw-bold" style="font-size:.9rem">{{ $h->type === 'masuk' ? 'Masuk' : 'Pulang' }} &middot; {{ \Carbon\Carbon::parse($jamH)->format('H:i') }} WIB
                                             @if ($h->lokasi_status ?? null)<span class="lp-lencana lp-{{ $h->lokasi_status }} ms-1">{{ $namaLokasi[$h->lokasi_status] }}</span>@elseif ($h->latitude === null)<span class="lp-lencana" style="background:#f1f5f9;color:#475569">Tanpa GPS</span>@endif
                                         </div>
+                                        @include('partials.label_dispen', ['a' => $h])
                                         <div class="text-muted">Shift / keterangan: {{ $h->keterangan ?: '-' }}</div>
                                         <div class="text-muted">Tercatat sistem: {{ $h->created_at->translatedFormat('d M Y H:i:s') }}@if ($h->jam_masuk && $h->type === 'masuk' && $h->jam_masuk->format('Y-m-d H:i') !== $h->created_at->format('Y-m-d H:i')) <span class="text-danger">(jam masuk diisi {{ $h->jam_masuk->format('H:i') }}, berbeda dari waktu tercatat)</span>@endif</div>
                                         @if ($h->latitude !== null)

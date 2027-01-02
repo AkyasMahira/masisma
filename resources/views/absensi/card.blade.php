@@ -540,6 +540,7 @@
                 <div class="h-info">
                     <div class="h-title">{{ $log->type == 'masuk' ? 'Absen Masuk' : 'Absen Pulang' }}</div>
                     <div class="h-sub">{{ \Carbon\Carbon::parse($log->created_at)->translatedFormat('l, d F Y') }}</div>
+                    @include('partials.label_dispen', ['a' => $log])
                     @if($log->status_wajah === 'cocok')
                         <div class="h-wajah ok"><i class="bi bi-person-check"></i> Wajah cocok</div>
                     @elseif($log->status_wajah === 'tidak_terverifikasi')

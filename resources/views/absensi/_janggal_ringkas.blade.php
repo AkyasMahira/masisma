@@ -52,6 +52,7 @@
                     <a href="{{ $keLaporan(['tgl' => $tglSesi, 'lengkap' => 1]) }}" class="flex-grow-1 text-decoration-none text-dark">
                         <b>{{ $a->created_at->translatedFormat('D, d M') }}</b> {{ $a->created_at->format('H:i') }} · {{ $a->type === 'masuk' ? 'Masuk' : 'Pulang' }}
                         <div class="small text-muted">{{ $a->ruangan_absen ?? 'Tanpa jadwal ruangan' }} · ±{{ $a->location_accuracy }} m</div>
+                        @include('partials.label_dispen', ['a' => $a, 'ringkas' => true])
                     </a>
                     <span class="jg-lencana {{ $a->lokasi_status === 'berulang' ? 'jg-cek' : 'jg-tinggi' }}">{{ $namaStatus[$a->lokasi_status] }}</span>
                 </div>

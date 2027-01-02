@@ -279,6 +279,7 @@
                                         <i class="bi bi-box-arrow-left"></i> KELUAR
                                     </span>
                                 @endif
+                                @include('partials.label_dispen', ['a' => $a])
                             </td>
                             <td>
                                 @if ($a->lokasi_status === 'tanpa_gps')

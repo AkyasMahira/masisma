@@ -436,6 +436,8 @@
                                     <span class="badge {{ $lupaPulang ? 'bg-warning text-dark border border-warning' : 'bg-soft-danger border border-danger text-danger' }}" style="font-size: 0.75rem;">
                                         OUT: {{ $keluar && $keluar->jam_keluar ? \Carbon\Carbon::parse($keluar->jam_keluar)->format('H:i') : ($lupaPulang ? 'Lupa' : '--:--') }}
                                     </span>
+                                    @if ($masuk)@include('partials.label_dispen', ['a' => $masuk, 'ringkas' => true])@endif
+                                    @if ($keluar)@include('partials.label_dispen', ['a' => $keluar, 'ringkas' => true])@endif
                                 </div>
                             </div>
                         @empty

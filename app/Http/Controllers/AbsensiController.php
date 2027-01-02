@@ -262,6 +262,7 @@ class AbsensiController extends Controller
             // Riwayat sejak awal magang (dibatasi 400 baris); selfie hanya tampil bila yang membuka berhak melihat
             $data['riwayat'] = Absensi::where('mahasiswa_id', $mahasiswa->id)
                 ->orderBy('created_at', 'desc')->limit(400)->get();
+            \App\Support\InfoDispenAbsen::tandai($data['riwayat']);
             $data['bolehLihatFoto'] = auth()->check() && $this->bolehLihatWajah(auth()->user(), $mahasiswa);
             $data['wajahSaya'] = $data['bolehLihatFoto'] ? \App\Models\WajahTerdaftar::where('user_id', $mhsUser->id)->first() : null;
 
@@ -1409,6 +1410,7 @@ public function index(Request $request) {
 
     $absensi = $query->orderBy('created_at', 'desc')->paginate(15);
     $this->lengkapiInfoLokasi($absensi->getCollection());
+    \App\Support\InfoDispenAbsen::tandai($absensi->getCollection());
     $ruangans = \App\Models\Ruangan::all();
     $mous = \App\Models\Mou::all(); 
 
